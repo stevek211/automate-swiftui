@@ -1,0 +1,23 @@
+{
+  "_how_to": "Copy to <car>.json using the car's folder name from a results run (e.g. 2023-bmw-m2.json). Fill in ONLY what you have checked against the owner's manual or the maker's maintenance guide. Leave out any service you have not checked.",
+  "source": "Where you checked it, e.g. '2020 Camry Warranty & Maintenance Guide, p. 38-55'",
+  "services": {
+    "engine_oil": {"interval_miles": 10000},
+    "tire_rotation": {"interval_miles": 5000},
+    "cabin_filter": {"interval_miles": 30000},
+    "engine_air_filter": {"interval_miles": 30000},
+    "spark_plugs": {"interval_miles": 120000, "first_due_miles": 120000},
+    "coolant": {"first_due_miles": 100000, "interval_miles": 50000},
+    "brake_fluid": {"condition_based": true},
+    "timing_belt": {"absent": true}
+  },
+  "_fields": {
+    "interval_miles": "repeat interval the app should show",
+    "first_due_miles": "first time it is due, when that differs from the interval",
+    "one_time": "true if it happens once only",
+    "severe_only": "true if it applies only under severe driving",
+    "condition_based": "true if the maker gives no fixed mileage (the app should estimate, not state a number)",
+    "absent": "true if the car does not have this service at all (e.g. timing belt on a chain engine)"
+  },
+  "_service_names": "engine_oil, oil_filter, tire_rotation, brake_pads, brake_fluid, cabin_filter, engine_air_filter, fuel_filter, spark_plugs, coolant, transmission_fluid, transfer_case_fluid, differential_fluid, drive_belt, timing_belt, valve_clearance"
+}

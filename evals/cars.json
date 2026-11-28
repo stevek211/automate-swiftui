@@ -1,0 +1,22 @@
+[
+  {"year": 2023, "make": "BMW", "model": "M2", "trim": "", "mileage": 46000},
+  {"year": 2014, "make": "Honda", "model": "Civic", "trim": "LX", "mileage": 92000},
+  {"year": 2014, "make": "Honda", "model": "CR-V", "trim": "EX", "mileage": 60800},
+  {"year": 2020, "make": "Toyota", "model": "Camry", "trim": "LE", "mileage": 41000},
+  {"year": 2019, "make": "Toyota", "model": "RAV4", "trim": "XLE", "mileage": 58000},
+  {"year": 2021, "make": "Toyota", "model": "Tacoma", "trim": "TRD Off-Road", "mileage": 33000},
+  {"year": 2018, "make": "Ford", "model": "F-150", "trim": "XLT", "mileage": 78000},
+  {"year": 2022, "make": "Ford", "model": "Maverick", "trim": "XLT Hybrid", "mileage": 24000},
+  {"year": 2020, "make": "Chevrolet", "model": "Silverado 1500", "trim": "LT", "mileage": 52000},
+  {"year": 2019, "make": "Subaru", "model": "Outback", "trim": "Premium", "mileage": 67000},
+  {"year": 2021, "make": "Hyundai", "model": "Elantra", "trim": "SEL", "mileage": 36000},
+  {"year": 2020, "make": "Kia", "model": "Telluride", "trim": "EX", "mileage": 48000},
+  {"year": 2017, "make": "Mazda", "model": "CX-5", "trim": "Touring", "mileage": 88000},
+  {"year": 2019, "make": "Volkswagen", "model": "Jetta", "trim": "S", "mileage": 55000},
+  {"year": 2018, "make": "Audi", "model": "A4", "trim": "Premium", "mileage": 71000},
+  {"year": 2020, "make": "Mercedes-Benz", "model": "C-Class", "trim": "C 300", "mileage": 39000},
+  {"year": 2016, "make": "Nissan", "model": "Altima", "trim": "2.5 S", "mileage": 104000},
+  {"year": 2021, "make": "Jeep", "model": "Wrangler", "trim": "Sahara", "mileage": 29000},
+  {"year": 2015, "make": "Lexus", "model": "RX 350", "trim": "", "mileage": 112000},
+  {"year": 2022, "make": "Tesla", "model": "Model 3", "trim": "Long Range", "mileage": 27000}
+]

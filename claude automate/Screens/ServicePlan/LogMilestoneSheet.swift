@@ -54,10 +54,10 @@ struct LogMilestoneSheet: View {
     @FocusState private var focusedField: LogSheetField?
     @State private var keyboardVisible = false
 
-    /// Width of the per-item cost field, and of the action tag column, so
-    /// cost fields line up across replacement, inspection and custom rows.
-    private let costFieldWidth: CGFloat = 80
-    private let tagColumnWidth: CGFloat = 52
+    /// Width of the per-item cost field, and the gap between it and the
+    /// remove button, so cost fields line up across every row.
+    private let costFieldWidth: CGFloat = 72
+    private let costToRemoveGap: CGFloat = 39
 
     init(
         milestone: ServicePlanMilestone,
@@ -158,11 +158,11 @@ struct LogMilestoneSheet: View {
         HStack(alignment: .center) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("LOG SERVICE")
-                    .font(.quicksand(.medium, size: 11))
+                    .font(.quicksand(.medium, size: 13))
                     .tracking(1.8)
                     .foregroundStyle(Color.theme.mutedText)
                 Text("\(milestone.mileage.formatted()) mi service")
-                    .font(.quicksand(.medium, size: 22))
+                    .font(.quicksand(.medium, size: 20))
                     .foregroundStyle(ServicePlanPalette.textPrimary)
             }
 
@@ -286,15 +286,14 @@ struct LogMilestoneSheet: View {
 
     // MARK: Total Cost
 
-    /// Read-only: the running sum of every item's cost. Grey at $0.00, ink once
-    /// any cost is entered.
+    /// Read-only: the running sum of every item's cost.
     private var totalCostField: some View {
         fieldColumn(label: "TOTAL COST") {
             underlined {
                 Text("$ \(formattedAmount(totalCost))")
                     .font(.quicksand(.regular, size: 16))
                     .monospacedDigit()
-                    .foregroundStyle(totalCost > 0 ? ServicePlanPalette.textPrimary : Color.theme.faintText)
+                    .foregroundStyle(ServicePlanPalette.textPrimary)
                     .contentTransition(.numericText())
                     .animation(.easeOut(duration: 0.15), value: totalCost)
             }
@@ -322,8 +321,8 @@ struct LogMilestoneSheet: View {
 
     private var whatWasDoneSection: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("WHAT WAS DONE")
-                .font(.quicksand(.medium, size: 12.5))
+            Text("SERVICES COMPLETED:")
+                .font(.quicksand(.medium, size: 14))
                 .tracking(1.62)
                 .foregroundStyle(Color.theme.mutedText)
 
@@ -350,7 +349,7 @@ struct LogMilestoneSheet: View {
 
     private func groupHeader(_ title: String) -> some View {
         Text(title)
-            .font(.quicksand(.medium, size: 11))
+            .font(.quicksand(.medium, size: 12))
             .tracking(1.44)
             .foregroundStyle(Color.theme.mutedText)
     }
@@ -364,14 +363,8 @@ struct LogMilestoneSheet: View {
             groupHeader("SERVICES")
 
             ForEach(visibleServices) { item in
-                HStack(spacing: 12) {
-                    checkedBox
-                    itemName(item.name, weight: .regular)
-                    costField(key: costKey(for: item))
-                    actionTag(item.action.displayText, color: ServicePlanPalette.serviceTag)
-                    removeButton {
-                        pendingRemoval = PendingServiceItemRemoval(name: item.name, source: .milestone(item.id))
-                    }
+                itemRow(item.name, costKey: costKey(for: item)) {
+                    pendingRemoval = PendingServiceItemRemoval(name: item.name, source: .milestone(item.id))
                 }
                 .padding(.vertical, 8)
             }
@@ -383,14 +376,8 @@ struct LogMilestoneSheet: View {
             groupHeader("REPLACEMENTS")
 
             ForEach(visibleReplacements) { item in
-                HStack(spacing: 12) {
-                    checkedBox
-                    itemName(item.name, weight: .regular)
-                    costField(key: costKey(for: item))
-                    actionTag(item.action.displayText, color: ServicePlanPalette.replaceTag)
-                    removeButton {
-                        pendingRemoval = PendingServiceItemRemoval(name: item.name, source: .milestone(item.id))
-                    }
+                itemRow(item.name, costKey: costKey(for: item)) {
+                    pendingRemoval = PendingServiceItemRemoval(name: item.name, source: .milestone(item.id))
                 }
                 .padding(.vertical, 8)
             }
@@ -405,13 +392,8 @@ struct LogMilestoneSheet: View {
 
             ForEach(visibleInspections) { item in
                 VStack(alignment: .leading, spacing: 8) {
-                    HStack(spacing: 12) {
-                        itemName(item.name, weight: .medium)
-                        costField(key: costKey(for: item))
-                        actionTag(item.action.displayText, color: ServicePlanPalette.inspectTag)
-                        removeButton {
-                            pendingRemoval = PendingServiceItemRemoval(name: item.name, source: .milestone(item.id))
-                        }
+                    itemRow(item.name, costKey: costKey(for: item)) {
+                        pendingRemoval = PendingServiceItemRemoval(name: item.name, source: .milestone(item.id))
                     }
 
                     // 3-state radio
@@ -453,15 +435,8 @@ struct LogMilestoneSheet: View {
     private var customItemsSection: some View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(customItems, id: \.self) { item in
-                HStack(spacing: 12) {
-                    checkedBox
-                    itemName(item, weight: .regular)
-                    costField(key: customCostKey(item))
-                    // Custom items have no action; keep the column so costs line up.
-                    Color.clear.frame(width: tagColumnWidth, height: 1)
-                    removeButton {
-                        pendingRemoval = PendingServiceItemRemoval(name: item, source: .custom(item))
-                    }
+                itemRow(item, costKey: customCostKey(item)) {
+                    pendingRemoval = PendingServiceItemRemoval(name: item, source: .custom(item))
                 }
                 .padding(.vertical, 8)
             }
@@ -470,22 +445,26 @@ struct LogMilestoneSheet: View {
 
     // MARK: Row Pieces
 
-    private var checkedBox: some View {
-        Image("logservice-icon-check")
-            .frame(width: 20, height: 20)
-            .background(ServicePlanPalette.textPrimary, in: RoundedRectangle(cornerRadius: 8))
-            .accessibilityHidden(true)
+    /// One service line: name, its cost, and the remove button.
+    private func itemRow(_ name: String, costKey: String, onRemove: @escaping () -> Void) -> some View {
+        HStack(spacing: 0) {
+            itemName(name)
+                .padding(.trailing, 12)
+            costField(key: costKey)
+                .padding(.trailing, costToRemoveGap)
+            removeButton(action: onRemove)
+        }
     }
 
-    private func itemName(_ name: String, weight: QuicksandWeight) -> some View {
+    private func itemName(_ name: String) -> some View {
         Text(name)
-            .font(.quicksand(weight, size: 14))
+            .font(.quicksand(.medium, size: 14))
             .foregroundStyle(ServicePlanPalette.textPrimary)
             .lineLimit(2)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// "$ 0.00" cost input for one item. Grey until a cost is typed, then ink.
+    /// "$ 0.00" cost input for one item.
     private func costField(key: String) -> some View {
         let text = Binding(
             get: { itemCostTexts[key] ?? "" },
@@ -494,19 +473,18 @@ struct LogMilestoneSheet: View {
                 itemCostTexts[key] = formatted.isEmpty ? nil : formatted
             }
         )
-        let hasValue = !(itemCostTexts[key] ?? "").isEmpty
         let field = LogSheetField.itemCost(key)
 
         return HStack(spacing: 4) {
             Text("$")
-                .foregroundStyle(hasValue ? ServicePlanPalette.textPrimary : Color.theme.faintText)
-            TextField("", text: text, prompt: Text("0.00").foregroundStyle(Color.theme.faintText))
+            TextField("", text: text, prompt: Text("0.00").foregroundStyle(ServicePlanPalette.textPrimary))
                 .foregroundStyle(ServicePlanPalette.textPrimary)
                 .keyboardType(.decimalPad)
                 .monospacedDigit()
                 .focused($focusedField, equals: field)
         }
         .font(.quicksand(.regular, size: 14))
+        .foregroundStyle(ServicePlanPalette.textPrimary)
         .frame(width: costFieldWidth, height: 20, alignment: .leading)
         .padding(.bottom, 4)
         .overlay(alignment: .bottom) {
@@ -519,16 +497,6 @@ struct LogMilestoneSheet: View {
         .id(field)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Cost")
-    }
-
-    private func actionTag(_ text: String, color: Color) -> some View {
-        Text(text.uppercased())
-            .font(.quicksand(.medium, size: 11))
-            .tracking(0.5)
-            .foregroundStyle(color)
-            .lineLimit(1)
-            .fixedSize()
-            .frame(width: tagColumnWidth, alignment: .trailing)
     }
 
     private func removeButton(action: @escaping () -> Void) -> some View {
@@ -644,7 +612,7 @@ struct LogMilestoneSheet: View {
     ) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(label)
-                .font(.quicksand(.medium, size: 12))
+                .font(.quicksand(.medium, size: 13))
                 .tracking(1.62)
                 .foregroundStyle(Color.theme.mutedText)
             content()

@@ -74,7 +74,7 @@ struct MilesGauge: View {
                     .foregroundStyle(ServicePlanPalette.textPrimary)
                     .monospacedDigit()
                 Text("mi to next")
-                    .font(.quicksand(.regular, size: 11))
+                    .font(.quicksand(.regular, size: 12))
                     .tracking(1.28)
                     .foregroundStyle(ServicePlanPalette.textMuted)
             }
@@ -91,7 +91,7 @@ struct LogServiceButton: View {
     var body: some View {
         Button(action: onTap) {
             Text("Log this service")
-                .font(.quicksand(.semibold, size: 11))
+                .font(.quicksand(.semibold, size: 13))
                 .tracking(0.28)
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity)
@@ -120,7 +120,7 @@ struct ActionLabel: View {
 
     var body: some View {
         Text(action.displayText)
-            .font(.custom("Menlo-Regular", size: 11))
+            .font(.custom("Menlo-Regular", size: 12))
             .kerning(0.4)
             .foregroundStyle(fg)
     }
@@ -153,7 +153,7 @@ struct ServiceItemRow: View {
                 ServiceItemIconView(name: item.name, category: item.category)
 
                 Text(item.name)
-                    .font(.quicksand(.medium, size: 12))
+                    .font(.quicksand(.medium, size: 13))
                     .foregroundStyle(ServicePlanPalette.textItem)
                     .strikethrough(checked, color: ServicePlanPalette.textMuted)
                     .lineLimit(2)
@@ -276,7 +276,7 @@ struct CompactMilestoneRow: View {
                     // Item summary + chevron
                     HStack(spacing: 12) {
                         Text("\(milestone.replaceCount) replace · \(milestone.items.count) items")
-                            .font(.quicksand(.medium, size: 11))
+                            .font(.quicksand(.medium, size: 13))
                             .foregroundStyle(ServicePlanPalette.textSecondary)
                         Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
                             .font(.system(size: 10, weight: .medium))
@@ -329,12 +329,12 @@ struct CompletedMilestoneRow: View {
                     Spacer(minLength: 8)
 
                     Text("\(milestone.replaceCount) replace · \(milestone.items.count) items")
-                        .font(.quicksand(.medium, size: 11))
+                        .font(.quicksand(.medium, size: 13))
                         .foregroundStyle(ServicePlanPalette.textSecondary)
 
                     if loggedCount > 0 {
                         Text("\(loggedCount)/\(requiredCount)")
-                            .font(Font.custom("Menlo", size: 11).weight(.medium))
+                            .font(Font.custom("Menlo", size: 12).weight(.medium))
                             .foregroundStyle(ServicePlanPalette.teal)
                     }
 
@@ -380,14 +380,14 @@ struct CompletedServiceItemRow: View {
                 .frame(width: 13, height: 13)
 
             Text(item.name)
-                .font(.quicksand(.medium, size: 12))
+                .font(.quicksand(.medium, size: 13))
                 .foregroundStyle(ServicePlanPalette.textPrimary)
                 .lineLimit(1)
 
             Spacer(minLength: 4)
 
             Text(actionLabel)
-                .font(Font.custom("Menlo", size: 11).weight(.regular))
+                .font(Font.custom("Menlo", size: 12).weight(.regular))
                 .tracking(0.40)
                 .foregroundStyle(actionColor)
         }

@@ -22,6 +22,7 @@ struct SettingsView: View {
         NavigationStack {
             settingsContent
                 .toolbar(.hidden, for: .navigationBar)
+                .swipeBack { dismiss() }
                 .navigationDestination(for: SettingsRoute.self) { route in
                     switch route {
                     case .account: AccountView()

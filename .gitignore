@@ -18,3 +18,7 @@ Secrets.swift
 # Maestro outputs
 maestro/screenshots/
 maestro/results/
+
+# Schedule eval outputs
+evals/results/
+evals/.build/

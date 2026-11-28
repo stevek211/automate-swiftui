@@ -44,6 +44,7 @@ struct VehicleDetailView: View {
     }
     @State private var costRange: CostRange = .allTime
     @State private var showServicePlan = false
+    @State private var editingVisit: ServiceVisit?
 
     /// The latest copy from app state, so edits (mileage, trim) show up here.
     private var current: Vehicle {
@@ -175,6 +176,9 @@ struct VehicleDetailView: View {
                 showServicePlan = true
             }
         }
+        .sheet(item: $editingVisit) { visit in
+            EditVisitSheet(visit: visit)
+        }
         .fullScreenCover(isPresented: $showServicePlan) {
             NavigationStack {
                 let items = appState.oemSchedule(for: current.id) ?? ServicePlanBuilder.demoItems
@@ -253,11 +257,13 @@ struct VehicleDetailView: View {
                     // Baseline estimates aren't real spending; leaving them out
                     // keeps the "No service costs yet" state until a real log.
                     logs: appState.serviceLogs(for: current.id).filter { !$0.isBaselineEstimate },
-                    range: $costRange
-                ) {
-                    appState.selectedVehicleId = current.id
-                    appState.showQuickLog = true
-                }
+                    range: $costRange,
+                    onLog: {
+                        appState.selectedVehicleId = current.id
+                        appState.showQuickLog = true
+                    },
+                    onEditVisit: { editingVisit = $0 }
+                )
             case .documents:
                 VehicleDocumentsPanel(vehicle: current)
             }

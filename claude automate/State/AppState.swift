@@ -383,6 +383,33 @@ class AppState {
         }
     }
 
+    /// Saves an edited visit in one change: `updated` replaces the logs with the
+    /// same ids, and `removedIds` are deleted.
+    func updateServiceLogs(_ updated: [ServiceLog], removing removedIds: Set<UUID>) {
+        var logs = serviceLogs
+        logs.removeAll { removedIds.contains($0.id) }
+        for log in updated {
+            if let index = logs.firstIndex(where: { $0.id == log.id }) { logs[index] = log }
+        }
+        serviceLogs = logs
+        refreshLastService(for: Set(updated.map(\.vehicleId)))
+    }
+
+    /// Deletes service logs, e.g. every service in a visit.
+    func deleteServiceLogs(ids: Set<UUID>) {
+        let vehicleIds = Set(serviceLogs.filter { ids.contains($0.id) }.map(\.vehicleId))
+        serviceLogs.removeAll { ids.contains($0.id) }
+        refreshLastService(for: vehicleIds)
+    }
+
+    /// Keeps each vehicle's last-service date in step with its remaining logs.
+    private func refreshLastService(for vehicleIds: Set<UUID>) {
+        for id in vehicleIds {
+            guard let index = vehicles.firstIndex(where: { $0.id == id }) else { continue }
+            vehicles[index].lastService = serviceLogs(for: id).first?.date
+        }
+    }
+
     /// Store baseline service entries from onboarding setup.
     /// Also generates maintenance items for skipped/unknown entries.
     func storeBaselineServiceLogs(_ entries: [ServiceLog], for vehicleId: UUID) {

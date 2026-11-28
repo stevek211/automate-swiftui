@@ -69,6 +69,7 @@ struct ServiceAlertListSheet: View {
                 .padding(AGSpacing.screenPadding)
             }
             .background(Color.agBackground)
+            .swipeBack(isEnabled: vehicle != nil) { dismiss() }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Done") { dismiss() }

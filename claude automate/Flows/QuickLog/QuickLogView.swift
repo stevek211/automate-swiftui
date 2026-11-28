@@ -40,16 +40,7 @@ struct QuickLogView: View {
                 // Header
                 HStack {
                     if step != .choose {
-                        BackButton {
-                            withAnimation(.spring(duration: 0.25)) {
-                                switch step {
-                                case .services: step = .choose
-                                case .details: step = .services
-                                case .review: step = .details
-                                default: break
-                                }
-                            }
-                        }
+                        BackButton(action: goBack)
                     } else {
                         Spacer().frame(width: 44)
                     }
@@ -125,6 +116,7 @@ struct QuickLogView: View {
             }
             .background(Color.agBackground)
             .navigationBarHidden(true)
+            .swipeBack(isEnabled: step != .choose, action: goBack)
             .scrollDismissesKeyboard(.interactively)
             .toolbar {
                 // Number pads have no return key, so give them a way to close the keyboard.
@@ -145,6 +137,18 @@ struct QuickLogView: View {
             Button("Keep Editing", role: .cancel) {}
         } message: {
             Text("Your service log hasn't been saved yet.")
+        }
+    }
+
+    /// One step back in the flow. Shared by the Back button and swipe-back.
+    private func goBack() {
+        withAnimation(.spring(duration: 0.25)) {
+            switch step {
+            case .services: step = .choose
+            case .details: step = .services
+            case .review: step = .details
+            default: break
+            }
         }
     }
 

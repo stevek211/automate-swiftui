@@ -29,6 +29,8 @@ struct ServicePlanView: View {
     @State private var mileageError = false
     @State private var completedService: CompletedServiceCardState?
     @State private var showCompletedItems = true
+    /// The "why did my intervals move" tooltip on the completed card.
+    @State private var showTimingTooltip = false
     @State private var isOnRecordExpanded = false
     @Environment(\.dismiss) private var dismiss
 
@@ -96,6 +98,7 @@ struct ServicePlanView: View {
         .appBackground()
         .toolbar(.hidden, for: .navigationBar)
         .ignoresSafeArea(edges: .bottom)
+        .swipeBack { dismiss() }
     }
 
     private var navBar: some View {
@@ -146,10 +149,9 @@ struct ServicePlanView: View {
 
             VStack(alignment: .leading, spacing: 8) {
                 Text("Odometer")
-                    .font(.quicksand(.regular, size: 12))
+                    .font(.quicksand(.regular, size: 13))
                     .tracking(1.62)
                     .foregroundStyle(ServicePlanPalette.textMuted)
-                    .frame(height: 13.5)
 
                 Button {
                     mileageDraft = currentMileage.formatted()
@@ -174,9 +176,8 @@ struct ServicePlanView: View {
 
                 if let next = nextMilestone {
                     Text("Next milestone at \(next.mileage.formatted()) mi")
-                        .font(.quicksand(.regular, size: 11))
+                        .font(.quicksand(.regular, size: 13))
                         .foregroundStyle(ServicePlanPalette.textSecondary)
-                        .frame(height: 13.75)
                 }
             }
             .frame(width: 214.11, height: 65.72, alignment: .leading)
@@ -209,7 +210,7 @@ struct ServicePlanView: View {
         } label: {
             HStack(spacing: 8) {
                 Text("PREVIOUSLY RECORDED SERVICES")
-                    .font(.quicksand(.medium, size: 11))
+                    .font(.quicksand(.medium, size: 12))
                     .tracking(1.80)
                     .foregroundStyle(ServicePlanPalette.textMuted)
 
@@ -217,7 +218,7 @@ struct ServicePlanView: View {
                 Spacer()
 
                 Text("\(displayedServiceLogCount) service\(displayedServiceLogCount == 1 ? "" : "s")")
-                    .font(.quicksand(.medium, size: 11))
+                    .font(.quicksand(.medium, size: 13))
                     .foregroundStyle(ServicePlanPalette.textMuted)
 
                 Image(systemName: "chevron.down")
@@ -322,12 +323,12 @@ struct ServicePlanView: View {
                     // "Next service" · distance — spread across remaining width
                     HStack(spacing: 0) {
                         Text("NEXT SERVICE")
-                            .font(.quicksand(.semibold, size: 11))
+                            .font(.quicksand(.semibold, size: 12))
                             .tracking(1.75)
                             .foregroundStyle(ServicePlanPalette.teal)
                         Spacer()
                         Text("\(plan.milesUntilNext.formatted()) mi away")
-                            .font(.quicksand(.regular, size: 11))
+                            .font(.quicksand(.regular, size: 13))
                             .foregroundStyle(ServicePlanPalette.textMuted)
                     }
                     .frame(maxWidth: .infinity)
@@ -343,14 +344,14 @@ struct ServicePlanView: View {
                         .monospacedDigit()
 
                     Text("mi")
-                        .font(.quicksand(.regular, size: 12))
+                        .font(.quicksand(.regular, size: 13))
                         .foregroundStyle(ServicePlanPalette.textSecondary)
                 }
                 .padding(.bottom, 8)
 
                 // Summary line
                 Text(summaryText(milestone))
-                    .font(.quicksand(.regular, size: 11))
+                    .font(.quicksand(.regular, size: 13))
                     .foregroundStyle(ServicePlanPalette.textSecondary)
                     .padding(.bottom, 14)
 
@@ -360,7 +361,7 @@ struct ServicePlanView: View {
                         HStack(spacing: 8) {
                             ForEach(milestone.replacements) { item in
                                 Text(item.name)
-                                    .font(.quicksand(.regular, size: 11))
+                                    .font(.quicksand(.regular, size: 13))
                                     .foregroundStyle(ServicePlanPalette.teal)
                                     .padding(.horizontal, 14)
                                     .padding(.vertical, 7)
@@ -418,6 +419,7 @@ struct ServicePlanView: View {
                             items: itemNames
                         )
                         showCompletedItems = true
+                        showTimingTooltip = false
                     }
                 }
                 .presentationDetents([.large])
@@ -431,58 +433,37 @@ struct ServicePlanView: View {
     private func completedServiceCard(_ completed: CompletedServiceCardState) -> some View {
         ZStack(alignment: .topLeading) {
             VStack(alignment: .leading, spacing: 0) {
-                HStack(alignment: .bottom, spacing: 0) {
-                    Spacer()
-                        .frame(width: 40)
+                Text("COMPLETED")
+                    .font(.quicksand(.medium, size: 14))
+                    .tracking(2)
+                    .foregroundStyle(ServicePlanPalette.textSecondary)
+                    .padding(.leading, 39)
+                    .frame(height: 15, alignment: .leading)
+                    .padding(.top, -3)
+                    .padding(.bottom, 8)
 
-                    Text("COMPLETED")
-                        .font(.quicksand(.semibold, size: 11))
-                        .tracking(1.80)
-                        .foregroundStyle(ServicePlanPalette.textMuted)
-                        .fixedSize(horizontal: true, vertical: false)
-                        .frame(height: 15, alignment: .leading)
-                        .offset(y: -3) // Competed text Adjust this value to move COMPLETED up/down
-                    Spacer()
-
-                    Text("RECORDED")
-                        .font(.quicksand(.regular, size: 11))
-                        .foregroundStyle(ServicePlanPalette.textMuted)
-                        .fixedSize(horizontal: true, vertical: false)
-                        .frame(height: 15, alignment: .trailing)
-                }
-                .frame(width: 312.61, height: 15)
-                .padding(.bottom, 4)
-
-                HStack(alignment: .lastTextBaseline, spacing: 8) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(completed.scheduledMileage.formatted())
-                        .font(.quicksand(.semibold, size: 36))
+                        .font(.quicksand(.semibold, size: 24))
                         .foregroundStyle(ServicePlanPalette.textPrimary)
                         .monospacedDigit()
-                        .frame(height: 36)
 
                     Text("mi")
                         .font(.quicksand(.regular, size: 12))
-                        .foregroundStyle(ServicePlanPalette.textMuted)
-                        .frame(height: 15.99)
-                }
-                .frame(width: 312.61, height: 36, alignment: .leading)
-                .padding(.bottom, 8)
-
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(completedPrimaryText(completed))
-                        .font(.quicksand(.bold, size: 11))
                         .foregroundStyle(ServicePlanPalette.textSecondary)
-                        .underline()
-                        .frame(height: 15.12)
-
-                    Text(completedSecondaryText(completed))
-                        .font(.quicksand(.regular, size: 11))
-                        .foregroundStyle(ServicePlanPalette.textMuted)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(height: 13.74)
                 }
-                .frame(width: 312.61, alignment: .leading)
-                .padding(.bottom, 22)
+                .frame(height: 36, alignment: .leading)
+                .padding(.bottom, 9)
+
+                completedTimingLine(completed)
+                    .zIndex(2)
+                    .padding(.bottom, 14)
+
+                DashedRule()
+                    .stroke(Color.theme.borderStrong, style: StrokeStyle(lineWidth: 0.75, dash: [2, 3]))
+                    .frame(height: 0.75)
+                    .padding(.trailing, 12)
+                    .padding(.bottom, 4)
 
                 completedItemsSection(completed)
                     .padding(.bottom, 28)
@@ -491,11 +472,12 @@ struct ServicePlanView: View {
                     withAnimation(.easeInOut(duration: 0.25)) {
                         currentMileage = max(currentMileage, completed.scheduledMileage)
                         completedService = nil
+                        showTimingTooltip = false
                     }
                 } label: {
                     Text("Dismiss & view next service")
                         .font(.quicksand(.semibold, size: 11))
-                        .tracking(0.28)
+                        .tracking(0.275)
                         .foregroundStyle(.white)
                         .frame(maxWidth: .infinity)
                         .frame(height: 36.5)
@@ -551,17 +533,16 @@ struct ServicePlanView: View {
                         .foregroundStyle(ServicePlanPalette.textMuted)
                         .frame(width: 12, height: 12)
 
-                    Text("\(completed.items.count) of \(completed.items.count) items serviced")
-                        .font(.quicksand(.medium, size: 11))
-                        .foregroundStyle(ServicePlanPalette.textPrimary)
-                        .frame(height: 16.5)
+                    let count = completed.items.count
+                    Text("\(Text("\(count)").foregroundStyle(ServicePlanPalette.textPrimary))\(Text(" of ").foregroundStyle(ServicePlanPalette.textMuted))\(Text("\(count) items serviced").foregroundStyle(ServicePlanPalette.textSecondary))")
+                        .font(.quicksand(.medium, size: 12))
 
                     Spacer()
 
                     Text(showCompletedItems ? "Hide" : "Show")
                         .font(.quicksand(.medium, size: 11))
                         .foregroundStyle(ServicePlanPalette.textMuted)
-                        .frame(width: 32, height: 15, alignment: .trailing)
+                        .frame(width: 40, height: 17, alignment: .trailing)
                 }
                 .padding(.horizontal, 10)
                 .padding(.vertical, 8)
@@ -591,7 +572,7 @@ struct ServicePlanView: View {
                 .frame(width: 10.99, height: 10.99)
 
             Text(item)
-                .font(.quicksand(.regular, size: 11))
+                .font(.quicksand(.regular, size: 12))
                 .foregroundStyle(ServicePlanPalette.textSecondary)
                 .lineLimit(1)
 
@@ -602,8 +583,54 @@ struct ServicePlanView: View {
         .frame(height: 24)
     }
 
-    private func completedPrimaryText(_ completed: CompletedServiceCardState) -> String {
-        "\(completionTimingLabel(completed)) at \(completed.serviceMileage.formatted()) mi · \(completed.date.formatted(.dateTime.month(.abbreviated).day().year()))"
+    /// "Done early at 29,950 mi · Apr 25, 2026 ⓘ". The ⓘ opens a tooltip
+    /// saying how far off the mark the service was and where intervals restart.
+    private func completedTimingLine(_ completed: CompletedServiceCardState) -> some View {
+        Button {
+            withAnimation(.easeOut(duration: 0.15)) { showTimingTooltip.toggle() }
+        } label: {
+            HStack(spacing: 6) {
+                let lead = "\(completionTimingLabel(completed)) at \(completed.serviceMileage.formatted()) mi · "
+                let date = completed.date.formatted(.dateTime.month(.abbreviated).day().year())
+                Text("\(Text(lead).font(.quicksand(.semibold, size: 14)))\(Text(date).font(.quicksand(.regular, size: 14)))")
+                    .foregroundStyle(ServicePlanPalette.textSecondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+
+                Image(systemName: "info.circle")
+                    .font(.system(size: 13, weight: .regular))
+                    .foregroundStyle(ServicePlanPalette.textSecondary)
+                    .frame(width: 20, height: 22)
+            }
+            .frame(height: 22)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint(completedSecondaryText(completed))
+        .overlay(alignment: .topLeading) {
+            if showTimingTooltip {
+                timingTooltip(completedSecondaryText(completed))
+                    .offset(y: 28)
+                    .transition(.opacity)
+            }
+        }
+    }
+
+    private func timingTooltip(_ text: String) -> some View {
+        Text(text)
+            .font(.quicksand(.regular, size: 12))
+            .lineSpacing(3)
+            .foregroundStyle(.white)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .frame(width: 268, alignment: .leading)
+            .background(Color(red: 0x25 / 255, green: 0x2E / 255, blue: 0x3B / 255),
+                        in: RoundedRectangle(cornerRadius: 6))
+            .shadow(color: .black.opacity(0.15), radius: 8, y: 4)
+            .onTapGesture {
+                withAnimation(.easeOut(duration: 0.15)) { showTimingTooltip = false }
+            }
     }
 
     private func completedSecondaryText(_ completed: CompletedServiceCardState) -> String {
@@ -643,7 +670,7 @@ struct ServicePlanView: View {
     private var upcomingSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Upcoming")
-                .font(.quicksand(.regular, size: 11))
+                .font(.quicksand(.regular, size: 13))
                 .tracking(1.98)
                 .foregroundStyle(ServicePlanPalette.textMuted)
                 .padding(.horizontal, 20)
@@ -716,7 +743,7 @@ private struct SourceLinkRow: View {
                         .frame(width: 12, alignment: .center)
 
                     Text(source.name)
-                        .font(.quicksand(.medium, size: 12))
+                        .font(.quicksand(.medium, size: 13))
                         .foregroundStyle(ServicePlanPalette.teal)
                         .underline()
                         .fixedSize(horizontal: false, vertical: true)
@@ -734,7 +761,7 @@ private struct SourceLinkRow: View {
                     .frame(width: 12, alignment: .center)
 
                 Text(source.name)
-                    .font(.quicksand(.medium, size: 12))
+                    .font(.quicksand(.medium, size: 13))
                     .foregroundStyle(ServicePlanPalette.textMuted)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -824,7 +851,7 @@ private struct OdometerEditSheet: View {
 
             if error {
                 Text("Mileage can only go up (min \(minimumMileage.formatted()) mi)")
-                    .font(.quicksand(.regular, size: 11))
+                    .font(.quicksand(.regular, size: 13))
                     .foregroundStyle(Color.agDestructive)
             }
 
@@ -858,5 +885,15 @@ private struct OdometerEditSheet: View {
         // No auto-focus on open: focusing while the sheet is still presenting makes
         // iOS replay the keyboard as the sheet closes (a quick keyboard flash).
         .onDisappear { focused = false }
+    }
+}
+
+/// A horizontal line for the completed card's dashed divider.
+private struct DashedRule: Shape {
+    func path(in rect: CGRect) -> Path {
+        Path { path in
+            path.move(to: CGPoint(x: rect.minX, y: rect.midY))
+            path.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
+        }
     }
 }
