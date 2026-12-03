@@ -242,10 +242,10 @@ struct QuickLogView: View {
         VStack(alignment: .leading, spacing: 16) {
             VStack(spacing: 4) {
                 Text("What Was Done?")
-                    .font(.quicksandScaled(.bold, size: 18))
+                    .font(.quicksandScaled(.bold, size: 19))
                     .foregroundStyle(Color.agForeground)
                 Text("Select all services performed")
-                    .font(.quicksandScaled(.regular, size: 14))
+                    .font(.quicksandScaled(.regular, size: 15))
                     .foregroundStyle(Color.agMutedForeground)
             }
             .frame(maxWidth: .infinity)
@@ -264,7 +264,7 @@ struct QuickLogView: View {
                                     .font(.system(size: 10, weight: .bold))
                             }
                             Text(service)
-                                .font(.quicksandScaled(.medium, size: 12))
+                                .font(.quicksandScaled(.medium, size: 13))
                                 .lineLimit(1)
                         }
                         .foregroundStyle(isSelected ? .white : Color.agForeground)
@@ -281,7 +281,7 @@ struct QuickLogView: View {
             // Custom service
             HStack(spacing: 8) {
                 TextField("Other service...", text: $customService)
-                    .font(.quicksandScaled(.regular, size: 14))
+                    .font(.quicksandScaled(.regular, size: 15))
                     .padding(.horizontal, 12)
                     .frame(height: 40)
                     .background(Color.agCard)
@@ -313,7 +313,7 @@ struct QuickLogView: View {
             if !selectedServices.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("SELECTED (\(selectedServices.count))")
-                        .font(.quicksandScaled(.semibold, size: 11))
+                        .font(.quicksandScaled(.semibold, size: 12))
                         .foregroundStyle(Color.agMutedForeground)
                         .tracking(0.5)
 
@@ -321,7 +321,7 @@ struct QuickLogView: View {
                         ForEach(selectedServices, id: \.self) { service in
                             HStack(spacing: 4) {
                                 Text(service)
-                                    .font(.quicksandScaled(.medium, size: 12))
+                                    .font(.quicksandScaled(.medium, size: 13))
                                     .foregroundStyle(Color.agPrimary)
                                 Button {
                                     selectedServices.removeAll { $0 == service }
