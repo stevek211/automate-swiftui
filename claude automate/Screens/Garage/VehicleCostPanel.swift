@@ -149,7 +149,7 @@ struct VehicleCostPanel: View {
     private var summary: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("Total recorded spend")
-                .font(.quicksandScaled(.regular, size: 12))
+                .font(.quicksandScaled(.regular, size: 14))
                 .foregroundStyle(Color.vdMuted)
 
             Text(Self.currency(total))
@@ -272,7 +272,7 @@ private struct FirstServiceEmptyState: View {
         VStack(spacing: 7.6) {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Total recorded spend")
-                    .font(.quicksandScaled(.regular, size: 12))
+                    .font(.quicksandScaled(.regular, size: 14))
                     .foregroundStyle(Color.vdMuted)
                 Text(VehicleCostPanel.currency(0))
                     .font(.quicksandScaled(.semibold, size: 30))
