@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// Edit a saved service visit from the vehicle's Costs section: change each
-/// service's cost, remove services, or delete the whole visit.
+/// Edit a saved service visit from the vehicle's Costs section: change the
+/// visit's date, change each service's cost, remove services, or delete the
+/// whole visit.
 ///
 /// Changes stay in a local draft until Save, so closing the sheet (or
 /// cancelling the delete prompt) leaves the saved visit as it was.
@@ -15,12 +16,16 @@ struct EditVisitSheet: View {
     @State private var services: [ServiceLog]
     /// Cost text per service id, prefilled from the saved costs.
     @State private var costTexts: [UUID: String]
+    /// The visit date; on Save it applies to every service in the visit.
+    @State private var date: Date
+    @State private var showDatePicker = false
     @State private var showDeleteConfirm = false
     @FocusState private var focusedCost: UUID?
 
     init(visit: ServiceVisit) {
         self.visit = visit
         _services = State(initialValue: visit.services)
+        _date = State(initialValue: visit.date)
         _costTexts = State(initialValue: Dictionary(
             uniqueKeysWithValues: visit.services.map { ($0.id, Self.editableText(for: $0.cost)) }
         ))
@@ -36,9 +41,7 @@ struct EditVisitSheet: View {
             onSave: save
         ) {
             VStack(alignment: .leading, spacing: 20) {
-                Text("\(visit.date.formatted(date: .abbreviated, time: .omitted)) · \(visit.mileage.formatted()) mi")
-                    .font(.quicksand(.regular, size: 14))
-                    .foregroundStyle(FormSheetStyle.labelColor)
+                dateSection
 
                 servicesSection
                 totalRow
@@ -55,6 +58,56 @@ struct EditVisitSheet: View {
     }
 
     // MARK: - Sections
+
+    private var dateSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("DATE")
+                .font(.quicksand(.medium, size: 14))
+                .tracking(1.80)
+                .foregroundStyle(FormSheetStyle.labelColor)
+
+            HStack(spacing: 12) {
+                Button {
+                    focusedCost = nil
+                    withAnimation(.easeInOut(duration: 0.2)) { showDatePicker.toggle() }
+                } label: {
+                    HStack(spacing: 8) {
+                        Text(date.formatted(.dateTime.month(.abbreviated).day().year()))
+                            .font(.quicksand(.regular, size: 16))
+                            .foregroundStyle(ServicePlanPalette.textPrimary)
+                            .padding(.bottom, 4)
+                            .overlay(alignment: .bottom) {
+                                Rectangle()
+                                    .fill(FormSheetStyle.underline)
+                                    .frame(height: 0.75)
+                            }
+                        Image("logservice-icon-calendar")
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Date, \(date.formatted(date: .long, time: .omitted))")
+                .accessibilityHint("Opens a calendar to change the visit date")
+
+                Spacer()
+
+                Text("\(visit.mileage.formatted()) mi")
+                    .font(.quicksand(.regular, size: 14))
+                    .foregroundStyle(FormSheetStyle.labelColor)
+            }
+
+            if showDatePicker {
+                DatePicker("", selection: $date, in: ...Date(), displayedComponents: .date)
+                    .datePickerStyle(.graphical)
+                    .labelsHidden()
+                    .tint(ServicePlanPalette.teal)
+                    .onChange(of: date) { _, _ in
+                        withAnimation(.easeInOut(duration: 0.2)) { showDatePicker = false }
+                    }
+                    .transition(.opacity.combined(with: .move(edge: .top)))
+            }
+        }
+    }
 
     private var servicesSection: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -133,7 +186,7 @@ struct EditVisitSheet: View {
     private var totalRow: some View {
         HStack {
             Text("TOTAL")
-                .font(.quicksand(.medium, size: 13))
+                .font(.quicksand(.medium, size: 14))
                 .tracking(1.80)
                 .foregroundStyle(FormSheetStyle.labelColor)
             Spacer()
@@ -178,8 +231,14 @@ struct EditVisitSheet: View {
         Set(visit.services.map(\.id)).subtracting(services.map(\.id))
     }
 
+    private var dateChanged: Bool {
+        !Calendar.current.isDate(date, inSameDayAs: visit.date)
+    }
+
     private var hasChanges: Bool {
-        !removedIds.isEmpty || services.contains { abs(cost(for: $0.id) - $0.cost) > 0.001 }
+        dateChanged
+            || !removedIds.isEmpty
+            || services.contains { abs(cost(for: $0.id) - $0.cost) > 0.001 }
     }
 
     /// A visit needs at least one service; removing them all is a delete.
@@ -203,6 +262,7 @@ struct EditVisitSheet: View {
         let updated = services.map { service -> ServiceLog in
             var log = service
             log.cost = cost(for: service.id)
+            if dateChanged { log.date = date }
             return log
         }
         appState.updateServiceLogs(updated, removing: removedIds)
