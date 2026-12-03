@@ -258,6 +258,8 @@ enum ServiceItemIcon {
 
 struct CompactMilestoneRow: View {
     let milestone: ServicePlanMilestone
+    /// The last row in the list has no line under it.
+    var showsDivider: Bool = true
     @State private var isExpanded = false
 
     var body: some View {
@@ -265,7 +267,7 @@ struct CompactMilestoneRow: View {
             Button {
                 withAnimation(.easeInOut(duration: 0.2)) { isExpanded.toggle() }
             } label: {
-                HStack(alignment: .bottom, spacing: 0) {
+                HStack(alignment: .center, spacing: 0) {
                     // Mileage
                     Text(milestone.mileage.formatted())
                         .font(.quicksand(.semibold, size: 18))
@@ -276,15 +278,15 @@ struct CompactMilestoneRow: View {
                     // Item summary + chevron
                     HStack(spacing: 12) {
                         Text("\(milestone.replaceCount) replace · \(milestone.items.count) items")
-                            .font(.quicksand(.medium, size: 13))
+                            .font(.quicksand(.medium, size: 11))
                             .foregroundStyle(ServicePlanPalette.textSecondary)
                         Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
                             .font(.system(size: 10, weight: .medium))
                             .foregroundStyle(ServicePlanPalette.dotColor)
+                            .frame(width: 11, height: 11)
                     }
                 }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 14)
+                .frame(height: 47)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -295,15 +297,16 @@ struct CompactMilestoneRow: View {
                         ServiceItemRow(item: item)
                     }
                 }
-                .padding(.horizontal, 16)
                 .padding(.bottom, 10)
                 .transition(.opacity.combined(with: .move(edge: .top)))
             }
         }
         .overlay(alignment: .bottom) {
-            Rectangle()
-                .fill(Color.black.opacity(0.15))
-                .frame(height: 0.75)
+            if showsDivider {
+                Rectangle()
+                    .fill(Color.black.opacity(0.15))
+                    .frame(height: 0.75)
+            }
         }
     }
 }

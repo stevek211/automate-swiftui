@@ -669,23 +669,26 @@ struct ServicePlanView: View {
 
     private var upcomingSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Upcoming")
-                .font(.quicksand(.regular, size: 13))
+            Text("UPCOMING")
+                .font(.quicksand(.regular, size: 12))
                 .tracking(1.98)
                 .foregroundStyle(ServicePlanPalette.textMuted)
-                .padding(.horizontal, 20)
 
             VStack(spacing: 0) {
                 ForEach(compactUpcoming) { milestone in
-                    CompactMilestoneRow(milestone: milestone)
+                    CompactMilestoneRow(
+                        milestone: milestone,
+                        showsDivider: milestone.id != compactUpcoming.last?.id
+                    )
                 }
             }
-            .background(ServicePlanPalette.cardBg)
-            .overlay(
+            .overlay(alignment: .top) {
                 Rectangle()
-                    .strokeBorder(ServicePlanPalette.borderLight, lineWidth: 0.75)
-            )
+                    .fill(ServicePlanPalette.borderLight)
+                    .frame(height: 0.75)
+            }
         }
+        .padding(.horizontal, 20)
         .padding(.bottom, 24)
     }
 
