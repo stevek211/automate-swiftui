@@ -59,7 +59,7 @@ struct EditVisitSheet: View {
     private var servicesSection: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("SERVICES")
-                .font(.quicksand(.medium, size: 11))
+                .font(.quicksand(.medium, size: 13))
                 .tracking(1.80)
                 .foregroundStyle(FormSheetStyle.labelColor)
 
@@ -133,7 +133,7 @@ struct EditVisitSheet: View {
     private var totalRow: some View {
         HStack {
             Text("TOTAL")
-                .font(.quicksand(.medium, size: 11))
+                .font(.quicksand(.medium, size: 13))
                 .tracking(1.80)
                 .foregroundStyle(FormSheetStyle.labelColor)
             Spacer()
