@@ -59,7 +59,7 @@ struct EditVisitSheet: View {
     private var servicesSection: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("SERVICES")
-                .font(.quicksand(.medium, size: 13))
+                .font(.quicksand(.medium, size: 14))
                 .tracking(1.80)
                 .foregroundStyle(FormSheetStyle.labelColor)
 
