@@ -1,4 +1,5 @@
 import SwiftUI
+import QuickLook
 
 // MARK: - Cost range filter
 
@@ -32,6 +33,9 @@ struct ServiceVisit: Identifiable {
     let services: [ServiceLog]
 
     var total: Double { services.reduce(0) { $0 + $1.cost } }
+
+    /// The receipt photo saved with this visit, if any.
+    var receiptDocumentId: UUID? { services.lazy.compactMap(\.receiptDocumentId).first }
 
     /// Groups service logs into visits: same calendar day and same shop.
     static func group(_ logs: [ServiceLog], calendar: Calendar = .current) -> [ServiceVisit] {
@@ -324,10 +328,18 @@ private struct FirstServiceEmptyState: View {
 // MARK: - Visit card
 
 private struct ServiceVisitCard: View {
+    @Environment(AppState.self) private var appState
     @Environment(\.dynamicTypeSize) private var typeSize
     let visit: ServiceVisit
     var onEdit: (() -> Void)?
     @State private var isExpanded = false
+    @State private var receiptURL: URL?
+
+    /// The visit's receipt, while it's still in the vehicle's Documents.
+    private var receipt: VehicleDocument? {
+        guard let id = visit.receiptDocumentId else { return nil }
+        return appState.documents.first { $0.id == id }
+    }
 
     /// Visits with more services than this show the first few plus a "Show N more" toggle.
     private static let collapsedLimit = 3
@@ -386,6 +398,10 @@ private struct ServiceVisitCard: View {
             .padding(.top, 11.62)
             .padding(.bottom, 7.62)
 
+            if let receipt {
+                receiptButton(receipt)
+            }
+
             VStack(spacing: 0) {
                 ForEach(shownServices) { service in
                     (typeSize.isAccessibilitySize
@@ -418,6 +434,36 @@ private struct ServiceVisitCard: View {
         .background(Color.vdSurface, in: RoundedRectangle(cornerRadius: 12))
         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.vdBorder, lineWidth: 1))
         .clipShape(RoundedRectangle(cornerRadius: 12))
+        .quickLookPreview($receiptURL)
+    }
+
+    /// "View receipt · <title>" link under the visit header (Figma 619:1252).
+    private func receiptButton(_ receipt: VehicleDocument) -> some View {
+        Button {
+            receiptURL = appState.fileURL(for: receipt)
+        } label: {
+            HStack(spacing: 6) {
+                Image("vehicle-icon-receipt")
+                    .resizable()
+                    .renderingMode(.template)
+                    .foregroundStyle(Color.vdAccent)
+                    .frame(width: 16, height: 16)
+                    .accessibilityHidden(true)
+                Text("View receipt · \(receipt.title)")
+                    .font(.quicksandScaled(.medium, size: 13))
+                    .foregroundStyle(Color.vdAccent)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+            }
+            .padding(.horizontal, 12)
+            .frame(minHeight: 28)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 7)
+        .padding(.bottom, 8)
+        .accessibilityLabel("View receipt, \(receipt.title)")
     }
 
     private var showMoreButton: some View {
