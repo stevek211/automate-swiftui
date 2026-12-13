@@ -1,0 +1,140 @@
+import SwiftUI
+
+/// Renders an `InteractiveLesson`: text blocks interleaved with live figures.
+struct InteractiveLessonView: View {
+    let lesson: InteractiveLesson
+    @Environment(AppState.self) private var appState
+    @State private var interactedFigures: Set<LessonFigure> = []
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: AGSpacing.xl) {
+                header
+
+                ForEach(Array(lesson.blocks.enumerated()), id: \.offset) { _, block in
+                    blockView(block)
+                }
+
+                if let engine = appState.carSystems.first(where: { $0.name == "Engine" }) {
+                    NavigationLink(value: LearnRoute.system(engine)) {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Engine parts and common issues")
+                                    .font(.quicksandScaled(.semibold, size: 15))
+                                    .foregroundStyle(Color.agForeground)
+                                Text("Components, warning signs and service schedule")
+                                    .font(.quicksandScaled(.regular, size: 13))
+                                    .foregroundStyle(Color.agMutedForeground)
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundStyle(Color.agMutedForeground)
+                        }
+                        .padding(AGSpacing.cardPadding)
+                        .background(
+                            RoundedRectangle(cornerRadius: 17, style: .continuous).fill(Color.agCard)
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 17, style: .continuous).stroke(Color.agBorder, lineWidth: 1)
+                        )
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(AGSpacing.screenPadding)
+        }
+        .appBackground()
+        .navigationTitle("")
+        .navigationBarTitleDisplayMode(.inline)
+        .standardBackButton()
+        .onAppear {
+            AnalyticsService.shared.track(.lessonViewed(lessonId: lesson.id))
+        }
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: AGSpacing.sm) {
+            Label("\(lesson.readTimeMinutes) min read · Interactive", systemImage: "hand.draw")
+                .font(.quicksandScaled(.medium, size: 12))
+                .foregroundStyle(Color.agMutedForeground)
+            Text(lesson.title)
+                .font(.quicksandScaled(.bold, size: 26))
+                .foregroundStyle(Color.agForeground)
+            Text(lesson.subtitle)
+                .font(.quicksandScaled(.regular, size: 15))
+                .foregroundStyle(Color.agMutedForeground)
+                .lineSpacing(4)
+        }
+    }
+
+    @ViewBuilder
+    private func blockView(_ block: LessonBlock) -> some View {
+        switch block {
+        case .heading(let text):
+            Text(text)
+                .font(.quicksandScaled(.bold, size: 20))
+                .foregroundStyle(Color.agForeground)
+                .padding(.top, AGSpacing.sm)
+                .accessibilityAddTraits(.isHeader)
+
+        case .paragraph(let text):
+            Text(text)
+                .font(.quicksandScaled(.regular, size: 16))
+                .foregroundStyle(Color.agForeground.opacity(0.85))
+                .lineSpacing(5)
+                .fixedSize(horizontal: false, vertical: true)
+
+        case .callout(let text):
+            HStack(alignment: .top, spacing: AGSpacing.md) {
+                Image(systemName: "lightbulb")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(Color.agPrimary)
+                Text(text)
+                    .font(.quicksandScaled(.medium, size: 14))
+                    .foregroundStyle(Color.agForeground)
+                    .lineSpacing(3)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(AGSpacing.cardPadding)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.agPrimary10))
+
+        case .figure(let figure, let caption):
+            VStack(alignment: .leading, spacing: AGSpacing.sm) {
+                figureView(figure)
+                Text(caption)
+                    .font(.quicksandScaled(.regular, size: 13))
+                    .foregroundStyle(Color.agMutedForeground)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 4)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func figureView(_ figure: LessonFigure) -> some View {
+        let interact = { recordInteraction(figure) }
+        switch figure {
+        case .crankSlider: CrankSliderFigure(onInteract: interact)
+        case .cylinderCutaway: CylinderCutawayFigure(onInteract: interact)
+        case .valveTiming: ValveTimingFigure(onInteract: interact)
+        case .pressureVolume: PressureVolumeFigure(onInteract: interact)
+        case .multiCylinder: MultiCylinderFigure(onInteract: interact)
+        }
+    }
+
+    /// Logs the first interaction with each figure, not every drag.
+    private func recordInteraction(_ figure: LessonFigure) {
+        guard !interactedFigures.contains(figure) else { return }
+        interactedFigures.insert(figure)
+        AnalyticsService.shared.track(.lessonFigureInteracted(lessonId: lesson.id, figure: figure.rawValue))
+    }
+}
+
+#Preview {
+    NavigationStack {
+        InteractiveLessonView(lesson: DemoLessons.engine)
+    }
+    .environment(AppState())
+}

@@ -103,9 +103,9 @@ private struct AutomateBottomNav: View {
             .padding(4)
             .glassEffect(.regular.interactive(), in: .capsule)
         }
-        .padding(.horizontal, 32)
-        .padding(.top, 6)
-        .padding(.bottom, 2)
+        .padding(.horizontal, 36)
+        .padding(.top, 8)
+        .padding(.bottom, 4)
         .accessibilityElement(children: .contain)
     }
 
@@ -118,11 +118,11 @@ private struct AutomateBottomNav: View {
                 selectedTab = tab
             }
         } label: {
-            VStack(spacing: 1) {
+            VStack(spacing: 2) {
                 Image(systemName: tab.bottomNavSymbol)
-                    .font(.system(size: 17, weight: isSelected ? .semibold : .regular))
+                    .font(.system(size: 18, weight: isSelected ? .semibold : .regular))
                     .symbolRenderingMode(.monochrome)
-                    .frame(width: 24, height: 21)
+                    .frame(width: 24, height: 22)
 
                 Text(tab.rawValue)
                     .font(.quicksand(isSelected ? .bold : .medium, size: 11))

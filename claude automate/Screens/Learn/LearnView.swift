@@ -15,6 +15,7 @@ enum LearnTab: String, CaseIterable, Identifiable {
 enum LearnRoute: Hashable {
     case system(CarSystem)
     case article(LearningArticle)
+    case lesson(InteractiveLesson)
     case comingSoon(String)
 }
 
@@ -52,6 +53,7 @@ struct LearnView: View {
             switch route {
             case .system(let system): SystemDetailView(system: system)
             case .article(let article): ArticleDetailView(article: article)
+            case .lesson(let lesson): InteractiveLessonView(lesson: lesson)
             case .comingSoon(let title): LearnComingSoonView(title: title)
             }
         }
@@ -567,6 +569,9 @@ struct LearnView: View {
     }
 
     private func topicDestination(_ topic: LearnTopic) -> LearnRoute {
+        if let id = topic.lessonId, let lesson = DemoLessons.lesson(id: id) {
+            return .lesson(lesson)
+        }
         if let name = topic.carSystemName {
             return systemDestination(name)
         }
