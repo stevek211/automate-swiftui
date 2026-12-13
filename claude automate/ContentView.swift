@@ -100,12 +100,12 @@ private struct AutomateBottomNav: View {
                     navItem(tab)
                 }
             }
-            .padding(6)
+            .padding(4)
             .glassEffect(.regular.interactive(), in: .capsule)
         }
-        .padding(.horizontal, 20)
-        .padding(.top, 8)
-        .padding(.bottom, 4)
+        .padding(.horizontal, 32)
+        .padding(.top, 6)
+        .padding(.bottom, 2)
         .accessibilityElement(children: .contain)
     }
 
@@ -118,11 +118,11 @@ private struct AutomateBottomNav: View {
                 selectedTab = tab
             }
         } label: {
-            VStack(spacing: 3) {
+            VStack(spacing: 1) {
                 Image(systemName: tab.bottomNavSymbol)
-                    .font(.system(size: 20, weight: isSelected ? .semibold : .regular))
+                    .font(.system(size: 17, weight: isSelected ? .semibold : .regular))
                     .symbolRenderingMode(.monochrome)
-                    .frame(width: 28, height: 26)
+                    .frame(width: 24, height: 21)
 
                 Text(tab.rawValue)
                     .font(.quicksand(isSelected ? .bold : .medium, size: 11))
@@ -131,7 +131,7 @@ private struct AutomateBottomNav: View {
             }
             .foregroundStyle(color)
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 7)
+            .padding(.vertical, 5)
             .background {
                 if isSelected {
                     // Cream from the page gradient, not the blue accent.
