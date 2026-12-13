@@ -15,6 +15,8 @@ enum AnalyticsEvent {
     case logInCompleted(method: String)         // "apple", "google", "email"
     case onboardingVehicleAdded
     case onboardingCompleted
+    case lessonViewed(lessonId: String)
+    case lessonFigureInteracted(lessonId: String, figure: String)
     case perplexityCallSucceeded(durationMs: Int)
     case perplexityCallFailed(reason: String)
     case oemScheduleDecodeFailed(
@@ -36,6 +38,8 @@ enum AnalyticsEvent {
         case .logInCompleted:           return "Log In Completed"
         case .onboardingVehicleAdded:       return "Onboarding Vehicle Added"
         case .onboardingCompleted:          return "Onboarding Completed"
+        case .lessonViewed:                 return "Lesson Viewed"
+        case .lessonFigureInteracted:       return "Lesson Figure Interacted"
         case .perplexityCallSucceeded:      return "Perplexity Call Succeeded"
         case .perplexityCallFailed:         return "Perplexity Call Failed"
         case .oemScheduleDecodeFailed:      return "OEM Schedule Decode Failed"
@@ -50,6 +54,10 @@ enum AnalyticsEvent {
             return ["reason": reason]
         case .logInCompleted(let method):
             return ["method": method]
+        case .lessonViewed(let lessonId):
+            return ["lesson_id": lessonId]
+        case .lessonFigureInteracted(let lessonId, let figure):
+            return ["lesson_id": lessonId, "figure": figure]
         case .perplexityCallSucceeded(let durationMs):
             return ["duration_ms": durationMs]
         case .perplexityCallFailed(let reason):
