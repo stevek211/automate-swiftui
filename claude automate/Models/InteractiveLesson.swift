@@ -7,6 +7,10 @@ struct InteractiveLesson: Identifiable, Hashable {
     let subtitle: String
     let readTimeMinutes: Int
     let blocks: [LessonBlock]
+    /// The `CarSystem` the closing link card opens, plus that card's text.
+    var relatedSystemName: String? = nil
+    var relatedTitle: String = ""
+    var relatedSubtitle: String = ""
 
     static func == (lhs: Self, rhs: Self) -> Bool { lhs.id == rhs.id }
     func hash(into hasher: inout Hasher) { hasher.combine(id) }
@@ -25,4 +29,5 @@ enum LessonFigure: String {
     case valveTiming
     case pressureVolume
     case multiCylinder
+    case brakeAssembly3D
 }

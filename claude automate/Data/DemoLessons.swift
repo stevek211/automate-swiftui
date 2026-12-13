@@ -1,7 +1,7 @@
 import Foundation
 
 enum DemoLessons {
-    static let all: [InteractiveLesson] = [engine]
+    static let all: [InteractiveLesson] = [engine, brakes]
 
     static func lesson(id: String) -> InteractiveLesson? {
         all.first { $0.id == id }
@@ -128,6 +128,67 @@ enum DemoLessons {
             or shake, and the check-engine light will often flash. Get it looked at soon: unburnt \
             fuel can overheat and damage the catalytic converter.
             """),
-        ]
+        ],
+        relatedSystemName: "Engine",
+        relatedTitle: "Engine parts and common issues",
+        relatedSubtitle: "Components, warning signs and service schedule"
+    )
+
+    static let brakes = InteractiveLesson(
+        id: "brakes-basics",
+        title: "How brakes work",
+        subtitle: "Your foot pushes with the weight of a bag of shopping. The brakes squeeze each wheel far harder than that. A sealed tube of fluid makes up the difference.",
+        readTimeMinutes: 6,
+        blocks: [
+            .paragraph("""
+            Stopping a car means getting rid of all the energy it has from moving. Brakes do it with \
+            friction: they squeeze pads against a disc that spins with the wheel, and turn your speed \
+            into heat. A hard stop from motorway speed makes enough heat to boil a kettle a couple of \
+            times over.
+            """),
+            .heading("From your foot to the wheels"),
+            .paragraph("""
+            Pressing the pedal moves a rod into the brake booster, which adds extra push using engine \
+            vacuum or an electric pump. The boosted rod drives a small piston into the master cylinder, \
+            which is full of brake fluid. That pressure travels through thin metal pipes to a caliper \
+            at every wheel.
+            """),
+            .heading("Why use fluid?"),
+            .paragraph("""
+            Liquids barely squash, so a push at one end arrives at the other almost instantly and at \
+            the same pressure. Pressure is force spread over an area. A small piston at the pedal and \
+            a much larger one at the wheel means the same pressure produces a far bigger force at the \
+            wheel.
+            """),
+            .callout("""
+            Brake fluid slowly soaks up water from the air. Water boils at a lower temperature, and \
+            steam squashes easily, so a hard-working brake can feel soft. That's why the fluid is \
+            usually changed every two years or so.
+            """),
+            .heading("Squeezing the disc"),
+            .paragraph("""
+            At each wheel, the caliper straddles the disc like a clamp. Fluid pressure pushes a piston, \
+            which presses the inner pad onto the disc. The caliper slides across and pulls the outer \
+            pad in from the other side. Let go of the pedal and the pressure drops, so the pads ease off.
+            """),
+            .figure(.brakeAssembly3D, caption: """
+            Drag to turn it, and slide to take it apart: the disc, the two pads, the caliper piston, \
+            the caliper and the bracket that bolts it all to the car.
+            """),
+            .heading("What this means for your car"),
+            .paragraph("""
+            Pads are made to wear away and need replacing every so often. Many have a small metal tab \
+            that squeals when they get thin. Grinding means metal on metal, which damages the discs. A \
+            shudder through the pedal usually points to uneven discs, and a car that pulls to one side \
+            when braking may have a sticking caliper.
+            """),
+            .callout("""
+            If the pedal sinks towards the floor or feels spongy, don't keep driving. It can mean a \
+            fluid leak or air in the lines, and the brakes may not stop the car in time.
+            """),
+        ],
+        relatedSystemName: "Brakes",
+        relatedTitle: "Brake parts and common issues",
+        relatedSubtitle: "Pads, discs, fluid and warning signs"
     )
 }

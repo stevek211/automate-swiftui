@@ -15,14 +15,15 @@ struct InteractiveLessonView: View {
                     blockView(block)
                 }
 
-                if let engine = appState.carSystems.first(where: { $0.name == "Engine" }) {
-                    NavigationLink(value: LearnRoute.system(engine)) {
+                if let name = lesson.relatedSystemName,
+                   let system = appState.carSystems.first(where: { $0.name == name }) {
+                    NavigationLink(value: LearnRoute.system(system)) {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text("Engine parts and common issues")
+                                Text(lesson.relatedTitle)
                                     .font(.quicksandScaled(.semibold, size: 15))
                                     .foregroundStyle(Color.agForeground)
-                                Text("Components, warning signs and service schedule")
+                                Text(lesson.relatedSubtitle)
                                     .font(.quicksandScaled(.regular, size: 13))
                                     .foregroundStyle(Color.agMutedForeground)
                             }
@@ -121,6 +122,7 @@ struct InteractiveLessonView: View {
         case .valveTiming: ValveTimingFigure(onInteract: interact)
         case .pressureVolume: PressureVolumeFigure(onInteract: interact)
         case .multiCylinder: MultiCylinderFigure(onInteract: interact)
+        case .brakeAssembly3D: BrakeAssembly3DFigure(onInteract: interact)
         }
     }
 
