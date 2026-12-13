@@ -137,22 +137,28 @@ enum DemoLessons {
     static let brakes = InteractiveLesson(
         id: "brakes-basics",
         title: "How brakes work",
-        subtitle: "Your foot pushes with the weight of a bag of shopping. The brakes squeeze each wheel far harder than that. A sealed tube of fluid makes up the difference.",
-        readTimeMinutes: 6,
+        subtitle: "Your car weighs thousands of pounds, yet it takes just one foot to bring it to a stop. How is that possible?",
+        readTimeMinutes: 3,
         blocks: [
             .paragraph("""
-            Stopping a car means getting rid of all the energy it has from moving. Brakes do it with \
-            friction: they squeeze pads against a disc that spins with the wheel, and turn your speed \
-            into heat. A hard stop from motorway speed makes enough heat to boil a kettle a couple of \
-            times over.
+            A gentle push of your foot can bring a 4,000+ pound car to a complete stop. \
+            How does such a small amount of force make that possible?
             """),
+            .bullets([
+                "A moving car carries energy, known as **kinetic energy**.",
+                "Brakes use **friction** to convert that energy into heat.",
+                "As the wheels slow down, the grip between your tires and the road brings your car to a stop.",
+            ]),
             .heading("From your foot to the wheels"),
-            .paragraph("""
-            Pressing the pedal moves a rod into the brake booster, which adds extra push using engine \
-            vacuum or an electric pump. The boosted rod drives a small piston into the master cylinder, \
-            which is full of brake fluid. That pressure travels through thin metal pipes to a caliper \
-            at every wheel.
-            """),
+            .paragraph("Every time you press the brake pedal, a series of components work together almost instantly."),
+            .numbered([
+                "**Pedal** — Acts as a lever, increasing the force of your foot.",
+                "**Brake booster** — Provides additional force so you don't have to press as hard.",
+                "**Master cylinder** — Pushes against brake fluid, creating pressure.",
+                "**Brake lines** — Carry that pressure to each wheel.",
+                "**Caliper** — Squeezes the brake pads against a spinning metal disc.",
+            ]),
+            .paragraph("The harder you press the pedal, the more pressure builds throughout the system."),
             .heading("Why use fluid?"),
             .paragraph("""
             Liquids barely squash, so a push at one end arrives at the other almost instantly and at \
@@ -160,28 +166,44 @@ enum DemoLessons {
             a much larger one at the wheel means the same pressure produces a far bigger force at the \
             wheel.
             """),
-            .callout("""
-            Brake fluid slowly soaks up water from the air. Water boils at a lower temperature, and \
-            steam squashes easily, so a hard-working brake can feel soft. That's why the fluid is \
-            usually changed every two years or so.
-            """),
-            .heading("Squeezing the disc"),
-            .paragraph("""
-            At each wheel, the caliper straddles the disc like a clamp. Fluid pressure pushes a piston, \
-            which presses the inner pad onto the disc. The caliper slides across and pulls the outer \
-            pad in from the other side. Let go of the pedal and the pressure drops, so the pads ease off.
-            """),
+            .heading("What actually slows the wheels?"),
+            .paragraph("Look through the spokes of your wheels. That large, circular metal disc is called a rotor."),
             .figure(.brakeAssembly3D, caption: """
-            Drag to turn it, and slide to take it apart: the disc, the two pads, the caliper piston, \
-            the caliper and the bracket that bolts it all to the car.
+            Drag to turn it and pinch to zoom. Tap any part to see what it does, take it apart, \
+            or switch to Braking to watch the pads clamp the spinning rotor.
             """),
+            .paragraph("Three components work together to slow it down."),
+            .bullets([
+                "**Disc/Rotor** — Spins with your wheel.",
+                "**Brake pads** — Create friction against the rotor.",
+                "**Caliper** — Holds and squeezes the pads together.",
+            ]),
             .heading("What this means for your car"),
             .paragraph("""
-            Pads are made to wear away and need replacing every so often. Many have a small metal tab \
-            that squeals when they get thin. Grinding means metal on metal, which damages the discs. A \
-            shudder through the pedal usually points to uneven discs, and a car that pulls to one side \
-            when braking may have a sticking caliper.
+            Every time you slow down, your brakes experience friction, heat and pressure. Over time, \
+            these take a toll on individual components.
             """),
+            .subheading("Brake pads"),
+            .bullets([
+                "Gradually wear thinner with every stop.",
+                "Need replacing before their friction material runs out.",
+            ]),
+            .subheading("Brake rotors"),
+            .bullets([
+                "Experience repeated heating and cooling.",
+                "Can develop uneven wear and become too thin.",
+            ]),
+            .subheading("Brake fluid"),
+            .bullets([
+                "Gradually absorbs moisture in most braking systems.",
+                "Becomes more susceptible to boiling under extreme heat.",
+                "Needs replacing according to your manufacturer's maintenance schedule.",
+            ]),
+            .subheading("Brake calipers"),
+            .bullets([
+                "Can develop leaks or become stuck.",
+                "May cause uneven braking and premature pad wear.",
+            ]),
             .callout("""
             If the pedal sinks towards the floor or feels spongy, don't keep driving. It can mean a \
             fluid leak or air in the lines, and the brakes may not stop the car in time.

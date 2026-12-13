@@ -21,6 +21,11 @@ enum LessonBlock {
     case paragraph(String)
     case figure(LessonFigure, caption: String)
     case callout(String)
+    /// A small bold label, e.g. the name of a part above its bullet points.
+    case subheading(String)
+    /// Bullet points. Paragraphs, lists and subheadings accept **bold** markdown.
+    case bullets([String])
+    case numbered([String])
 }
 
 enum LessonFigure: String {

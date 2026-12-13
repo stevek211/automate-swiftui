@@ -80,11 +80,22 @@ struct InteractiveLessonView: View {
                 .accessibilityAddTraits(.isHeader)
 
         case .paragraph(let text):
-            Text(text)
-                .font(.quicksandScaled(.regular, size: 16))
+            Text(styled(text))
                 .foregroundStyle(Color.agForeground.opacity(0.85))
                 .lineSpacing(5)
                 .fixedSize(horizontal: false, vertical: true)
+
+        case .subheading(let text):
+            Text(text)
+                .font(.quicksandScaled(.bold, size: 16))
+                .foregroundStyle(Color.agForeground)
+                .padding(.bottom, -AGSpacing.sm)
+
+        case .bullets(let items):
+            list(items) { _ in "•" }
+
+        case .numbered(let items):
+            list(items) { "\($0 + 1)." }
 
         case .callout(let text):
             HStack(alignment: .top, spacing: AGSpacing.md) {
@@ -111,6 +122,39 @@ struct InteractiveLessonView: View {
                     .padding(.horizontal, 4)
             }
         }
+    }
+
+    /// A list that sits close under the paragraph or subheading that introduces it.
+    private func list(_ items: [String], marker: @escaping (Int) -> String) -> some View {
+        VStack(alignment: .leading, spacing: AGSpacing.sm) {
+            ForEach(Array(items.enumerated()), id: \.offset) { index, item in
+                HStack(alignment: .firstTextBaseline, spacing: AGSpacing.sm) {
+                    Text(marker(index))
+                        .font(.quicksandScaled(.semibold, size: 16))
+                        .foregroundStyle(Color.agPrimary)
+                        .frame(minWidth: 14, alignment: .leading)
+                    Text(styled(item))
+                        .foregroundStyle(Color.agForeground.opacity(0.85))
+                        .lineSpacing(5)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .padding(.leading, 4)
+        .padding(.top, -AGSpacing.sm)
+    }
+
+    /// Body text with **bold** runs set in Quicksand Bold.
+    private func styled(_ text: String) -> AttributedString {
+        var result = (try? AttributedString(
+            markdown: text,
+            options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)
+        )) ?? AttributedString(text)
+        for run in result.runs {
+            let bold = run.inlinePresentationIntent?.contains(.stronglyEmphasized) == true
+            result[run.range].font = .quicksandScaled(bold ? .bold : .regular, size: 16)
+        }
+        return result
     }
 
     @ViewBuilder
