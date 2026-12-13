@@ -23,6 +23,11 @@ class AppState {
     /// nil means no user is logged in — all user data arrays are empty.
     private(set) var activeUserId: UUID? = nil
 
+    /// Mirrors changes to Supabase while a user is signed in. nil while
+    /// loading, logged out, or for local-only debug sessions, so loading saved
+    /// data doesn't send it all back up.
+    @ObservationIgnored private var cloud: CloudSync? = nil
+
     // Onboarding — scoped to user
     var hasCompletedOnboarding: Bool {
         get {
@@ -41,7 +46,10 @@ class AppState {
     // Vehicles
     var vehicles: [Vehicle] = [] {
         didSet {
-            if !isDemo && activeUserId != nil { persistVehicles() }
+            if !isDemo && activeUserId != nil {
+                persistVehicles()
+                cloud?.vehiclesChanged(from: oldValue, to: vehicles)
+            }
             // Keep each car's "update your odometer" reminder 28 days after its latest reading.
             if shouldScheduleMileageReminders { MileageReminderScheduler.reschedule(for: vehicles) }
         }
@@ -67,7 +75,10 @@ class AppState {
     // Service Logs
     var serviceLogs: [ServiceLog] = [] {
         didSet {
-            if !isDemo && activeUserId != nil { persistServiceLogs() }
+            if !isDemo && activeUserId != nil {
+                persistServiceLogs()
+                cloud?.serviceLogsChanged(from: oldValue, to: serviceLogs)
+            }
         }
     }
 
@@ -79,7 +90,10 @@ class AppState {
     // Documents (receipts, insurance cards, registration…)
     var documents: [VehicleDocument] = [] {
         didSet {
-            if !isDemo && activeUserId != nil { persistDocuments() }
+            if !isDemo && activeUserId != nil {
+                persistDocuments()
+                cloud?.documentsChanged(from: oldValue, to: documents, localFolder: VehicleDocumentFiles.folder(for: activeUserId))
+            }
         }
     }
 
@@ -123,7 +137,10 @@ class AppState {
     // Maintenance Items
     var maintenanceItems: [MaintenanceItem] = [] {
         didSet {
-            if !isDemo && activeUserId != nil { persistMaintenanceItems() }
+            if !isDemo && activeUserId != nil {
+                persistMaintenanceItems()
+                cloud?.maintenanceItemsChanged(from: oldValue, to: maintenanceItems)
+            }
         }
     }
 
@@ -131,7 +148,10 @@ class AppState {
     // from Perplexity. Keyed by vehicle.id. Drives the Service Plan timeline.
     var oemSchedules: [UUID: [OEMScheduleItemInput]] = [:] {
         didSet {
-            if !isDemo && activeUserId != nil { persistOEMSchedules() }
+            if !isDemo && activeUserId != nil {
+                persistOEMSchedules()
+                cloud?.oemChanged(oldSchedules: oldValue, newSchedules: oemSchedules, oldSources: oemSources, newSources: oemSources)
+            }
         }
     }
 
@@ -143,7 +163,10 @@ class AppState {
     // rendered as clickable links in the Service Plan footer.
     var oemSources: [UUID: [OEMScheduleSource]] = [:] {
         didSet {
-            if !isDemo && activeUserId != nil { persistOEMSources() }
+            if !isDemo && activeUserId != nil {
+                persistOEMSources()
+                cloud?.oemChanged(oldSchedules: oemSchedules, newSchedules: oemSchedules, oldSources: oldValue, newSources: oemSources)
+            }
         }
     }
 
@@ -198,8 +221,10 @@ class AppState {
     // MARK: - User Scoping
 
     /// Called after login/signup to load data for the authenticated user.
-    /// All persistence files are scoped to this userId.
-    func configure(for userId: UUID) {
+    /// All persistence files are scoped to this userId. `syncToCloud: false`
+    /// keeps a debug session from touching the server.
+    func configure(for userId: UUID, syncToCloud: Bool = true) {
+        cloud = nil
         activeUserId = userId
 
         // Load this user's persisted data (empty arrays if new user)
@@ -219,9 +244,62 @@ class AppState {
             selectedVehicleId = vehicles.first?.id
         }
 
+        guard syncToCloud else {
+            repairScheduleDerivedItems()
+            backfillBodyStyles()
+            return
+        }
+        let sync = CloudSync(userId: userId)
+        cloud = sync
+        if vehicles.isEmpty {
+            // New phone or reinstall: bring the user's data down from Supabase.
+            Task { await restoreFromCloud(sync) }
+        } else {
+            // First run of this build (moves data saved before cloud sync
+            // existed), or the last push failed: send everything up. Queued
+            // before the repairs below so the cars reach the server first.
+            sync.pushAllIfNeeded(localSnapshot, localFolder: VehicleDocumentFiles.folder(for: userId))
+        }
         repairScheduleDerivedItems()
         backfillBodyStyles()
     }
+
+    private var localSnapshot: CloudSync.Snapshot {
+        CloudSync.Snapshot(
+            vehicles: vehicles, serviceLogs: serviceLogs, maintenanceItems: maintenanceItems,
+            documents: documents, oemSchedules: oemSchedules, oemSources: oemSources
+        )
+    }
+
+    private func restoreFromCloud(_ sync: CloudSync) async {
+        let folder = VehicleDocumentFiles.folder(for: sync.userId)
+        guard let snapshot = await sync.fetchAll(localFolder: folder) else {
+            // Nothing on the server yet. Push any local rows (e.g. documents of
+            // a car that was removed) so nothing saved here is missed.
+            sync.pushAllIfNeeded(localSnapshot, localFolder: folder)
+            return
+        }
+        // The user may have logged out, switched accounts, added a car or opened
+        // the demo while this ran; then leave things as they are.
+        guard cloud === sync, activeUserId == sync.userId, !isDemo, vehicles.isEmpty else { return }
+
+        cloud = nil // Don't send what just came down straight back up.
+        vehicles = snapshot.vehicles
+        serviceLogs = snapshot.serviceLogs
+        maintenanceItems = snapshot.maintenanceItems
+        documents = snapshot.documents
+        oemSchedules = snapshot.oemSchedules
+        oemSources = snapshot.oemSources
+        cloud = sync
+        if selectedVehicleId == nil { selectedVehicleId = vehicles.first?.id }
+        // Someone with cars on the server has been through onboarding.
+        if !hasCompletedOnboarding { hasCompletedOnboarding = true }
+        cloudRestoreCount += 1
+    }
+
+    /// Goes up each time the user's data is restored from Supabase, so the
+    /// root view can leave onboarding.
+    private(set) var cloudRestoreCount = 0
 
     /// Cars saved before body style was stored get it from their VIN, so the
     /// stock photo shows the right body (a C-Class sedan, not the convertible).
@@ -305,6 +383,7 @@ class AppState {
     /// Called on logout — wipes all in-memory user data, no files touched.
     func clear() {
         MileageReminderScheduler.cancelAll()
+        cloud = nil
         activeUserId = nil
         vehicles = []
         serviceLogs = []
@@ -566,6 +645,10 @@ class AppState {
     }
 
     private func clearDemoData() {
+        // Swapping the demo cars back for the user's own isn't a change to sync.
+        let sync = cloud
+        cloud = nil
+        defer { cloud = sync }
         vehicles = loadVehicles() ?? []
         serviceLogs = loadServiceLogs() ?? []
         documents = loadDocuments() ?? []
