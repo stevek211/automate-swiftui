@@ -23,7 +23,7 @@ python3 evals/schedule_eval.py run --only bmw civic --runs 5   # some cars, more
 python3 evals/schedule_eval.py score evals/results/<folder>     # re-score without new lookups
 ```
 
-Needs Xcode's `swiftc` and the local `Services/Secrets.swift` (for the Perplexity key).
+Needs Xcode's `swiftc` and a Perplexity key in the `PERPLEXITY_API_KEY` environment variable (the eval calls Perplexity directly; the app goes through the `perplexity` Edge Function).
 
 ## Output
 

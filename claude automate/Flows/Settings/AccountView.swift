@@ -53,7 +53,15 @@ struct AccountView: View {
         .alert("Delete Account", isPresented: $showDeleteConfirmation) {
             Button("Cancel", role: .cancel) {}
             Button("Delete", role: .destructive) {
-                Task { _ = await authState.deleteAccount() }
+                Task {
+                    let result = await authState.deleteAccount()
+                    if !result.success {
+                        resetAlert = ResetAlert(
+                            title: "Couldn't delete account",
+                            message: result.error ?? "Please try again."
+                        )
+                    }
+                }
             }
         } message: {
             Text("This action cannot be undone. All your data will be permanently deleted.")

@@ -232,9 +232,23 @@ class AuthState {
 
     // MARK: - Delete Account
 
+    /// Deletes the account on the server (the `delete-account` Edge Function removes the
+    /// user's rows and their auth user), then this device's copy of their data, then signs out.
+    /// If the server call fails nothing is removed, so the user can try again.
     func deleteAccount() async -> (success: Bool, error: String?) {
-        // Note: Full user deletion requires a server-side Edge Function with service role key.
-        // For now, we sign the user out. To fully delete, create a Supabase Edge Function.
+        guard let userId = currentUser?.id else { return (false, "You're not signed in.") }
+        do {
+            let request = try await EdgeFunctions.authorizedRequest(function: "delete-account")
+            let (data, response) = try await URLSession.shared.data(for: request)
+            let status = (response as? HTTPURLResponse)?.statusCode ?? -1
+            guard status == 200 else {
+                print("🗑️ [DeleteAccount] Failed with status \(status): \(String(data: data, encoding: .utf8) ?? "")")
+                return (false, "We couldn't delete your account. Check your connection and try again.")
+            }
+        } catch {
+            return (false, error.localizedDescription)
+        }
+        AppState.deleteLocalData(for: userId)
         await logOut()
         return (true, nil)
     }

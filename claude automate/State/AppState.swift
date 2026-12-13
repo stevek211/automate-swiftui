@@ -575,6 +575,22 @@ class AppState {
         selectedVehicleId = vehicles.first?.id
     }
 
+    // MARK: - Local Data Removal
+
+    /// Deletes everything this device stores for `userId`: the JSON data files, saved
+    /// document scans and per-user preferences. Used when the account is deleted.
+    static func deleteLocalData(for userId: UUID) {
+        let fm = FileManager.default
+        let names = ["autoguard_vehicles", "autoguard_service_logs", "autoguard_documents",
+                     "autoguard_maintenance_items", "autoguard_oem_schedules", "autoguard_oem_sources"]
+        for name in names {
+            try? fm.removeItem(at: docsDir.appendingPathComponent("\(name)_\(userId.uuidString).json"))
+        }
+        try? fm.removeItem(at: VehicleDocumentFiles.folder(for: userId))
+        UserDefaults.standard.removeObject(forKey: "hasCompletedOnboarding_\(userId.uuidString)")
+        UserDefaults.standard.removeObject(forKey: "selectedVehicleId_\(userId.uuidString)")
+    }
+
     // MARK: - Persistence (scoped to activeUserId)
 
     private static let docsDir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]

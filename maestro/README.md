@@ -5,7 +5,7 @@ Automates sign-up → add-vehicle → Service Plan across many vehicles on an iO
 ## Prerequisites
 
 1. `brew install maestro` (or see https://maestro.mobile.dev)
-2. Xcode iOS Simulator booted with AutoMate installed and the Perplexity API key configured (the app reads it from `Secrets.swift` at build time).
+2. Xcode iOS Simulator booted with AutoMate installed and signed in (AI and CarAPI calls go through Supabase Edge Functions, which hold the API keys).
 3. `python3` available on PATH (used by `gen_mmy.sh`).
 
 Boot a simulator from Xcode (Window → Devices and Simulators → pick one → run the app once) before running the suite.

@@ -5,15 +5,9 @@ enum CarAPIService {
 
     // MARK: - Configuration
 
-    /// Credentials from Secrets.swift (gitignored)
-    private static let apiToken = Secrets.carAPIToken
-    private static let apiSecret = Secrets.carAPISecret
-    private static let baseURL = "https://carapi.app/api"
-
-    // MARK: - JWT State
-
-    private static var jwt: String?
-    private static var jwtExpiry: Date?
+    /// Calls go through the `carapi` Edge Function, which holds the CarAPI token and
+    /// secret and signs in to CarAPI. Paths after it are CarAPI's own (e.g. /makes/v2).
+    private static let baseURL = EdgeFunctions.baseURL.appendingPathComponent("carapi").absoluteString
 
     // MARK: - Response Models
 
@@ -27,10 +21,6 @@ enum CarAPIService {
         let driveType: String?
         /// NHTSA body class, e.g. "Sedan/Saloon", "Coupe", "Convertible/Cabriolet".
         var bodyClass: String? = nil
-    }
-
-    private struct AuthResponse: Decodable {
-        // The login endpoint returns a plain JWT string
     }
 
     private struct PaginatedResponse<T: Decodable>: Decodable {
@@ -71,58 +61,11 @@ enum CarAPIService {
         }
     }
 
-    // MARK: - Authentication
+    // MARK: - Requests
 
-    /// Authenticates with CarAPI and caches the JWT (7-day expiry).
-    static func authenticate() async throws {
-        guard let url = URL(string: "\(baseURL)/auth/login") else {
-            throw CarAPIError.invalidURL
-        }
-
-        var request = URLRequest(url: url)
-        request.httpMethod = "POST"
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.timeoutInterval = 15
-
-        let body: [String: String] = [
-            "api_token": apiToken,
-            "api_secret": apiSecret
-        ]
-        request.httpBody = try JSONSerialization.data(withJSONObject: body)
-
-        let (data, response) = try await URLSession.shared.data(for: request)
-
-        guard let httpResponse = response as? HTTPURLResponse, httpResponse.statusCode == 200 else {
-            let statusCode = (response as? HTTPURLResponse)?.statusCode ?? -1
-            print("🚗 [CarAPI] Auth failed with status \(statusCode)")
-            throw CarAPIError.authFailed
-        }
-
-        // Response is a plain JWT string
-        guard let token = String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines.union(.init(charactersIn: "\""))) else {
-            throw CarAPIError.authFailed
-        }
-
-        jwt = token
-        // JWT expires in 7 days, refresh a bit early
-        jwtExpiry = Date().addingTimeInterval(6 * 24 * 60 * 60)
-        print("🚗 [CarAPI] Authenticated successfully")
-    }
-
-    /// Ensures we have a valid JWT, refreshing if needed.
-    private static func ensureAuth() async throws {
-        if let expiry = jwtExpiry, Date() < expiry, jwt != nil {
-            return // Still valid
-        }
-        try await authenticate()
-    }
-
-    /// Creates an authenticated GET request.
+    /// Creates a GET request to the proxy, signed with the user's Supabase session.
     private static func authenticatedRequest(url: URL) async throws -> URLRequest {
-        try await ensureAuth()
-        var request = URLRequest(url: url)
-        request.httpMethod = "GET"
-        request.setValue("Bearer \(jwt ?? "")", forHTTPHeaderField: "Authorization")
+        var request = try await EdgeFunctions.authorizedRequest(url: url)
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.timeoutInterval = 15
         return request
@@ -274,7 +217,6 @@ enum CarAPIService {
 
     enum CarAPIError: LocalizedError {
         case invalidURL
-        case authFailed
         case requestFailed
         case invalidResponse
         case vinDecodeFailed
@@ -282,7 +224,6 @@ enum CarAPIService {
         var errorDescription: String? {
             switch self {
             case .invalidURL: return "Invalid API URL"
-            case .authFailed: return "CarAPI authentication failed"
             case .requestFailed: return "CarAPI request failed"
             case .invalidResponse: return "Could not parse CarAPI response"
             case .vinDecodeFailed: return "Could not decode VIN"

@@ -7,8 +7,7 @@ enum AIMaintenanceAnalyzer {
 
     // MARK: - Configuration
 
-    private static let apiKey = Secrets.perplexityAPIKey
-    private static let endpoint = URL(string: "https://api.perplexity.ai/chat/completions")!
+    // Calls go through the `perplexity` Edge Function, which holds the API key.
 
     // MARK: - OEM Schedule Response Models
 
@@ -719,9 +718,7 @@ enum AIMaintenanceAnalyzer {
     private static func callPerplexityAPI(body: [String: Any], timeout: TimeInterval) async throws -> PerplexityReply {
         var body = body
         body["stream"] = true
-        var request = URLRequest(url: endpoint)
-        request.httpMethod = "POST"
-        request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
+        var request = try await EdgeFunctions.authorizedRequest(function: "perplexity")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue("text/event-stream", forHTTPHeaderField: "Accept")
         request.timeoutInterval = timeout

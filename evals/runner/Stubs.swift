@@ -30,3 +30,19 @@ enum MileageReminder {
         }
     }
 }
+
+/// The app sends Perplexity calls through a Supabase Edge Function signed with the user's
+/// session. The eval has no session, so it calls Perplexity directly with the key from the
+/// PERPLEXITY_API_KEY environment variable.
+enum EdgeFunctions {
+    static func authorizedRequest(function name: String, method: String = "POST") async throws -> URLRequest {
+        precondition(name == "perplexity", "eval only stubs the perplexity function")
+        guard let key = ProcessInfo.processInfo.environment["PERPLEXITY_API_KEY"], !key.isEmpty else {
+            fatalError("Set PERPLEXITY_API_KEY to run the schedule eval")
+        }
+        var request = URLRequest(url: URL(string: "https://api.perplexity.ai/chat/completions")!)
+        request.httpMethod = method
+        request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
+        return request
+    }
+}

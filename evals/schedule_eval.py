@@ -30,7 +30,6 @@ SOURCES = [
     os.path.join(APP, "Services", "AIMaintenanceAnalyzer.swift"),
     os.path.join(APP, "Services", "MaintenanceScheduleMath.swift"),
     os.path.join(APP, "Services", "ServicePlanBuilder.swift"),
-    os.path.join(APP, "Services", "Secrets.swift"),
     os.path.join(APP, "Models", "ServicePlan.swift"),
     os.path.join(APP, "Models", "Vehicle.swift"),
     os.path.join(APP, "Models", "MaintenanceItem.swift"),
