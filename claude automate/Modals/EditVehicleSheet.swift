@@ -4,7 +4,6 @@ import SwiftUI
 /// Styled like the Log Service sheet via FormSheetScaffold.
 struct EditVehicleSheet: View {
     @Environment(AppState.self) private var appState
-    @Environment(AuthState.self) private var authState
     @Environment(\.dismiss) private var dismiss
 
     @State private var lookupManager = VehicleLookupManager()
@@ -159,12 +158,7 @@ struct EditVehicleSheet: View {
         updated.make = updated.make.trimmingCharacters(in: .whitespaces)
         updated.model = updated.model.trimmingCharacters(in: .whitespaces)
         updated.mileage = mileage
-        appState.updateVehicle(updated)
-
-        if let userId = authState.currentUser?.id,
-           let saved = appState.vehicles.first(where: { $0.id == updated.id }) {
-            Task { await SupabaseManager.upsertVehicle(saved, userId: userId) }
-        }
+        appState.updateVehicle(updated) // AppState mirrors it to Supabase.
         dismiss()
     }
 }

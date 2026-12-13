@@ -54,8 +54,7 @@ struct GarageView: View {
 
     private func confirmDelete(_ vehicle: Vehicle) {
         vehicleToDelete = nil
-        appState.removeVehicle(vehicle)
-        Task { await SupabaseManager.softDeleteVehicle(id: vehicle.id) }
+        appState.removeVehicle(vehicle) // AppState mirrors the delete to Supabase.
     }
 
     // MARK: - Header
