@@ -27,13 +27,13 @@ enum EngineStroke: Int, CaseIterable {
         self == .compression ? "Compr." : name
     }
 
-    /// One-line description used by accessibility labels and captions.
+    /// What happens in this step, in plain words.
     var summary: String {
         switch self {
-        case .intake: return "piston falling, intake valve open, drawing in air and fuel"
-        case .compression: return "piston rising, both valves closed, squeezing the mixture"
-        case .power: return "burning gas pushing the piston down, both valves closed"
-        case .exhaust: return "piston rising, exhaust valve open, pushing burnt gas out"
+        case .intake: return "The piston moves down, drawing fresh air into the cylinder. Fuel is added to make a mixture that can burn."
+        case .compression: return "The piston moves up, squeezing the air and fuel into a smaller space."
+        case .power: return "A tiny spark lights the mixture. The expanding gases push the piston down, creating power."
+        case .exhaust: return "The piston moves back up, pushing the leftover gases out of the cylinder."
         }
     }
 

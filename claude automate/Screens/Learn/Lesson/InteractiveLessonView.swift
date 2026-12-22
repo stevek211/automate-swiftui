@@ -112,28 +112,49 @@ struct InteractiveLessonView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.agPrimary10))
 
+        case .diveDeeper(let topic, let details):
+            DiveDeeper(topic: topic) {
+                ForEach(Array(details.enumerated()), id: \.offset) { index, detail in
+                    switch detail {
+                    case .paragraph(let text):
+                        Text(styled(text, size: 15))
+                            .foregroundStyle(Color.agForeground.opacity(0.85))
+                            .lineSpacing(4)
+                            .fixedSize(horizontal: false, vertical: true)
+                    case .bullets(let items):
+                        list(items, size: 15) { _ in "•" }
+                            // Nothing above it to sit close to when it comes first.
+                            .padding(.top, index == 0 ? AGSpacing.sm : 4)
+                    default:
+                        EmptyView()
+                    }
+                }
+            }
+
         case .figure(let figure, let caption):
             VStack(alignment: .leading, spacing: AGSpacing.sm) {
                 figureView(figure)
-                Text(caption)
-                    .font(.quicksandScaled(.regular, size: 13))
-                    .foregroundStyle(Color.agMutedForeground)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, 4)
+                if !caption.isEmpty {
+                    Text(caption)
+                        .font(.quicksandScaled(.regular, size: 13))
+                        .foregroundStyle(Color.agMutedForeground)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, 4)
+                }
             }
         }
     }
 
     /// A list that sits close under the paragraph or subheading that introduces it.
-    private func list(_ items: [String], marker: @escaping (Int) -> String) -> some View {
+    private func list(_ items: [String], size: CGFloat = 16, marker: @escaping (Int) -> String) -> some View {
         VStack(alignment: .leading, spacing: AGSpacing.sm) {
             ForEach(Array(items.enumerated()), id: \.offset) { index, item in
                 HStack(alignment: .firstTextBaseline, spacing: AGSpacing.sm) {
                     Text(marker(index))
-                        .font(.quicksandScaled(.semibold, size: 16))
+                        .font(.quicksandScaled(.semibold, size: size))
                         .foregroundStyle(Color.agPrimary)
                         .frame(minWidth: 14, alignment: .leading)
-                    Text(styled(item))
+                    Text(styled(item, size: size))
                         .foregroundStyle(Color.agForeground.opacity(0.85))
                         .lineSpacing(5)
                         .fixedSize(horizontal: false, vertical: true)
@@ -145,14 +166,14 @@ struct InteractiveLessonView: View {
     }
 
     /// Body text with **bold** runs set in Quicksand Bold.
-    private func styled(_ text: String) -> AttributedString {
+    private func styled(_ text: String, size: CGFloat = 16) -> AttributedString {
         var result = (try? AttributedString(
             markdown: text,
             options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)
         )) ?? AttributedString(text)
         for run in result.runs {
             let bold = run.inlinePresentationIntent?.contains(.stronglyEmphasized) == true
-            result[run.range].font = .quicksandScaled(bold ? .bold : .regular, size: 16)
+            result[run.range].font = .quicksandScaled(bold ? .bold : .regular, size: size)
         }
         return result
     }
@@ -167,6 +188,11 @@ struct InteractiveLessonView: View {
         case .pressureVolume: PressureVolumeFigure(onInteract: interact)
         case .multiCylinder: MultiCylinderFigure(onInteract: interact)
         case .brakeAssembly3D: BrakeAssembly3DFigure(onInteract: interact)
+        case .brakeSystem: BrakeSystemFigure(onInteract: interact)
+        case .hydraulicLeverage: HydraulicLeverageFigure(onInteract: interact)
+        case .caliperClamp: CaliperClampFigure(onInteract: interact)
+        case .suspensionComparison: SuspensionComparisonFigure(onInteract: interact)
+        case .suspensionAssembly3D: SuspensionAssembly3DFigure(onInteract: interact)
         }
     }
 
@@ -175,6 +201,59 @@ struct InteractiveLessonView: View {
         guard !interactedFigures.contains(figure) else { return }
         interactedFigures.insert(figure)
         AnalyticsService.shared.track(.lessonFigureInteracted(lessonId: lesson.id, figure: figure.rawValue))
+    }
+}
+
+// MARK: - Dive deeper
+
+/// A folded card for readers who want more. Closed, it shows only its topic.
+private struct DiveDeeper<Content: View>: View {
+    let topic: String
+    @ViewBuilder let content: Content
+    @State private var isOpen = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Button {
+                withAnimation(.snappy(duration: 0.25)) { isOpen.toggle() }
+            } label: {
+                HStack(spacing: AGSpacing.md) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Dive deeper")
+                            .font(.quicksandScaled(.semibold, size: 12))
+                            .foregroundStyle(Color.agPrimary)
+                        Text(topic)
+                            .font(.quicksandScaled(.semibold, size: 15))
+                            .foregroundStyle(Color.agForeground)
+                            .multilineTextAlignment(.leading)
+                    }
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(Color.agMutedForeground)
+                        .rotationEffect(.degrees(isOpen ? 180 : 0))
+                }
+                .padding(AGSpacing.cardPadding)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .ignore)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityLabel("Dive deeper: \(topic)")
+            .accessibilityValue(isOpen ? "Expanded" : "Collapsed")
+
+            if isOpen {
+                VStack(alignment: .leading, spacing: AGSpacing.md) { content }
+                    .padding(.horizontal, AGSpacing.cardPadding)
+                    .padding(.bottom, AGSpacing.cardPadding)
+                    .transition(.opacity)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color.agBorder, lineWidth: 1)
+        )
     }
 }
 

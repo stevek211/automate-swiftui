@@ -13,15 +13,15 @@ struct ValveTimingFigure: View {
             VStack(alignment: .leading, spacing: AGSpacing.sm) {
                 GeometryReader { geo in
                     let size = geo.size
-                    let L = CylinderLayout(rect: CGRect(x: 0, y: 0, width: size.width * 0.34, height: size.height),
+                    let L = CylinderLayout(rect: CGRect(x: 0, y: 0, width: size.width * 0.36, height: size.height),
                                            showHead: true)
                     let f = ChartFrame(
-                        rect: CGRect(x: size.width * 0.4, y: 22, width: size.width * 0.58, height: size.height - 48),
+                        rect: CGRect(x: size.width * 0.41, y: 22, width: size.width * 0.58, height: size.height - 48),
                         x: 0...720, y: 0...K.maxValveLift
                     )
                     ZStack(alignment: .topLeading) {
                         Canvas { ctx, _ in
-                            EngineDrawing.drawCylinder(ctx, L, angle: angle)
+                            EngineArtwork.drawCylinder(ctx, L, angle: angle)
 
                             EngineDrawing.strokeBands(ctx, f, short: true)
                             if showOverlap {
@@ -31,19 +31,35 @@ struct ValveTimingFigure: View {
                                     ctx.fill(Path(r), with: .color(Color.theme.accent.opacity(0.35)))
                                 }
                             }
-                            EngineDrawing.line(ctx, f.point(0, 0), f.point(720, 0), color: Color.theme.hairline)
+                            EngineDrawing.line(ctx, f.point(0, 0), f.point(720, 0), color: Color.theme.borderStrong)
 
-                            let intake = f.curve(from: 0, to: 720) { K.intakeLift(angle: $0) }
-                            let exhaust = f.curve(from: 0, to: 720) { K.exhaustLift(angle: $0) }
-                            ctx.stroke(intake, with: .color(EngineDrawing.intakeColor), lineWidth: 2.5)
-                            ctx.stroke(exhaust, with: .color(EngineDrawing.exhaustColor), lineWidth: 2.5)
+                            // Each curve is drawn only while its valve is open, so
+                            // neither hides the other along the closed line.
+                            func hump(_ from: Double, _ to: Double, _ color: Color, _ lift: @escaping (Double) -> Double) {
+                                ctx.stroke(f.curve(from: from, to: to, lift), with: .color(color),
+                                           style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                            }
+                            hump(0, K.intakeClose, EngineDrawing.intakeColor) { K.intakeLift(angle: $0) }
+                            hump(720 + K.intakeOpen, 720, EngineDrawing.intakeColor) { K.intakeLift(angle: $0) }
+                            hump(K.exhaustOpen, 720, EngineDrawing.exhaustColor) { K.exhaustLift(angle: $0) }
+                            hump(0, K.exhaustClose - 720, EngineDrawing.exhaustColor) { K.exhaustLift(angle: $0) }
 
                             let a = K.wrap720(angle)
                             EngineDrawing.playhead(ctx, f, x: a)
-                            EngineDrawing.circle(ctx, at: f.point(a, K.intakeLift(angle: a)), r: 4.5,
-                                                 fill: EngineDrawing.intakeColor, stroke: nil)
-                            EngineDrawing.circle(ctx, at: f.point(a, K.exhaustLift(angle: a)), r: 4.5,
-                                                 fill: EngineDrawing.exhaustColor, stroke: nil)
+                            let inLift = K.intakeLift(angle: a), outLift = K.exhaustLift(angle: a)
+                            if inLift == 0, outLift == 0 {
+                                // Both shut: one hollow dot on the closed line.
+                                EngineDrawing.circle(ctx, at: f.point(a, 0), r: 4, fill: Color.theme.card,
+                                                     stroke: Color.theme.mutedText)
+                            }
+                            if inLift > 0 {
+                                EngineDrawing.circle(ctx, at: f.point(a, inLift), r: 4.5,
+                                                     fill: EngineDrawing.intakeColor, stroke: nil)
+                            }
+                            if outLift > 0 {
+                                EngineDrawing.circle(ctx, at: f.point(a, outLift), r: 4.5,
+                                                     fill: EngineDrawing.exhaustColor, stroke: nil)
+                            }
 
                             EngineDrawing.label(ctx, "● Intake valve", at: CGPoint(x: f.rect.minX, y: 2),
                                                 anchor: .topLeading, color: EngineDrawing.intakeColor, weight: .semibold)
@@ -53,13 +69,13 @@ struct ValveTimingFigure: View {
                         CrankHandle(layout: L, clock: clock, onInteract: onInteract)
                     }
                 }
-                .frame(height: 230)
+                .frame(height: 272)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Valve timing chart")
                 .accessibilityValue(valveState(angle))
 
                 Toggle(isOn: $showOverlap) {
-                    Text("Highlight valve overlap")
+                    Text("Show when both valves are open")
                         .font(.quicksand(.medium, size: 13))
                         .foregroundStyle(Color.agForeground)
                 }
@@ -73,7 +89,7 @@ struct ValveTimingFigure: View {
         let i = K.intakeLift(angle: angle) > 0.05
         let e = K.exhaustLift(angle: angle) > 0.05
         switch (i, e) {
-        case (true, true): return "Both valves open: overlap"
+        case (true, true): return "Both valves open"
         case (true, false): return "Intake valve open"
         case (false, true): return "Exhaust valve open"
         case (false, false): return "Both valves closed"

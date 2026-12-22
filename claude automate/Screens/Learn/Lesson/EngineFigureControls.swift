@@ -75,29 +75,36 @@ final class EngineClock {
 // MARK: - Figure card
 
 /// A card holding one live figure, its play/scrub controls and a caption.
-struct EngineFigureCard<Content: View>: View {
+struct EngineFigureCard<Content: View, Footer: View>: View {
     /// Scrubber range: 360 for crank-only figures, 720 for the full cycle.
     let range: Double
     let onInteract: () -> Void
     let content: (_ angle: Double, _ clock: EngineClock) -> Content
+    /// Shown under the controls.
+    let footer: Footer
 
     @State private var clock: EngineClock
 
     init(range: Double = 720, initialAngle: Double = 0, onInteract: @escaping () -> Void = {},
-         @ViewBuilder content: @escaping (_ angle: Double, _ clock: EngineClock) -> Content) {
+         @ViewBuilder content: @escaping (_ angle: Double, _ clock: EngineClock) -> Content,
+         @ViewBuilder footer: () -> Footer = { EmptyView() }) {
         self.range = range
         self.onInteract = onInteract
         self.content = content
+        self.footer = footer()
         _clock = State(initialValue: EngineClock(angle: initialAngle))
     }
 
     var body: some View {
-        TimelineView(.animation(paused: !clock.isPlaying)) { timeline in
-            let angle = clock.angle(at: timeline.date)
-            VStack(alignment: .leading, spacing: AGSpacing.md) {
-                content(angle, clock)
-                controls(angle: angle, clock: clock)
+        VStack(alignment: .leading, spacing: AGSpacing.md) {
+            TimelineView(.animation(paused: !clock.isPlaying)) { timeline in
+                let angle = clock.angle(at: timeline.date)
+                VStack(alignment: .leading, spacing: AGSpacing.md) {
+                    content(angle, clock)
+                    controls(angle: angle, clock: clock)
+                }
             }
+            footer
         }
         .padding(AGSpacing.cardPadding)
         .background(
@@ -146,7 +153,7 @@ struct EngineFigureCard<Content: View>: View {
                 in: 0...range
             )
             .tint(Color.agPrimary)
-            .accessibilityLabel("Crank angle")
+            .accessibilityLabel("Crankshaft position")
             .accessibilityValue("\(Int(shown)) degrees")
 
             Text("\(Int(shown))°")
@@ -169,7 +176,7 @@ struct EngineFigureCard<Content: View>: View {
                         .foregroundStyle(Color.agForeground)
                 }
             } else {
-                Text("Drag the crank, or press play")
+                Text("Drag the crankshaft, or press play")
                     .font(.quicksand(.medium, size: 12))
                     .foregroundStyle(Color.agMutedForeground)
             }
@@ -190,6 +197,70 @@ struct EngineFigureCard<Content: View>: View {
     }
 }
 
+// MARK: - Gas key
+
+/// What the colours of the gas and its dots stand for.
+struct EngineGasKey: View {
+    var body: some View {
+        HStack(spacing: AGSpacing.md) {
+            item("Air + fuel", EngineDrawing.intakeColor)
+            item("Burning", Color.theme.accent)
+            item("Exhaust", Color.theme.mutedText.opacity(0.65))
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Color key: teal is air and fuel, orange is burning gas, gray is exhaust")
+    }
+
+    private func item(_ title: String, _ color: Color) -> some View {
+        HStack(spacing: 5) {
+            Circle().fill(color).frame(width: 7, height: 7)
+            Text(title)
+                .font(.quicksand(.medium, size: 12))
+                .foregroundStyle(Color.agMutedForeground)
+        }
+    }
+}
+
+// MARK: - Pill switch
+
+/// A two- or three-way switch in the app's own font and colours.
+struct EnginePillSwitch<Value: Hashable>: View {
+    let options: [(value: Value, title: String)]
+    @Binding var selection: Value
+    @Namespace private var namespace
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(options, id: \.value) { option in
+                let selected = selection == option.value
+                Button {
+                    withAnimation(.snappy(duration: 0.25)) { selection = option.value }
+                } label: {
+                    Text(option.title)
+                        .font(.quicksand(.semibold, size: 13))
+                        .foregroundStyle(selected ? Color.agForeground : Color.agMutedForeground)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 8)
+                        .background {
+                            if selected {
+                                Capsule()
+                                    .fill(Color.agCard)
+                                    .shadow(color: .black.opacity(0.08), radius: 3, y: 1)
+                                    .matchedGeometryEffect(id: "selected", in: namespace)
+                            }
+                        }
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(selected ? .isSelected : [])
+            }
+        }
+        .padding(3)
+        .background(Capsule().fill(Color.agMuted))
+    }
+}
+
 // MARK: - Crank drag handle
 
 /// An invisible circle over the crank: dragging around it turns the engine.
@@ -198,6 +269,8 @@ struct CrankHandle: View {
     let layout: CylinderLayout
     let clock: EngineClock
     var onInteract: () -> Void = {}
+    /// Called for a touch that didn't turn the crank.
+    var onTap: () -> Void = {}
 
     @State private var lastAngle: Double?
 
@@ -223,7 +296,10 @@ struct CrankHandle: View {
                         }
                         lastAngle = phi
                     }
-                    .onEnded { _ in lastAngle = nil }
+                    .onEnded { value in
+                        lastAngle = nil
+                        if hypot(value.translation.width, value.translation.height) < 6 { onTap() }
+                    }
             )
             .position(layout.origin)
             .accessibilityHidden(true)

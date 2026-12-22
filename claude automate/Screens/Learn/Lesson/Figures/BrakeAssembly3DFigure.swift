@@ -3,7 +3,7 @@ import RealityKit
 import UIKit
 
 /// A single-piston floating disc brake you can turn, zoom, take apart and watch working.
-/// Every part is built in code, so there are no 3D asset files to ship.
+/// The cast parts come from BrakeParts.bin (see `BrakePartsFile`), the pads from BrakePads.bin.
 struct BrakeAssembly3DFigure: View {
     var onInteract: () -> Void = {}
 
@@ -18,6 +18,7 @@ struct BrakeAssembly3DFigure: View {
     @State private var showHub = false
     @State private var brakingPlaying = true
     @State private var scene = BrakeScene()
+    @State private var visible = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -36,24 +37,36 @@ struct BrakeAssembly3DFigure: View {
     // MARK: 3D view
 
     private var viewport: some View {
-        RealityView { content in
-            content.camera = .virtual
-            scene.build(in: content)
-            pushState()
-        } update: { _ in
-            pushState()
+        ZStack {
+            // Only keep the 3D view alive while it is on screen, so nothing renders while the
+            // learner reads elsewhere in the lesson.
+            if visible {
+                RealityView { content in
+                    content.camera = .virtual
+                    content.renderingEffects.antialiasing = .multisample4X
+                    pushState()
+                    await scene.attach(to: content)
+                } update: { _ in
+                    pushState()
+                } placeholder: {
+                    ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+                .onDisappear { scene.detach() }
+                .gesture(rotateGesture.simultaneously(with: zoomGesture))
+                .simultaneousGesture(
+                    SpatialTapGesture().targetedToAnyEntity().onEnded { value in
+                        if let key = scene.partKey(for: value.entity) { select(key) }
+                    }
+                )
+                .onTapGesture(count: 2, perform: resetView)
+            }
         }
         .frame(height: 300)
         .frame(maxWidth: .infinity)
         .clipped()
         .contentShape(Rectangle())
-        .gesture(rotateGesture.simultaneously(with: zoomGesture))
-        .simultaneousGesture(
-            SpatialTapGesture().targetedToAnyEntity().onEnded { value in
-                if let key = scene.partKey(for: value.entity) { select(key) }
-            }
-        )
-        .onTapGesture(count: 2, perform: resetView)
+        .onScrollVisibilityChange(threshold: 0.02) { visible = $0 }
+        .onDisappear { visible = false }
         .overlay(alignment: .topTrailing) {
             Button(action: resetView) {
                 Image(systemName: "arrow.counterclockwise")
@@ -332,38 +345,38 @@ private enum BrakePartKey: String, CaseIterable, Identifiable {
 
     var shortTitle: String {
         switch self {
-        case .disc: "Disc"
-        case .pads: "Pads"
+        case .disc: "Brake Rotor"
+        case .pads: "Brake Pads"
         case .piston: "Piston"
-        case .caliper: "Caliper"
-        case .bracket: "Bracket"
+        case .caliper: "Brake Caliper"
+        case .bracket: "Mounting Bracket"
         case .pins: "Guide pins"
-        case .hose: "Hose"
-        case .bleeder: "Bleeder"
-        case .hub: "Hub"
+        case .hose: "Brake Hose"
+        case .bleeder: "Bleeder Valve"
+        case .hub: "Wheel Hub"
         }
     }
 
     var detail: String {
         switch self {
         case .disc:
-            "Bolted to the wheel, so it spins with it. The pads grip it to slow the car, turning speed into heat. The fins inside let air through to cool it."
+            "Spins with your wheel. The brake pads squeeze it to slow your car down."
         case .pads:
-            "One each side of the disc. A steel backing plate carries a thick layer of rough friction material that grips the disc and slowly wears away."
+            "Sit on either side of the disc and squeeze against it to create friction. They gradually wear down with use."
         case .piston:
-            "Sits in a round bore in the caliper. Brake fluid pushes it out, and it presses the inner pad onto the disc."
+            "Uses pressure from brake fluid to push the inner brake pad against the disc."
         case .caliper:
-            "The clamp. When the piston pushes, the caliper slides the other way on its pins and its outer arm pulls the outer pad onto the disc too."
+            "Works like a clamp, squeezing both brake pads against the disc to slow the wheel."
         case .bracket:
-            "Bolted to the car and never moves. It holds the pads in place and carries the guide pins the caliper slides on."
+            "Holds the brake pads in place and supports the caliper as it moves."
         case .pins:
-            "Two smooth pins the caliper slides along. Rubber boots keep dirt and water out so it never sticks."
+            "Allow the caliper to slide back and forth so both pads can squeeze the disc evenly."
         case .hose:
-            "A flexible rubber pipe that brings brake fluid, under pressure from your pedal, into the caliper."
+            "Carries brake fluid to the caliper when you press the brake pedal."
         case .bleeder:
-            "A tiny valve on top of the caliper. Mechanics open it to let trapped air out of the fluid."
+            "A small valve that allows mechanics to remove trapped air from the brake system."
         case .hub:
-            "Turns with the wheel on bearings. The disc sits between the hub and the wheel, held on by the wheel studs."
+            "Connects the wheel and brake disc to the car, allowing them to spin together."
         }
     }
 
@@ -428,6 +441,14 @@ private final class BrakeScene {
         let offset: SIMD3<Float>
         /// Middle of the piece when assembled, used to aim the camera at it.
         let centre: SIMD3<Float>
+
+        func setCastsShadow(_ casts: Bool) {
+            func apply(_ node: Entity) {
+                if node is ModelEntity { node.components.set(DynamicLightShadowComponent(castsShadow: casts)) }
+                node.children.forEach(apply)
+            }
+            apply(entity)
+        }
     }
 
     private let root = Entity()
@@ -436,7 +457,9 @@ private final class BrakeScene {
     private var beads: [Entity] = []
     private var hosePath: [SIMD3<Float>] = []
     private var subscription: EventSubscription?
-    private var built = false
+    /// Camera and lights.
+    private var fixtures: [Entity] = []
+    private var building: Task<Void, Never>?
 
     // Animated state, eased towards `target` each frame.
     private var spread: Float = 0
@@ -457,31 +480,34 @@ private final class BrakeScene {
     private static let pistonTravel: Float = 0.012
     private static let cycleLength: Float = 4.2
 
-    func build(in content: RealityViewCameraContent) {
-        guard !built else { return }
-        built = true
-
-        let camera = PerspectiveCamera()
-        camera.camera.fieldOfViewInDegrees = 32
-        camera.look(at: [0, 0, 0], from: [0, 0, 0.78], relativeTo: nil)
-        content.add(camera)
-
-        let lights: [(Float, SIMD3<Float>)] = [(4200, [0.6, 1.0, 1.0]), (1800, [-1.0, 0.2, 0.6]), (900, [0.2, -0.6, -1.0])]
-        for (intensity, from) in lights {
-            let light = DirectionalLight()
-            light.light.intensity = intensity
-            light.look(at: .zero, from: from, relativeTo: nil)
-            content.add(light)
-        }
-
+    /// Adds the brake to a RealityView. The parts are built once and simply re-attached when
+    /// the view comes back on screen.
+    func attach(to content: RealityViewCameraContent) async {
+        // A task of its own, so scrolling away mid-load can't leave the brake half built.
+        let work = building ?? Task { await build() }
+        building = work
+        await work.value
+        fixtures.forEach { content.add($0) }
         content.add(root)
-        buildParts()
-        shownOpacity = Array(repeating: 1, count: pieces.count)
-
+        subscription?.cancel()
         subscription = content.subscribe(to: SceneEvents.Update.self, on: nil, componentType: nil) { [weak self] event in
             let dt = Float(event.deltaTime)
             MainActor.assumeIsolated { self?.tick(dt) }
         }
+    }
+
+    func detach() {
+        subscription?.cancel()
+        subscription = nil
+    }
+
+    private func build() async {
+        let camera = PerspectiveCamera()
+        camera.camera.fieldOfViewInDegrees = 26
+        camera.look(at: [0, 0, 0], from: [0, 0, 0.97], relativeTo: nil)
+        await buildParts()
+        fixtures = [camera] + (await StudioLighting.make(for: root, radius: 0.2))
+        shownOpacity = Array(repeating: 1, count: pieces.count)
     }
 
     func partKey(for entity: Entity) -> BrakePartKey? {
@@ -550,6 +576,8 @@ private final class BrakeScene {
                 } else {
                     piece.entity.components.set(OpacityComponent(opacity: shown))
                 }
+                // A faded part shouldn't throw a solid shadow on the one being shown.
+                piece.setCastsShadow(shown > 0.6)
             }
         }
 
@@ -574,7 +602,7 @@ private final class BrakeScene {
         }
         focus = snap ? goalFocus : focus + (goalFocus - focus) * (1 - exp(-6 * dt))
 
-        let scale = (1 - 0.22 * spread) * zoom
+        let scale = (1 - 0.24 * spread) * zoom
         let turn = simd_quatf(angle: pitch, axis: [1, 0, 0]) * simd_quatf(angle: yaw, axis: [0, 1, 0])
         root.orientation = turn
         root.scale = [scale, scale, scale]
@@ -583,7 +611,7 @@ private final class BrakeScene {
 
     /// Centre of the whole assembly, which drifts as it comes apart.
     private static func focus(spread t: Float) -> SIMD3<Float> {
-        SIMD3<Float>(-0.04, 0.032, 0) + SIMD3<Float>(-0.01, 0.075, 0) * t
+        SIMD3<Float>(-0.035, 0.028, 0) + SIMD3<Float>(-0.025, 0.062, 0) * t
     }
 
     /// One pedal press: push, hold, let go, pause.
@@ -605,172 +633,137 @@ private final class BrakeScene {
 
     // MARK: Parts
 
-    private func buildParts() {
-        let m = Materials()
+    private func buildParts() async {
+        let m = BrakeMaterials()
+        guard let file = await BrakePartsFile.load() else { return }
 
-        // Brake disc: two friction rings joined by cooling vanes, plus the raised "hat"
-        // that bolts to the hub, with a centre bore and five wheel-stud holes.
-        let disc = Entity()
-        if let ring = try? BrakeMesh.sector(inner: 0.075, outer: 0.14, thickness: 0.008) {
-            for x: Float in [-0.009, 0.009] { disc.addChild(model(ring, m.disc, at: [x, 0, 0])) }
+        /// One part made from sculpted meshes, each with its own finish.
+        func sculpted(_ parts: [(name: String, material: RealityKit.Material)]) async -> Entity {
+            let entity = Entity()
+            for part in parts {
+                if let mesh = await file.mesh(part.name) {
+                    entity.addChild(ModelEntity(mesh: mesh, materials: [part.material]))
+                }
+            }
+            return entity
         }
-        let vane = MeshResource.generateBox(size: [0.010, 0.058, 0.004])
-        for i in 0..<36 {
-            let a = Float(i) / 36 * 2 * .pi
-            disc.addChild(model(vane, m.dark, at: [0, cos(a) * 0.1075, sin(a) * 0.1075],
-                                rotation: simd_quatf(angle: a, axis: [1, 0, 0])))
-        }
-        disc.addChild(cylinderX(radius: 0.076, from: 0.009, to: 0.043, m.hat))
-        disc.addChild(cylinderX(radius: 0.03, from: 0.043, to: 0.0445, m.dark))
-        for i in 0..<5 {
-            let a = Float(i) / 5 * 2 * .pi
-            disc.addChild(cylinderX(radius: 0.0075, from: 0.043, to: 0.0445, y: cos(a) * 0.05, z: sin(a) * 0.05, m.dark))
-        }
-        add(.disc, disc, role: .spin, offset: .zero, centre: [0.01, 0, 0])
 
-        // Wheel hub (optional): sits behind the disc hat, studs poke through the disc.
-        let hub = Entity()
-        hub.addChild(cylinderX(radius: 0.06, from: -0.004, to: 0.008, m.hub))
-        hub.addChild(cylinderX(radius: 0.034, from: -0.065, to: -0.004, m.hub))
-        hub.addChild(cylinderX(radius: 0.022, from: -0.075, to: -0.065, m.steel))
-        hub.addChild(cylinderX(radius: 0.026, from: 0.008, to: 0.05, m.hub))
-        for i in 0..<5 {
-            let a = Float(i) / 5 * 2 * .pi
-            hub.addChild(cylinderX(radius: 0.0042, from: 0.004, to: 0.062, y: cos(a) * 0.05, z: sin(a) * 0.05, m.steel))
-        }
-        add(.hub, hub, role: .spin, offset: [-0.13, 0, 0], centre: [-0.03, 0, 0])
+        // Brake disc: two machined friction rings joined by swept cooling vanes, plus the
+        // hollow "hat" that bolts to the hub.
+        let disc = await sculpted([("rings", m.disc), ("vanes", m.vanes), ("hat", m.hat)])
+        add(.disc, disc, role: .spin, offset: .zero, centre: [0.01, 0, 0], taps: [
+            Self.drum(radius: 0.140, from: -0.013, to: 0.013),
+            Self.drum(radius: 0.074, from: 0.013, to: 0.044),
+        ])
 
-        // Brake pads: curved to follow the disc. A thin dark steel backing plate carries a
-        // thicker friction block that touches the disc. Small ears rest against the bracket.
-        if let friction = try? BrakeMesh.sector(inner: 0.086, outer: 0.132, thickness: 0.010, from: -0.36, to: 0.36, segments: 24),
-           let backing = try? BrakeMesh.sector(inner: 0.080, outer: 0.138, thickness: 0.004, from: -0.42, to: 0.42, segments: 24) {
-            let ear = MeshResource.generateBox(size: [0.004, 0.010, 0.012], cornerRadius: 0.002)
-            for side: Float in [-1, 1] {
+        // Wheel hub (optional): sits inside the hat, with studs poking out through the disc.
+        let hub = await sculpted([("hub", m.hub), ("studs", m.steel)])
+        add(.hub, hub, role: .spin, offset: [-0.13, 0, 0], centre: [-0.03, 0, 0], taps: [
+            Self.drum(radius: 0.062, from: 0.020, to: 0.036),
+            Self.drum(radius: 0.036, from: -0.062, to: 0.052),
+        ])
+
+        // Brake pads: real pad shapes, taken from a CAD model. A dark steel backing plate
+        // carries a thicker friction block that touches the disc.
+        if let pads = BrakeMesh.pads() {
+            for (index, side) in [Float(-1), 1].enumerated() {
                 let pad = Entity()
-                pad.addChild(model(friction, m.friction, at: [side * 0.018, 0, 0]))
-                pad.addChild(model(backing, m.backing, at: [side * 0.025, 0, 0]))
-                for z: Float in [-0.056, 0.056] { pad.addChild(model(ear, m.backing, at: [side * 0.025, 0.124, z])) }
+                pad.addChild(ModelEntity(mesh: pads[index].friction, materials: [m.friction]))
+                pad.addChild(ModelEntity(mesh: pads[index].backing, materials: [m.backing]))
                 add(.pads, pad, role: side < 0 ? .inboard : .outboard,
-                    offset: [side * 0.075, 0, 0], centre: [side * 0.022, 0.11, 0])
+                    offset: [side * 0.075, 0, 0], centre: [side * 0.022, 0.11, 0],
+                    taps: [Self.block([0.014, 0.041, 0.092], at: [side * 0.020, 0.109, 0])])
             }
         }
 
-        // Piston: in the caliper bore, centred on the inner pad.
-        let piston = Entity()
-        piston.addChild(cylinderX(radius: 0.020, from: -0.057, to: -0.027, y: 0.109, m.piston))
-        add(.piston, piston, role: .inboard, offset: [-0.115, 0, 0], centre: [-0.042, 0.109, 0])
+        // Piston: a hollow cup in the caliper bore, centred on the inner pad.
+        let piston = await sculpted([("piston", m.piston)])
+        add(.piston, piston, role: .inboard, offset: [-0.120, 0.012, 0], centre: [-0.043, 0.109, 0],
+            taps: [Self.block([0.032, 0.040, 0.040], at: [-0.043, 0.109, 0])])
 
-        // Caliper: cast housing with the piston bore on the car side, a bridge over the disc
-        // and a two-finger arm on the wheel side, plus ears for the guide pins.
-        let caliper = Entity()
-        caliper.addChild(box([0.037, 0.080, 0.100], radius: 0.010, at: [-0.0575, 0.109, 0], m.caliper))
-        caliper.addChild(cylinderX(radius: 0.031, from: -0.086, to: -0.068, y: 0.109, m.caliper))
-        if let rim = try? BrakeMesh.sector(inner: 0.0205, outer: 0.026, thickness: 0.002) {
-            caliper.addChild(model(rim, m.dark, at: [-0.038, 0.109, 0]))
-        }
-        caliper.addChild(box([0.117, 0.020, 0.084], radius: 0.006, at: [-0.0175, 0.156, 0], m.caliper))
-        caliper.addChild(box([0.014, 0.024, 0.084], radius: 0.005, at: [0.034, 0.150, 0], m.caliper))
-        for z: Float in [-0.024, 0.024] {
-            caliper.addChild(box([0.014, 0.062, 0.026], radius: 0.005, at: [0.034, 0.118, z], m.caliper))
-        }
-        for z: Float in [-0.064, 0.064] {
-            caliper.addChild(box([0.012, 0.026, 0.040], radius: 0.005, at: [-0.078, 0.105, z], m.caliper))
-        }
-        let lifted: SIMD3<Float> = [-0.03, 0.15, 0]
-        add(.caliper, caliper, role: .outboard, offset: lifted, centre: [-0.02, 0.125, 0])
+        // Caliper: one casting. The piston bore is on the car side, a curved bridge reaches
+        // over the disc, and two fingers grip the outer pad. Lugs ride on the guide pins.
+        let lifted: SIMD3<Float> = [-0.03, 0.135, 0]
+        let caliper = await sculpted([("caliper", m.caliper)])
+        add(.caliper, caliper, role: .outboard, offset: lifted, centre: [-0.02, 0.125, 0], taps: [
+            Self.block([0.045, 0.066, 0.078], at: [-0.062, 0.115, 0]),
+            Self.block([0.120, 0.014, 0.084], at: [-0.016, 0.151, 0]),
+            Self.block([0.015, 0.062, 0.026], at: [0.037, 0.117, -0.026]),
+            Self.block([0.015, 0.062, 0.026], at: [0.037, 0.117, 0.026]),
+            Self.block([0.012, 0.021, 0.156], at: [-0.079, 0.105, 0]),
+        ])
 
-        // Bleeder screw on top of the caliper.
-        let bleeder = Entity()
-        bleeder.addChild(cylinderY(radius: 0.0055, from: 0.166, to: 0.170, x: -0.064, z: -0.026, m.steel))
-        bleeder.addChild(cylinderY(radius: 0.0035, from: 0.170, to: 0.179, x: -0.064, z: -0.026, m.steel))
-        bleeder.addChild(cylinderY(radius: 0.005, from: 0.179, to: 0.183, x: -0.064, z: -0.026, m.rubber))
-        add(.bleeder, bleeder, role: .outboard, offset: lifted, centre: [-0.064, 0.175, -0.026])
+        // Bleeder screw on top of the caliper, with its rubber cap.
+        let bleeder = await sculpted([("bleeder", m.steel), ("bleedercap", m.rubber)])
+        add(.bleeder, bleeder, role: .outboard, offset: lifted, centre: [-0.064, 0.175, -0.026],
+            taps: [Self.block([0.016, 0.022, 0.016], at: [-0.064, 0.174, -0.026])])
 
         // Brake hose: a fitting on the back of the housing and a short rubber hose towards the car.
-        let hose = Entity()
-        hose.addChild(cylinderX(radius: 0.0065, from: -0.086, to: -0.074, y: 0.140, z: 0.032, m.steel))
-        hosePath = Self.bezier([-0.084, 0.140, 0.032], [-0.112, 0.140, 0.034],
-                               [-0.128, 0.170, 0.044], [-0.134, 0.205, 0.050], samples: 20)
-        if let tube = try? BrakeMesh.tube(hosePath, radius: 0.0045) {
-            hose.addChild(model(tube, m.rubber, at: .zero))
+        let hose = await sculpted([("fitting", m.steel)])
+        hosePath = Self.bezier([-0.098, 0.137, 0.028], [-0.128, 0.137, 0.030],
+                               [-0.140, 0.168, 0.042], [-0.142, 0.203, 0.050], samples: 32)
+        if let tube = try? BrakeMesh.tube(hosePath, radius: 0.0046) {
+            hose.addChild(ModelEntity(mesh: tube, materials: [m.hoseRubber]))
         }
         if let end = hosePath.last {
-            hose.addChild(model(.generateSphere(radius: 0.0045), m.rubber, at: end))
+            hose.addChild(model(.generateSphere(radius: 0.0046), m.hoseRubber, at: end))
         }
-        let bead = MeshResource.generateSphere(radius: 0.0058)
+        let bead = MeshResource.generateSphere(radius: 0.0060)
         for _ in 0..<3 {
             let b = model(bead, m.fluid, at: .zero)
             b.isEnabled = false
             hose.addChild(b)
             beads.append(b)
         }
-        add(.hose, hose, role: .outboard, offset: lifted, centre: [-0.11, 0.17, 0.04])
+        add(.hose, hose, role: .outboard, offset: lifted, centre: [-0.115, 0.17, 0.04], taps: [
+            Self.block([0.050, 0.030, 0.024], at: [-0.112, 0.143, 0.030]),
+            Self.block([0.020, 0.052, 0.024], at: [-0.138, 0.180, 0.044]),
+        ])
 
-        // Guide pins: smooth steel pins with black rubber boots. Fixed to the bracket;
-        // the caliper ears slide along them.
-        let pins = Entity()
-        for z: Float in [-0.072, 0.072] {
-            pins.addChild(cylinderX(radius: 0.005, from: -0.094, to: -0.040, y: 0.105, z: z, m.steel))
-            pins.addChild(cylinderX(radius: 0.008, from: -0.092, to: -0.084, y: 0.105, z: z, m.steel))
-            pins.addChild(cylinderX(radius: 0.0085, from: -0.066, to: -0.058, y: 0.105, z: z, m.rubber))
-            pins.addChild(cylinderX(radius: 0.0098, from: -0.063, to: -0.061, y: 0.105, z: z, m.rubber))
-        }
-        add(.pins, pins, role: .fixed, offset: [-0.10, 0.15, 0], centre: [-0.066, 0.105, 0])
+        // Guide pins: steel bolts with ribbed rubber boots. Fixed to the bracket; the
+        // caliper's lugs slide along them.
+        let pins = await sculpted([("pins", m.steel), ("boots", m.rubber)])
+        add(.pins, pins, role: .fixed, offset: [-0.10, 0.135, 0], centre: [-0.066, 0.105, 0],
+            taps: [-0.068, 0.068].map { Self.block([0.052, 0.020, 0.020], at: [-0.068, 0.105, $0]) })
 
-        // Caliper bracket: bolted to the car. Two uprights carry the pin bores, and arms
-        // reach over the edge of the disc to hold both pads.
-        let bracket = Entity()
-        bracket.addChild(box([0.014, 0.016, 0.170], radius: 0.005, at: [-0.039, 0.048, 0], m.bracket))
-        for z: Float in [-0.072, 0.072] {
-            bracket.addChild(box([0.010, 0.106, 0.018], radius: 0.004, at: [-0.035, 0.092, z], m.bracket))
-            bracket.addChild(box([0.074, 0.014, 0.018], radius: 0.004, at: [-0.003, 0.137, z], m.bracket))
-            bracket.addChild(box([0.008, 0.030, 0.018], radius: 0.003, at: [0.033, 0.122, z], m.bracket))
-            bracket.addChild(cylinderX(radius: 0.011, from: -0.058, to: -0.036, y: 0.105, z: z, m.bracket))
-            bracket.addChild(cylinderX(radius: 0.007, from: -0.050, to: -0.046, y: 0.048, z: z * 0.85, m.dark))
-        }
-        add(.bracket, bracket, role: .fixed, offset: [-0.09, -0.13, 0], centre: [-0.01, 0.09, 0])
+        // Caliper bracket: bolted to the car. Arms reach over the edge of the disc, slots
+        // hold both pads, and bores carry the guide pins.
+        let bracket = await sculpted([("bracket", m.bracket)])
+        add(.bracket, bracket, role: .fixed, offset: [-0.165, -0.105, 0], centre: [-0.01, 0.09, 0],
+            taps: [Self.block([0.014, 0.024, 0.130], at: [-0.040, 0.052, 0])] + [Float(-1), 1].flatMap { side in [
+                Self.block([0.030, 0.100, 0.030], at: [-0.031, 0.090, side * 0.063]),
+                Self.block([0.084, 0.020, 0.030], at: [-0.005, 0.138, side * 0.063]),
+                Self.block([0.020, 0.036, 0.030], at: [0.026, 0.116, side * 0.063]),
+            ] })
     }
 
-    private func add(_ key: BrakePartKey, _ entity: Entity, role: Role, offset: SIMD3<Float>, centre: SIMD3<Float>) {
+    /// Adds a part. `taps` are the simple shapes that make it selectable: they follow the
+    /// solid metal, so parts seen through an opening can still be tapped.
+    private func add(_ key: BrakePartKey, _ entity: Entity, role: Role, offset: SIMD3<Float>,
+                     centre: SIMD3<Float>, taps: [ShapeResource]) {
         entity.name = key.rawValue
-        // Every visible piece can be tapped.
-        func makeTappable(_ node: Entity) {
-            if let model = node as? ModelEntity {
-                model.generateCollisionShapes(recursive: false)
-                model.components.set(InputTargetComponent())
-            }
-            node.children.forEach(makeTappable)
-        }
-        makeTappable(entity)
+        entity.components.set(CollisionComponent(shapes: taps))
+        entity.components.set(InputTargetComponent())
         root.addChild(entity)
         pieces.append(Piece(key: key, entity: entity, role: role, offset: offset, centre: centre))
     }
 
     // MARK: Building blocks
 
-    private func model(_ mesh: MeshResource, _ material: PhysicallyBasedMaterial, at position: SIMD3<Float>,
-                       rotation: simd_quatf = simd_quatf(angle: 0, axis: [1, 0, 0])) -> ModelEntity {
+    private func model(_ mesh: MeshResource, _ material: RealityKit.Material, at position: SIMD3<Float>) -> ModelEntity {
         let entity = ModelEntity(mesh: mesh, materials: [material])
         entity.position = position
-        entity.orientation = rotation
         return entity
     }
 
-    private func box(_ size: SIMD3<Float>, radius: Float, at position: SIMD3<Float>, _ material: PhysicallyBasedMaterial) -> ModelEntity {
-        model(.generateBox(size: size, cornerRadius: radius), material, at: position)
+    private static func block(_ size: SIMD3<Float>, at centre: SIMD3<Float>) -> ShapeResource {
+        ShapeResource.generateBox(size: size).offsetBy(translation: centre)
     }
 
-    /// A cylinder lying along X, from `x0` to `x1`.
-    private func cylinderX(radius: Float, from x0: Float, to x1: Float, y: Float = 0, z: Float = 0,
-                           _ material: PhysicallyBasedMaterial) -> ModelEntity {
-        model(.generateCylinder(height: x1 - x0, radius: radius), material, at: [(x0 + x1) / 2, y, z],
-              rotation: simd_quatf(angle: -.pi / 2, axis: [0, 0, 1]))
-    }
-
-    /// A cylinder standing along Y, from `y0` to `y1`.
-    private func cylinderY(radius: Float, from y0: Float, to y1: Float, x: Float, z: Float,
-                           _ material: PhysicallyBasedMaterial) -> ModelEntity {
-        model(.generateCylinder(height: y1 - y0, radius: radius), material, at: [x, (y0 + y1) / 2, z])
+    /// A short cylinder lying along X.
+    private static func drum(radius: Float, from x0: Float, to x1: Float) -> ShapeResource {
+        ShapeResource.generateConvex(from: .generateCylinder(height: x1 - x0, radius: radius))
+            .offsetBy(rotation: simd_quatf(angle: .pi / 2, axis: [0, 0, 1]), translation: [(x0 + x1) / 2, 0, 0])
     }
 
     private static func bezier(_ p0: SIMD3<Float>, _ p1: SIMD3<Float>, _ p2: SIMD3<Float>, _ p3: SIMD3<Float>,
@@ -786,85 +779,96 @@ private final class BrakeScene {
 
 // MARK: - Materials
 
+/// Finishes for each part. The palette matches the part buttons; what changes is how each
+/// surface takes light: machined iron, painted casting, polished steel, matte rubber.
 @MainActor
-private struct Materials {
-    let disc = Materials.make(BrakePartKey.disc.color, roughness: 0.35)
-    let hat = Materials.make(Color(red: 0.58, green: 0.60, blue: 0.64), roughness: 0.4)
-    let dark = Materials.make(Color(red: 0.16, green: 0.17, blue: 0.20), roughness: 0.6)
-    let friction = Materials.make(.agTerracotta, roughness: 0.85)
-    let backing = Materials.make(Color(red: 0.28, green: 0.29, blue: 0.32), roughness: 0.45)
-    let piston = Materials.make(.agAccent, roughness: 0.3)
-    let caliper = Materials.make(.agPrimary, roughness: 0.55)
-    let bracket = Materials.make(.agMutedForeground, roughness: 0.6)
-    let steel = Materials.make(Color(red: 0.74, green: 0.76, blue: 0.80), roughness: 0.3)
-    let rubber = Materials.make(Color(red: 0.12, green: 0.12, blue: 0.14), roughness: 0.9)
-    let hub = Materials.make(BrakePartKey.hub.color, roughness: 0.5)
-    let fluid = Materials.make(.agAccent, roughness: 0.4, glow: 0.8)
+private struct BrakeMaterials {
+    let disc: PhysicallyBasedMaterial
+    let hat, vanes, hub, steel, piston, caliper, bracket, friction, backing, rubber, hoseRubber, fluid: PhysicallyBasedMaterial
 
-    static func make(_ color: Color, roughness: Float, glow: Float = 0) -> PhysicallyBasedMaterial {
-        var m = PhysicallyBasedMaterial()
-        m.baseColor = .init(tint: UIColor(color))
-        m.roughness = .init(floatLiteral: roughness)
-        m.metallic = .init(floatLiteral: 0)
-        m.faceCulling = .none
-        if glow > 0 {
-            m.emissiveColor = .init(color: UIColor(color))
-            m.emissiveIntensity = glow
-        }
-        return m
+    init() {
+        let finish = SculptedFinish()
+
+        hat = finish(Color(red: 0.66, green: 0.68, blue: 0.71), roughness: 0.46, metallic: 0.85)
+        vanes = finish(Color(red: 0.42, green: 0.43, blue: 0.46), roughness: 0.7, metallic: 0.5)
+        hub = finish(Color(red: 0.55, green: 0.58, blue: 0.63), roughness: 0.42, metallic: 0.8)
+        steel = finish(Color(red: 0.86, green: 0.87, blue: 0.89), roughness: 0.22, metallic: 1)
+        piston = finish(.agAccent, roughness: 0.26, metallic: 0.85)
+        caliper = finish(Color.agPrimary.mix(with: .black, by: 0.14), roughness: 0.5, coat: 0.45)
+        bracket = finish(.agMutedForeground, roughness: 0.48, metallic: 0.55)
+        rubber = finish(Color(red: 0.075, green: 0.075, blue: 0.085), roughness: 0.62)
+
+        // The hose is generated on the fly and the pads come from CAD, so neither has baked shading.
+        hoseRubber = finish(Color(red: 0.06, green: 0.06, blue: 0.07), roughness: 0.55, baked: false)
+        var block = finish(.agTerracotta, roughness: 0.88, baked: false)
+        block.faceCulling = .none
+        friction = block
+        var plate = finish(Color(red: 0.20, green: 0.21, blue: 0.24), roughness: 0.45, metallic: 0.5, baked: false)
+        plate.faceCulling = .none
+        backing = plate
+
+        var glow = finish(.agAccent, roughness: 0.4, baked: false)
+        glow.emissiveColor = .init(color: UIColor(.agAccent))
+        glow.emissiveIntensity = 0.8
+        fluid = glow
+
+        // Friction rings: bright where the pads polish them, duller at both edges, with fine
+        // lathe rings and highlights stretched along them.
+        var machined = finish(.white, roughness: 1, metallic: 1)
+        if let color = SculptedFinish.texture(across: SculptedFinish.shades, down: 512, semantic: .color, SculptedFinish.contact, { r in
+            0.56 + (0.20 + 0.035 * Self.lathe(r)) * Self.sweptBand(r)
+        }) { machined.baseColor = .init(tint: .white, texture: .init(color)) }
+        if let rough = SculptedFinish.texture(down: 512, semantic: .raw, { _ in [1, 1, 1] }, { r in
+            0.55 - 0.23 * Self.sweptBand(r) + 0.05 * Self.lathe(r)
+        }) { machined.roughness = .init(scale: 1, texture: .init(rough)) }
+        machined.anisotropyLevel = .init(floatLiteral: 0.6)
+        disc = machined
+    }
+
+    // MARK: Disc finish
+
+    /// 1 where the pads touch the disc, 0 at the unswept lips. `r` runs from the inner to the outer edge.
+    private static func sweptBand(_ r: Float) -> Float {
+        func step(_ a: Float, _ b: Float) -> Float { let t = min(1, max(0, (r - a) / (b - a))); return t * t * (3 - 2 * t) }
+        return step(0.27, 0.31) * (1 - step(0.83, 0.86))
+    }
+
+    /// Fine, uneven rings left by the lathe, from -1 to 1.
+    private static func lathe(_ r: Float) -> Float {
+        (sin(r * 311) + sin(r * 197 + 1.3) + sin(r * 523 + 0.4)) / 3
     }
 }
 
 // MARK: - Custom meshes
 
 private enum BrakeMesh {
-    /// A flat ring, or part of one, whose axis is X. Angle 0 points up (+Y).
-    /// Full rings make the disc faces; partial ones make the curved brake pads.
-    static func sector(inner r0: Float, outer r1: Float, thickness h: Float,
-                       from a0: Float = 0, to a1: Float = 2 * .pi, segments n: Int = 96) throws -> MeshResource {
-        var positions: [SIMD3<Float>] = []
-        var normals: [SIMD3<Float>] = []
-        var indices: [UInt32] = []
-
-        func point(_ a: Float, _ r: Float, _ x: Float) -> SIMD3<Float> { [x, cos(a) * r, sin(a) * r] }
-        func radial(_ a: Float) -> SIMD3<Float> { [0, cos(a), sin(a)] }
-        func tangent(_ a: Float) -> SIMD3<Float> { [0, -sin(a), cos(a)] }
-
-        func strip(_ make: (Float) -> (SIMD3<Float>, SIMD3<Float>, SIMD3<Float>)) {
-            let start = UInt32(positions.count)
-            for i in 0...n {
-                let a = a0 + (a1 - a0) * Float(i) / Float(n)
-                let (p0, p1, normal) = make(a)
-                positions += [p0, p1]
-                normals += [normal, normal]
-            }
-            for i in 0..<UInt32(n) {
-                let a = start + i * 2
-                indices += [a, a + 1, a + 2, a + 1, a + 3, a + 2]
-            }
+    /// Loads BrakePads.bin: inboard friction, inboard backing, outboard friction, outboard
+    /// backing. Each is vertex count, index count (UInt32), positions, normals, indices,
+    /// already placed in scene units.
+    static func pads() -> [(friction: MeshResource, backing: MeshResource)]? {
+        guard let url = Bundle.main.url(forResource: "BrakePads", withExtension: "bin"),
+              let data = try? Data(contentsOf: url) else { return nil }
+        var offset = 0
+        func read<T>(_ count: Int, _: T.Type) -> [T]? {
+            let size = count * MemoryLayout<T>.size
+            guard offset + size <= data.count else { return nil }
+            let values = data[offset..<offset + size].withUnsafeBytes { Array($0.bindMemory(to: T.self)) }
+            offset += size
+            return values
         }
-
-        strip { a in (point(a, r0, h / 2), point(a, r1, h / 2), [1, 0, 0]) }
-        strip { a in (point(a, r1, -h / 2), point(a, r0, -h / 2), [-1, 0, 0]) }
-        strip { a in (point(a, r1, h / 2), point(a, r1, -h / 2), radial(a)) }
-        strip { a in (point(a, r0, -h / 2), point(a, r0, h / 2), -radial(a)) }
-
-        if a1 - a0 < 2 * .pi - 0.001 {
-            func cap(_ a: Float, _ normal: SIMD3<Float>) {
-                let s = UInt32(positions.count)
-                positions += [point(a, r0, h / 2), point(a, r1, h / 2), point(a, r1, -h / 2), point(a, r0, -h / 2)]
-                normals += Array(repeating: normal, count: 4)
-                indices += [s, s + 1, s + 2, s, s + 2, s + 3]
-            }
-            cap(a0, -tangent(a0))
-            cap(a1, tangent(a1))
+        func mesh() -> MeshResource? {
+            guard let header = read(2, UInt32.self),
+                  let p = read(Int(header[0]) * 3, Float.self),
+                  let n = read(Int(header[0]) * 3, Float.self),
+                  let i = read(Int(header[1]), UInt32.self) else { return nil }
+            var d = MeshDescriptor()
+            d.positions = MeshBuffer(stride(from: 0, to: p.count, by: 3).map { SIMD3(p[$0], p[$0 + 1], p[$0 + 2]) })
+            d.normals = MeshBuffer(stride(from: 0, to: n.count, by: 3).map { SIMD3(n[$0], n[$0 + 1], n[$0 + 2]) })
+            d.primitives = .triangles(i)
+            return try? MeshResource.generate(from: [d])
         }
-
-        var descriptor = MeshDescriptor(name: "sector")
-        descriptor.positions = MeshBuffers.Positions(positions)
-        descriptor.normals = MeshBuffers.Normals(normals)
-        descriptor.primitives = .triangles(indices)
-        return try MeshResource.generate(from: [descriptor])
+        guard let a = mesh(), let b = mesh(), let c = mesh(), let e = mesh() else { return nil }
+        return [(a, b), (c, e)]
     }
 
     /// A round tube following a path of points: the brake hose.

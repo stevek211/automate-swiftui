@@ -92,7 +92,8 @@ enum LearnTopicCatalog {
         LearnTopic(id: "sys-hybrid", title: "Hybrid System", systemSymbol: "leaf",
                    applies: .hybrid, inGeneric: false),
         LearnTopic(id: "sys-cooling", title: "Cooling System", icon: "learn-sys-cooling"),
-        LearnTopic(id: "sys-suspension", title: "Suspension", icon: "learn-sys-suspension"),
+        LearnTopic(id: "sys-suspension", title: "Suspension", icon: "learn-sys-suspension",
+                   lessonId: "suspension-basics"),
     ]
 
     // MARK: 02 Routine care

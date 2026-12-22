@@ -16,29 +16,28 @@ struct MultiCylinderFigure: View {
     }()
 
     var body: some View {
-        EngineFigureCard(initialAngle: 0, onInteract: onInteract) { angle, _ in
+        EngineFigureCard(initialAngle: 30, onInteract: onInteract) { angle, _ in
             VStack(alignment: .leading, spacing: AGSpacing.md) {
                 Canvas { ctx, size in
-                    let w = size.width / 4
+                    let four = EngineArtwork.InlineFour(rect: CGRect(x: 0, y: 18, width: size.width, height: size.height - 36))
+                    EngineArtwork.drawInlineFour(ctx, four, angle: angle)
                     for cylinder in 1...4 {
-                        let local = angle - K.phaseOffset(cylinder: cylinder)
-                        let rect = CGRect(x: w * Double(cylinder - 1), y: 18, width: w, height: size.height - 36)
-                        let L = CylinderLayout(rect: rect.insetBy(dx: 3, dy: 0), showHead: true)
-                        EngineDrawing.drawCylinder(ctx, L, angle: local)
-
-                        let stroke = EngineStroke(angle: local)
+                        let x = four.frame.p(EngineArtwork.InlineFour.centre(cylinder), 0).x
+                        let stroke = EngineStroke(angle: angle - K.phaseOffset(cylinder: cylinder))
                         let firing = stroke == .power
-                        EngineDrawing.label(ctx, "\(cylinder)", at: CGPoint(x: rect.midX, y: 0), anchor: .top,
+                        EngineDrawing.label(ctx, "\(cylinder)", at: CGPoint(x: x, y: 0), anchor: .top,
                                             color: Color.agForeground, weight: .bold)
-                        EngineDrawing.label(ctx, stroke.name, at: CGPoint(x: rect.midX, y: size.height), anchor: .bottom,
+                        EngineDrawing.label(ctx, stroke.name, at: CGPoint(x: x, y: size.height), anchor: .bottom,
                                             color: firing ? Color.theme.secondary : Color.theme.mutedText,
                                             weight: firing ? .bold : .medium)
                     }
                 }
-                .frame(height: 180)
+                .frame(height: 262)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Four cylinders firing in the order 1, 3, 4, 2")
                 .accessibilityValue(firingState(angle))
+
+                EngineGasKey()
 
                 Canvas { ctx, size in
                     let f = ChartFrame(rect: CGRect(x: 0, y: 18, width: size.width, height: size.height - 40),
@@ -57,19 +56,18 @@ struct MultiCylinderFigure: View {
                     EngineDrawing.playhead(ctx, f, x: a)
                     EngineDrawing.circle(ctx, at: f.point(a, torque(a)), r: 4.5, fill: color, stroke: nil)
 
-                    EngineDrawing.label(ctx, "Twisting force on the crankshaft", at: CGPoint(x: 0, y: 0),
+                    EngineDrawing.label(ctx, "Turning force on the crankshaft", at: CGPoint(x: 0, y: 0),
                                         anchor: .topLeading, color: Color.agForeground, weight: .semibold)
-                    EngineDrawing.label(ctx, "Above the line pushes the crank, below holds it back",
+                    EngineDrawing.label(ctx, "Above the line speeds it up, below slows it down",
                                         at: CGPoint(x: size.width / 2, y: size.height), anchor: .bottom)
                 }
                 .frame(height: 140)
                 .accessibilityHidden(true)
 
-                Picker("Cylinders shown", selection: $showAllFour) {
-                    Text("All four cylinders").tag(true)
-                    Text("Cylinder 1 alone").tag(false)
-                }
-                .pickerStyle(.segmented)
+                EnginePillSwitch(options: [(true, "All four cylinders"), (false, "One cylinder")],
+                                 selection: $showAllFour)
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel("Cylinders shown")
                 .onChange(of: showAllFour) { onInteract() }
             }
         }

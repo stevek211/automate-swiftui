@@ -26,6 +26,9 @@ enum LessonBlock {
     /// Bullet points. Paragraphs, lists and subheadings accept **bold** markdown.
     case bullets([String])
     case numbered([String])
+    /// Optional extra detail, folded away under a "Dive deeper" row until it's tapped.
+    /// Holds paragraphs and bullets.
+    case diveDeeper(String, [LessonBlock])
 }
 
 enum LessonFigure: String {
@@ -35,4 +38,9 @@ enum LessonFigure: String {
     case pressureVolume
     case multiCylinder
     case brakeAssembly3D
+    case brakeSystem
+    case hydraulicLeverage
+    case caliperClamp
+    case suspensionComparison
+    case suspensionAssembly3D
 }

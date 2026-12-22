@@ -1,7 +1,7 @@
 import Foundation
 
 enum DemoLessons {
-    static let all: [InteractiveLesson] = [engine, brakes]
+    static let all: [InteractiveLesson] = [engine, brakes, suspension]
 
     static func lesson(id: String) -> InteractiveLesson? {
         all.first { $0.id == id }
@@ -10,123 +10,183 @@ enum DemoLessons {
     static let engine = InteractiveLesson(
         id: "engine-basics",
         title: "How an engine works",
-        subtitle: "Thousands of small, controlled explosions a minute, turned into the smooth spin that moves your car. Drag and play the figures to see each step.",
-        readTimeMinutes: 8,
+        subtitle: "Your engine turns fuel into movement. Here's how, one step at a time.",
+        readTimeMinutes: 5,
         blocks: [
             .paragraph("""
-            A car engine has one job: turn the energy stored in fuel into rotation. \
-            It does that by burning a little fuel inside a sealed tube, letting the hot gas \
-            push on something that can move, and then clearing the tube out to do it again.
+            Inside your engine, fuel and air burn together to create pressure. That pressure pushes on \
+            metal parts called **pistons**, and their movement ultimately turns your wheels.
             """),
-            .paragraph("""
-            The tube is the cylinder. The thing that moves is the piston, a metal plug that \
-            slides up and down inside it. Most cars have four, six or eight cylinders, but \
-            every one of them works the same way, so we'll start with just one.
-            """),
+            .paragraph("Think of your engine as the heart of your car."),
 
-            .heading("From up-and-down to round and round"),
+            .heading("From up and down to round and round"),
+            .paragraph("Your pistons move up and down, but your wheels need to spin. So how does that happen?"),
             .paragraph("""
-            Wheels need to spin, but a piston only goes up and down. The crankshaft solves this. \
-            It has an offset pin, and a connecting rod links that pin to the piston. As the \
-            crankshaft turns, the pin swings in a circle and drags the piston with it.
+            Each piston connects to a spinning metal shaft called the **crankshaft**. It turns the \
+            up-and-down movement into circles, much like your legs turn the pedals on a bicycle.
             """),
             .figure(.crankSlider, caption: """
-            Drag the crank around, or press play. The chart tracks how high the piston is at each \
-            angle. It's not a perfect wave: the piston spends a little longer near the bottom than \
-            the top, because the rod tilts as the crank swings.
+            Move the slider to see how the piston and crankshaft move together. The curve shows how high \
+            the piston is: one full turn takes it down and back up.
             """),
-            .paragraph("""
-            The highest point is called top dead centre and the lowest is bottom dead centre. \
-            The distance between them is the stroke. Each trip from one to the other is one \
-            half-turn of the crankshaft.
-            """),
+            .diveDeeper("The top and bottom of the trip", [
+                .bullets([
+                    "**Top dead center** — The piston's highest point.",
+                    "**Bottom dead center** — The piston's lowest point.",
+                    "**Stroke** — One trip between them. It takes half a turn of the crankshaft.",
+                ]),
+                .paragraph("""
+                Look closely and the curve is a little wider at the bottom. The connecting rod tilts as \
+                the crankshaft turns, so the piston lingers near the bottom slightly longer than the top.
+                """),
+            ]),
 
-            .heading("Four strokes, two turns"),
+            .heading("The four steps of an engine"),
             .paragraph("""
-            Most car engines run on a four-stroke cycle: four trips of the piston, which take two \
-            full turns of the crankshaft. Each stroke does one job, and the valves at the top of \
-            the cylinder open and close to let the right gas in or out at the right time.
+            Your engine creates power by repeating four simple steps. Together, they're known as the \
+            **four-stroke cycle**. A stroke is one trip of the piston, up or down.
             """),
-            .figure(.cylinderCutaway, caption: """
-            The whole cycle in one cylinder. Blue is fresh air and fuel, warming as it's squeezed. \
-            The spark lights it at the top, the burning gas glows as it drives the piston down, \
-            and the grey exhaust is pushed out last.
-            """),
-            .paragraph("""
-            Intake: the piston moves down with the intake valve open, drawing in air mixed with fuel. \
-            Compression: both valves close and the piston rises, squeezing the mixture to about a \
-            tenth of its volume. Power: the spark plug fires, the mixture burns in a fraction of a \
-            second, and the pressure shoves the piston down. Exhaust: the exhaust valve opens and the \
-            rising piston pushes the burnt gas out.
-            """),
+            // The figure itself explains each step and names every part.
+            .figure(.cylinderCutaway, caption: "Press play or move the slider to explore each step. Then the whole process starts again."),
             .callout("""
-            Only one stroke in four actually makes power. The other three are housekeeping, \
-            paid for by momentum stored in a heavy flywheel and by the other cylinders.
+            Did you know? At 3,000 RPM, each piston completes this entire four-step cycle 25 times every second.
             """),
+            .diveDeeper("What is RPM?", [
+                .paragraph("""
+                RPM stands for **revolutions per minute**. It tells you how many times your crankshaft \
+                spins in one minute, so at 2,000 RPM it spins 2,000 times.
+                """),
+                .bullets([
+                    "**Lower RPM** — The engine spins slowly, such as when you're stopped at a light or cruising.",
+                    "**Higher RPM** — It spins faster, such as when you're speeding up or climbing a steep hill.",
+                    "**Redline** — The upper limit of normal speed. Going beyond it can damage parts inside the engine.",
+                ]),
+            ]),
 
-            .heading("Valves have to open early"),
+            .heading("How your engine breathes"),
             .paragraph("""
-            If the valves opened and shut exactly at the top and bottom of each stroke, the engine \
-            would breathe badly. Gas has weight, and it takes time to get moving. So the intake valve \
-            opens a little before the piston reaches the top, and the exhaust valve stays open a little \
-            after. For a moment, both are open at once. That's called valve overlap.
+            Just like you, your engine needs to breathe in fresh air and breathe out waste gases. Small \
+            metal parts called **valves** open and close to control what enters and leaves each cylinder.
             """),
+            .bullets([
+                "**Intake valve** — Opens to let fresh air and fuel into the cylinder.",
+                "**Exhaust valve** — Opens to let burned gases escape.",
+                "**Camshaft** — A rotating shaft with egg-shaped bumps that push the valves open. Springs close them again.",
+            ]),
             .figure(.valveTiming, caption: """
-            How far each valve is open over a full cycle. Turn on the highlight to see the overlap \
-            at the top of the exhaust stroke, where the outgoing exhaust helps pull the fresh charge in.
+            Move the slider to see when each valve opens and closes. The higher the line, the wider that \
+            valve is open.
             """),
+            .subheading("Why does timing matter?"),
             .paragraph("""
-            A camshaft spinning at half the crankshaft's speed does all this opening and closing. \
-            It's driven by a timing belt or chain. If that belt slips or snaps, the valves and pistons \
-            fall out of step, and in many engines they collide. That's why replacing the timing belt \
-            on schedule matters so much.
+            Imagine trying to breathe through a door that opens too late or closes too early. Good timing \
+            helps your engine get enough air in and push the leftover gases out.
             """),
+            .diveDeeper("Why valves open early", [
+                .paragraph("""
+                Valves often begin opening before the piston finishes moving. This gives the gases more \
+                time to flow, especially at higher speeds.
+                """),
+                .bullets([
+                    """
+                    **Valve overlap** — For a brief moment, both valves are open. The exhaust rushing out can \
+                    help pull fresh air in. Turn on the switch in the diagram to see it.
+                    """,
+                    """
+                    **Timing belt or chain** — Links the camshaft to the crankshaft and turns it at half the \
+                    speed. If it breaks, the pistons can hit the valves in many engines.
+                    """,
+                ]),
+            ]),
 
-            .heading("Where the power comes from"),
+            .heading("Where does the power come from?"),
             .paragraph("""
-            The best way to see the work an engine does is to plot the pressure inside the cylinder \
-            against how much room the gas has. Squeezing the mixture takes some effort. Burning it \
-            raises the pressure enormously, so the gas gives back far more on the way down than it \
-            took on the way up.
+            When the spark plug lights the air and fuel, the gases heat up and expand rapidly. This creates \
+            pressure that pushes the piston down, and that push is what produces power.
+            """),
+            .paragraph("""
+            It's a bit like squeezing the air in a blocked syringe. Let go, and the pressure pushes the \
+            plunger back out.
             """),
             .figure(.pressureVolume, caption: """
-            Pressure against volume as the engine turns. Compression climbs the right-hand curve, \
-            the spark sends pressure shooting up, and the power stroke slides back down. \
-            The shaded area between them is the useful work from one cycle.
+            Move the slider to see how pressure changes at each step. The shaded area is the energy your \
+            engine gains each cycle: the bigger it is, the more power you get.
             """),
-            .paragraph("""
-            Squeezing the mixture harder before lighting it makes the loop taller and the engine more \
-            efficient. That's why high-compression engines often ask for premium fuel: it resists \
-            igniting on its own before the spark, which would cause a damaging knock.
-            """),
+            .subheading("What happens when you press the gas pedal?"),
+            .bullets([
+                "Your engine generally takes in more air and adds more fuel.",
+                "That creates a stronger push on the pistons.",
+                "More power reaches your wheels.",
+            ]),
+            .diveDeeper("Reading the pressure curve", [
+                .bullets([
+                    "**Compression** — Pressure rises as the piston squeezes the mixture.",
+                    "**After the spark** — Pressure shoots up as the mixture burns.",
+                    "**Power** — Pressure drops as the expanding gases push the piston down.",
+                ]),
+                .paragraph("""
+                Squeezing the mixture into a smaller space gets more from the same fuel. This is called \
+                **high compression**, and it's one reason some engines need premium gas. Premium is less \
+                likely to ignite too early, which causes a harmful rattle called **knock**.
+                """),
+            ]),
 
-            .heading("Why engines have several cylinders"),
+            .heading("Why engines have multiple cylinders"),
             .paragraph("""
-            A single cylinder delivers one hard shove every two turns and coasts the rest of the time. \
-            That's fine for a lawnmower but rough in a car. With four cylinders taking turns, \
-            one of them is always on its power stroke.
+            A single piston only creates power during one of the four steps. With several pistons working at \
+            different times, the power arrives more often and more smoothly.
+            """),
+            .paragraph("""
+            Imagine people taking turns pushing a merry-go-round. The more evenly they time their pushes, \
+            the smoother it spins.
             """),
             .figure(.multiCylinder, caption: """
-            An inline four fires in the order 1, 3, 4, 2, so the power strokes are spread evenly. \
-            Switch the chart between one cylinder on its own and all four together: the single \
-            cylinder pushes once and then drags, while four deliver a push every half-turn.
+            Switch between one cylinder and all four to compare them. One gives a single big push, then a \
+            long wait. Four take turns, so there's always a push on the way.
             """),
+            .paragraph("Cars are often described by how many cylinders they have. These are the most common:"),
+            .bullets([
+                "**4-cylinder** — Common in everyday cars. Often balances fuel savings, cost and performance.",
+                "**6-cylinder** — Typically smoother. Common in larger vehicles and performance cars.",
+                "**8-cylinder** — Often found in trucks, larger SUVs and high-performance cars.",
+            ]),
             .paragraph("""
-            More cylinders means smaller, more frequent pushes and a smoother engine. It's the same \
-            reason a six- or eight-cylinder engine feels silkier than a four.
+            More cylinders don't always mean more power. Engine size, turbochargers and other design choices \
+            also make a difference.
             """),
+            .diveDeeper("Whose turn is it?", [
+                .bullets([
+                    """
+                    **Firing order** — This engine fires 1, 3, 4, 2, which is common in four-cylinder cars. \
+                    One cylinder fires every half turn of the crankshaft.
+                    """,
+                    """
+                    **Flywheel** — A heavy spinning part that keeps the crankshaft turning between pushes. \
+                    Most automatics use a lighter part called a flexplate instead.
+                    """,
+                ]),
+            ]),
 
-            .heading("What this means for your car"),
+            .heading("Why this matters to you"),
             .paragraph("""
-            Nearly every engine service item ties back to this cycle. Oil keeps the piston rings and \
-            bearings from grinding themselves apart thousands of times a minute. The air filter guards \
-            the intake stroke. Spark plugs wear a little with every spark. And the timing belt keeps \
-            the valves in step with the pistons.
+            Your engine's parts work together at high speeds and temperatures. A few basic maintenance \
+            habits can help keep them running smoothly.
+            """),
+            .bullets([
+                "**Engine oil** — Keeps moving parts slippery, which reduces friction and wear.",
+                "**Engine air filter** — Keeps dirt and debris out of your engine.",
+                "**Coolant** — Helps prevent your engine from overheating.",
+                "**Spark plugs** — Create the spark that lights the air and fuel.",
+                "**Timing belt or chain** — Keeps the pistons and valves moving in sync.",
+            ]),
+            .paragraph("""
+            Follow the maintenance schedule in your owner's manual. It can help you avoid expensive repairs \
+            and extend the life of your engine.
             """),
             .callout("""
-            A misfire happens when one cylinder skips its power stroke. You'll feel it as a stumble \
-            or shake, and the check-engine light will often flash. Get it looked at soon: unburnt \
-            fuel can overheat and damage the catalytic converter.
+            If your engine shakes and the check-engine light is flashing, a cylinder may be missing its turn. \
+            This is called a misfire. Ease off the gas and get it checked right away, because it can damage \
+            other parts.
             """),
         ],
         relatedSystemName: "Engine",
@@ -151,23 +211,28 @@ enum DemoLessons {
             ]),
             .heading("From your foot to the wheels"),
             .paragraph("Every time you press the brake pedal, a series of components work together almost instantly."),
-            .numbered([
-                "**Pedal** — Acts as a lever, increasing the force of your foot.",
-                "**Brake booster** — Provides additional force so you don't have to press as hard.",
-                "**Master cylinder** — Pushes against brake fluid, creating pressure.",
-                "**Brake lines** — Carry that pressure to each wheel.",
-                "**Caliper** — Squeezes the brake pads against a spinning metal disc.",
-            ]),
+            .figure(.brakeSystem, caption: "Press the pedal and watch the fluid darken as the pressure travels toward the wheel."),
             .paragraph("The harder you press the pedal, the more pressure builds throughout the system."),
             .heading("Why use fluid?"),
             .paragraph("""
-            Liquids barely squash, so a push at one end arrives at the other almost instantly and at \
-            the same pressure. Pressure is force spread over an area. A small piston at the pedal and \
-            a much larger one at the wheel means the same pressure produces a far bigger force at the \
-            wheel.
+            Brake fluid barely squashes. Push on it at one end and it pushes straight back out at the \
+            other, almost instantly.
+            """),
+            .paragraph("""
+            The clever part is size. Your pedal pushes a **narrow** piston. At the wheel, the same \
+            fluid pushes a **wide** one, which gives it more surface to push on. That turns a light \
+            press into a powerful squeeze.
+            """),
+            .figure(.hydraulicLeverage, caption: """
+            The circles show each piston face-on, and every dot is one equal push from the fluid. The \
+            wide piston has room for nine of them, so it pushes nine times harder.
             """),
             .heading("What actually slows the wheels?"),
             .paragraph("Look through the spokes of your wheels. That large, circular metal disc is called a rotor."),
+            .figure(.caliperClamp, caption: """
+            Released, there's a hair's gap between each pad and the disc. Pressed, fluid pushes the \
+            piston out and both pads grip the disc from either side.
+            """),
             .figure(.brakeAssembly3D, caption: """
             Drag to turn it and pinch to zoom. Tap any part to see what it does, take it apart, \
             or switch to Braking to watch the pads clamp the spinning rotor.
@@ -212,5 +277,38 @@ enum DemoLessons {
         relatedSystemName: "Brakes",
         relatedTitle: "Brake parts and common issues",
         relatedSubtitle: "Pads, discs, fluid and warning signs"
+    )
+
+    static let suspension = InteractiveLesson(
+        id: "suspension-basics",
+        title: "How suspension works",
+        subtitle: "Roads are never perfectly smooth, yet your car glides over bumps instead of jolting you. Here's why.",
+        readTimeMinutes: 2,
+        blocks: [
+            .paragraph("""
+            Between each wheel and the body of your car sits a **spring** and a **shock absorber**. \
+            Together they let the wheel follow the road while the body stays calm.
+            """),
+            .bullets([
+                "The **spring** soaks up the bump by squashing, then pushes back.",
+                "On its own, a spring keeps bouncing long after the bump has passed.",
+                "The **shock absorber** slows that bounce down, turning the movement into heat.",
+                "The **control arm** connects the wheel to the car and guides it as it moves up and down.",
+            ]),
+            .heading("Take a closer look"),
+            .figure(.suspensionAssembly3D, caption: """
+            A front wheel's suspension, with the car's body cut away. Turn it with one finger and pinch \
+            to zoom. Then hit a bump with healthy and worn shocks and watch how the car settles.
+            """),
+            .heading("See the difference"),
+            .figure(.suspensionComparison, caption: """
+            Both cars hit the same bump. With only springs, the car keeps bouncing. Add shock \
+            absorbers and it settles almost straight away.
+            """),
+            .callout("""
+            If your car keeps bouncing after a bump, nose-dives when you brake, or one corner sits \
+            lower than the others, your shock absorbers or springs may be worn. Get them checked.
+            """),
+        ]
     )
 }
