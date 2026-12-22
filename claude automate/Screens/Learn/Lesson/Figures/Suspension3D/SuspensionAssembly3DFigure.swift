@@ -16,7 +16,8 @@ struct SuspensionAssembly3DFigure: View {
     @State private var runID = 0
     @State private var running = false
     @State private var result: Bool?           // whether the last finished run had worn shocks
-    @State private var visible = false
+    @State private var visible = false         // on screen, so the model should move
+    @State private var near = false            // close enough to the screen to keep the 3D view loaded
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -53,9 +54,9 @@ struct SuspensionAssembly3DFigure: View {
 
     private var viewport: some View {
         ZStack {
-            // Only keep the 3D view alive while it is on screen, so nothing renders or
+            // Only keep the 3D view alive while it is on or near the screen, so nothing renders or
             // simulates while the learner reads elsewhere in the lesson.
-            if visible {
+            if near {
                 RealityView { content in
                     content.camera = .virtual
                     content.renderingEffects.antialiasing = .multisample4X
@@ -80,6 +81,7 @@ struct SuspensionAssembly3DFigure: View {
         .frame(maxWidth: .infinity)
         .clipped()
         .contentShape(Rectangle())
+        .trackNearScreen($near)
         .onScrollVisibilityChange(threshold: 0.02) { visible = $0 }
         .onDisappear { visible = false }
         .overlay(alignment: .topTrailing) {
