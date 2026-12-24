@@ -50,11 +50,8 @@ struct EditVehicleSheet: View {
                 }
                 FormSheetField(label: "Odometer *") {
                     FormSheetTextField(placeholder: "", text: $mileageText, suffix: "mi", keyboard: .numberPad)
+                        .mileageCommas($mileageText)
                         .monospacedDigit()
-                        .onChange(of: mileageText) { _, newValue in
-                            let formatted = formattedMileageInput(newValue)
-                            if formatted != newValue { mileageText = formatted }
-                        }
                 }
             }
 

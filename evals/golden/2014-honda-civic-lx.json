@@ -1,0 +1,35 @@
+{
+  "source": "2014 Civic Owner's Manual p. 343. Maintenance Minder codes only: the manual gives no normal-driving mileage for these. Brake fluid left out: the manual says every 3 years, which the app converts to miles",
+  "services": {
+    "engine_oil": {
+      "condition_based": true
+    },
+    "oil_filter": {
+      "condition_based": true
+    },
+    "tire_rotation": {
+      "condition_based": true
+    },
+    "cabin_filter": {
+      "condition_based": true
+    },
+    "engine_air_filter": {
+      "condition_based": true
+    },
+    "spark_plugs": {
+      "condition_based": true
+    },
+    "coolant": {
+      "condition_based": true
+    },
+    "transmission_fluid": {
+      "condition_based": true
+    },
+    "drive_belt": {
+      "condition_based": true
+    },
+    "timing_belt": {
+      "absent": true
+    }
+  }
+}

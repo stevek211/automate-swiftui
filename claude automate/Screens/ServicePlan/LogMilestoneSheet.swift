@@ -32,6 +32,8 @@ private struct PendingServiceItemRemoval: Identifiable, Equatable {
 struct LogMilestoneSheet: View {
     let milestone: ServicePlanMilestone
     let vehicle: Vehicle
+    /// Replaces "10,000 mi service" for a service that isn't tied to a mileage.
+    var title: String?
     var onSave: ([ServiceLog], [String]) -> Void = { _, _ in }
 
     @Environment(\.dismiss) private var dismiss
@@ -44,6 +46,8 @@ struct LogMilestoneSheet: View {
     @State private var serviceMileageText: String
     @State private var inspectionStates: [UUID: InspectionState] = [:]
     @State private var removedItemIDs: Set<UUID> = []
+    /// "If needed" items the user says were done. They start out, so nobody logs one by accident.
+    @State private var addedConditionalIDs: Set<UUID> = []
     @State private var customItems: [String] = []
     /// Cost typed for each service item, keyed by `costKey(for:)`.
     @State private var itemCostTexts: [String: String] = [:]
@@ -62,10 +66,12 @@ struct LogMilestoneSheet: View {
     init(
         milestone: ServicePlanMilestone,
         vehicle: Vehicle,
+        title: String? = nil,
         onSave: @escaping ([ServiceLog], [String]) -> Void = { _, _ in }
     ) {
         self.milestone = milestone
         self.vehicle = vehicle
+        self.title = title
         self.onSave = onSave
         self._serviceMileageText = State(initialValue: "")
     }
@@ -152,6 +158,8 @@ struct LogMilestoneSheet: View {
         .padding(.bottom, 8)
     }
 
+    private var visitName: String { title ?? "\(milestone.mileage.formatted()) mi service" }
+
     // MARK: - Header
 
     private var header: some View {
@@ -161,7 +169,7 @@ struct LogMilestoneSheet: View {
                     .font(.quicksand(.medium, size: 13))
                     .tracking(1.8)
                     .foregroundStyle(Color.theme.mutedText)
-                Text("\(milestone.mileage.formatted()) mi service")
+                Text(visitName)
                     .font(.quicksand(.medium, size: 20))
                     .foregroundStyle(ServicePlanPalette.textPrimary)
             }
@@ -225,12 +233,7 @@ struct LogMilestoneSheet: View {
                     HStack(spacing: 8) {
                         underlined {
                             TextField("", text: $serviceMileageText)
-                                .onChange(of: serviceMileageText) { _, newValue in
-                                    let formatted = formattedMileageInput(newValue)
-                                    if formatted != newValue {
-                                        serviceMileageText = formatted
-                                    }
-                                }
+                                .mileageCommas($serviceMileageText)
                                 .font(.quicksand(.regular, size: 16))
                                 .foregroundStyle(ServicePlanPalette.textPrimary)
                                 .keyboardType(.numberPad)
@@ -342,6 +345,10 @@ struct LogMilestoneSheet: View {
                 customItemsSection
             }
 
+            if !openConditionals.isEmpty {
+                conditionalsSection
+            }
+
             addAnotherItemRow
                 .padding(.top, 10)
         }
@@ -380,6 +387,29 @@ struct LogMilestoneSheet: View {
                     pendingRemoval = PendingServiceItemRemoval(name: item.name, source: .milestone(item.id))
                 }
                 .padding(.vertical, 8)
+            }
+        }
+    }
+
+    // MARK: If Needed
+
+    private var conditionalsSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            groupHeader("ONLY IF NEEDED")
+
+            ForEach(openConditionals) { item in
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        itemName(item.name)
+                        if let note = item.note { ServiceItemNote(text: note) }
+                    }
+                    Button("Add") { addedConditionalIDs.insert(item.id) }
+                        .font(.quicksand(.semibold, size: 14))
+                        .foregroundStyle(ServicePlanPalette.teal)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
+                        .accessibilityLabel("Add \(item.name)")
+                }
             }
         }
     }
@@ -699,7 +729,8 @@ struct LogMilestoneSheet: View {
     private func confirmRemoval(_ removal: PendingServiceItemRemoval) {
         switch removal.source {
         case .milestone(let id):
-            removedItemIDs.insert(id)
+            // Removing an "if needed" item just puts it back on offer.
+            if addedConditionalIDs.remove(id) == nil { removedItemIDs.insert(id) }
         case .custom(let name):
             customItems.removeAll { $0 == name }
             itemCostTexts[customCostKey(name)] = nil
@@ -773,7 +804,7 @@ struct LogMilestoneSheet: View {
 
         // Every item was removed: still record the visit itself.
         if logs.isEmpty {
-            logs = [log("\(milestone.mileage.formatted()) mi service", cost: 0, category: .general)]
+            logs = [log(visitName, cost: 0, category: .general)]
         }
 
         onSave(logs, completedItemNames)
@@ -787,6 +818,11 @@ struct LogMilestoneSheet: View {
 
     private var visibleReplacements: [ServicePlanItem] {
         milestone.replacements.filter { !removedItemIDs.contains($0.id) }
+            + milestone.conditionals.filter { addedConditionalIDs.contains($0.id) }
+    }
+
+    private var openConditionals: [ServicePlanItem] {
+        milestone.conditionals.filter { !addedConditionalIDs.contains($0.id) }
     }
 
     /// Items you look at (inspect, check): logged with the 3 inspection choices.

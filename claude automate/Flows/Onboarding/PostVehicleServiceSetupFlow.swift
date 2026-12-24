@@ -5,8 +5,19 @@ import Lottie
 /// brakes, air filter, transmission) to build initial maintenance history.
 struct PostVehicleServiceSetupFlow: View {
     @Environment(AppState.self) private var appState
-    let vehicle: Vehicle
     let onFinish: () -> Void
+    /// Starts as the car just added; gains its engine once we know it.
+    @State private var vehicle: Vehicle
+
+    init(vehicle: Vehicle, onFinish: @escaping () -> Void) {
+        _vehicle = State(initialValue: vehicle)
+        self.onFinish = onFinish
+    }
+
+    /// The engines to choose from, only when we can't tell which one this car has.
+    @State private var engineOptions: [String] = []
+    /// False while we're still working out whether to ask about the engine.
+    @State private var isEngineSettled = false
 
     @State private var currentScreen = -1  // -1 = entry; 0...4 = questions
     @State private var answers: [String: String] = [:]
@@ -14,7 +25,10 @@ struct PostVehicleServiceSetupFlow: View {
     @State private var isAnalyzing = false
     @State private var navigationDirection = 1
 
-    private let screens = ["oil", "tire", "brake", "air", "transmission"]
+    /// The engine comes last: its choices take a few seconds to arrive.
+    private var screens: [String] {
+        ["oil", "tire", "brake", "air", "transmission"] + (engineOptions.isEmpty ? [] : ["engine"])
+    }
 
     private var questionAnimation: Animation {
         .easeInOut(duration: 0.28)
@@ -46,6 +60,40 @@ struct PostVehicleServiceSetupFlow: View {
         .background(Color.agBackground.ignoresSafeArea())
         .allowsHitTesting(!isAnalyzing)
         .overlay { if isAnalyzing { analyzingOverlay } }
+        .task { await settleEngine() }
+    }
+
+    // MARK: - Engine
+
+    /// The same model can need different mileages with a different engine. Uses the VIN or the
+    /// only engine sold when that settles it, and otherwise adds a question.
+    private func settleEngine() async {
+        guard !isEngineSettled else { return }
+        // Newer Toyotas come from our own Toyota table, which doesn't need this.
+        if !(ToyotaScheduleService.handles(vehicle) && vehicle.year >= 2017) {
+            for _ in 0..<45 {
+                if let options = try? await CarScheduleService.engines(for: vehicle) {
+                    if let engine = CarScheduleService.knownEngine(from: options, vin: vehicle.engine) {
+                        useEngine(engine)
+                    } else {
+                        engineOptions = options
+                    }
+                    break
+                }
+                try? await Task.sleep(for: .seconds(1))
+                if Task.isCancelled { return }
+            }
+            // Start the search while the owner answers the questions.
+            if engineOptions.isEmpty { _ = try? await CarScheduleService.ask(for: vehicle) }
+        }
+        isEngineSettled = true
+    }
+
+    private func useEngine(_ engine: String?) {
+        vehicle.engine = engine
+        guard var saved = appState.vehicles.first(where: { $0.id == vehicle.id }) else { return }
+        saved.engine = engine
+        appState.updateVehicle(saved)
     }
 
     // MARK: - Entry Screen
@@ -319,6 +367,7 @@ struct PostVehicleServiceSetupFlow: View {
         case "brake": return "circle.hexagongrid.fill"
         case "air": return "wind"
         case "transmission": return "gearshape.2.fill"
+        case "engine": return "engine.combustion"
         default: return "wrench.and.screwdriver.fill"
         }
     }
@@ -370,6 +419,7 @@ struct PostVehicleServiceSetupFlow: View {
         case "brake": return "Have your brakes been serviced?"
         case "air": return "When was your air filter replaced?"
         case "transmission": return "Has your transmission fluid ever been serviced or changed?"
+        case "engine": return "Which engine does your \(vehicle.model) have?"
         default: return ""
         }
     }
@@ -380,6 +430,7 @@ struct PostVehicleServiceSetupFlow: View {
         case "tire": return "Usually done every 5,000–7,500 miles, depending on your car"
         case "brake": return "Pads, rotors, or fluid — any brake work counts"
         case "air": return "Engine or cabin — either one counts here"
+        case "engine": return "Service mileages can differ by engine. It's often on the window sticker or in your owner's manual."
         case "transmission": return "This depends on your vehicle and transmission type. If you're not sure, that's okay!"
         default: return ""
         }
@@ -436,6 +487,11 @@ struct PostVehicleServiceSetupFlow: View {
                 ("no", "No / not that I know of", "Worth checking"),
                 ("unknown", "I'm not sure", "We'll factor in mileage")
             ], key: "transmission")
+        case "engine":
+            optionList(
+                engineOptions.map { ($0, $0, "") } + [("unknown", "I'm not sure", "Some mileages may differ")],
+                key: "engine"
+            )
         default:
             EmptyView()
         }
@@ -484,9 +540,11 @@ struct PostVehicleServiceSetupFlow: View {
                             Text(opt.title)
                                 .font(Font.custom("Quicksand", size: 14).weight(.medium))
                                 .foregroundStyle(Color.theme.ink)
-                            Text(opt.subtitle)
-                                .font(Font.custom("Quicksand", size: 12).weight(.medium))
-                                .foregroundStyle(Color.theme.mutedText)
+                            if !opt.subtitle.isEmpty {
+                                Text(opt.subtitle)
+                                    .font(Font.custom("Quicksand", size: 12).weight(.medium))
+                                    .foregroundStyle(Color.theme.mutedText)
+                            }
                         }
                         Spacer()
                         if selected {
@@ -540,12 +598,7 @@ struct PostVehicleServiceSetupFlow: View {
             }
             let exceedsOdometer = mileageExceedsOdometer(text.wrappedValue)
             TextField(placeholder, text: text)
-                .onChange(of: text.wrappedValue) { _, newValue in
-                    let formatted = formattedMileageInput(newValue)
-                    if formatted != newValue {
-                        text.wrappedValue = formatted
-                    }
-                }
+                .mileageCommas(text)
                 .font(Font.custom("Quicksand", size: 16))
                 .keyboardType(.numberPad)
                 .padding(.horizontal, 16)
@@ -668,144 +721,82 @@ struct PostVehicleServiceSetupFlow: View {
 
     private func finishSetup() {
         guard !isAnalyzing else { return }
+        // These are only asked after "Yes", so drop what's left from an answer changed since.
+        if answers["oil"] != "yes" {
+            answers["oilRecency"] = nil
+            oilMileage = ""
+        }
         let entries = buildBaselineEntries()
         let submittedAnswers = answers
         let submittedOilMileage = oilMileage
         isAnalyzing = true
-        Task {
-            do {
-                let result = try await AIMaintenanceAnalyzer.analyze(
-                    vehicle: vehicle,
-                    answers: submittedAnswers,
-                    oilMileage: submittedOilMileage,
-                    brakeMileage: ""
-                )
-                await MainActor.run {
-                    appState.storeBaselineServiceLogsWithAI(
-                        entries,
-                        items: result.items,
-                        schedule: result.schedule,
-                        sources: result.sources,
-                        for: vehicle.id
-                    )
-                    isAnalyzing = false
-                    onFinish()
-                }
-            } catch {
-                await MainActor.run {
-                    appState.storeBaselineServiceLogs(entries, for: vehicle.id)
-                    isAnalyzing = false
-                    onFinish()
-                }
+        Task { await saveAndLookUp(entries, answers: submittedAnswers, oilMileage: submittedOilMileage) }
+    }
+
+    /// Saves the answers and lets the owner into the app; the schedule arrives in the background.
+    private func saveAndLookUp(_ entries: [ServiceLog], answers: [String: String], oilMileage: String) async {
+        // Finished before we knew whether to ask about the engine: give it a few more seconds.
+        for _ in 0..<15 where !isEngineSettled { try? await Task.sleep(for: .seconds(1)) }
+        if !engineOptions.isEmpty {
+            guard let choice = answers["engine"] else {
+                isAnalyzing = false
+                navigationDirection = 1
+                withAnimation(questionAnimation) { currentScreen = screens.count - 1 }
+                return
             }
+            useEngine(choice == "unknown" ? nil : choice)
         }
+        // No "needs attention" items yet: nothing can be overdue until there's a schedule.
+        appState.storeBaselineServiceLogsWithAI(entries, items: [], for: vehicle.id)
+        appState.startScheduleLookup(for: vehicle.id, answers: answers, oilMileage: oilMileage)
+        // A car someone already added is ready at once, so don't flash "still looking".
+        for _ in 0..<10 where appState.scheduleLookup(for: vehicle.id) != nil {
+            try? await Task.sleep(for: .milliseconds(300))
+        }
+        isAnalyzing = false
+        onFinish()
     }
 
     // MARK: - Build baseline entries
 
+    /// Past services the owner told us about. Skipped, "not sure" and "never done" record nothing.
     private func buildBaselineEntries() -> [ServiceLog] {
         let now = Date()
-        let currentMileage = vehicle.mileage
         let annualMiles = estimateAnnualMiles()
-        var entries: [ServiceLog] = []
 
-        // Oil — recency depends on tri-state + detailed recency bucket
-        let oilRecency = answers["oilRecency"] ?? (answers["oil"] == "no" ? "over-1y" : "unknown")
-        let oilDate = estimateDate(answer: oilRecency, mapping: [
-            "within-3m": -2, "3-6m": -5, "6-12m": -9, "over-1y": -15
-        ], from: now)
-        let oilMiles: Int
-        if let parsed = Int(oilMileage.replacingOccurrences(of: ",", with: "")), parsed > 0 {
-            oilMiles = parsed
-        } else {
-            let monthsAgo = Calendar.current.dateComponents([.month], from: oilDate, to: now).month ?? 0
-            oilMiles = max(1000, currentMileage - (annualMiles * monthsAgo / 12))
+        func entry(_ name: String, _ category: ServiceCategory, monthsAgo: Int?, mileage: Int? = nil) -> ServiceLog? {
+            guard let monthsAgo else { return nil }
+            return ServiceLog(
+                id: UUID(), vehicleId: vehicle.id,
+                name: "[Baseline] \(name)",
+                date: Calendar.current.date(byAdding: .month, value: -monthsAgo, to: now) ?? now,
+                mileage: mileage ?? max(0, vehicle.mileage - annualMiles * monthsAgo / 12),
+                cost: 0,
+                shop: ServiceLog.baselineShop,
+                notes: "Status: known",
+                category: category
+            )
         }
-        entries.append(ServiceLog(
-            id: UUID(), vehicleId: vehicle.id,
-            name: "[Baseline] Oil Change",
-            date: oilDate, mileage: oilMiles, cost: 0,
-            shop: "AutoGuard Baseline",
-            notes: answers["oil"] == "unsure" ? "Status: unknown" : "Status: known",
-            category: .oil
-        ))
 
-        // Tire rotation
-        let tireAnswer = answers["tire"] ?? "unknown"
-        let tireDate = estimateDate(answer: tireAnswer, mapping: [
-            "within-6m": -3, "6-12m": -9, "over-1y": -15
-        ], from: now)
-        let tireMonthsAgo = Calendar.current.dateComponents([.month], from: tireDate, to: now).month ?? 0
-        let tireMiles = max(1000, currentMileage - (annualMiles * tireMonthsAgo / 12))
-        entries.append(ServiceLog(
-            id: UUID(), vehicleId: vehicle.id,
-            name: "[Baseline] Tire Rotation",
-            date: tireDate, mileage: tireMiles, cost: 0,
-            shop: "AutoGuard Baseline",
-            notes: tireAnswer == "unknown" ? "Status: unknown" : "Status: known",
-            category: .tires
-        ))
-
-        // Brakes
-        let brakeAnswer = answers["brake"] ?? "unknown"
-        let brakeDate = estimateDate(answer: brakeAnswer, mapping: [
-            "within-1y": -6, "1-2y": -18, "over-2y": -30
-        ], from: now)
-        let brakeMonthsAgo = Calendar.current.dateComponents([.month], from: brakeDate, to: now).month ?? 0
-        let brakeMiles = max(1000, currentMileage - (annualMiles * brakeMonthsAgo / 12))
-        entries.append(ServiceLog(
-            id: UUID(), vehicleId: vehicle.id,
-            name: "[Baseline] Brake Service",
-            date: brakeDate, mileage: brakeMiles, cost: 0,
-            shop: "AutoGuard Baseline",
-            notes: brakeAnswer == "unknown" ? "Status: unknown" : "Status: known",
-            category: .brakes
-        ))
-
-        // Air filter
-        let airAnswer = answers["air"] ?? "unknown"
-        let airDate = estimateDate(answer: airAnswer, mapping: [
-            "within-1y": -6, "1-2y": -18, "over-2y": -30
-        ], from: now)
-        let airMonthsAgo = Calendar.current.dateComponents([.month], from: airDate, to: now).month ?? 0
-        let airMiles = max(1000, currentMileage - (annualMiles * airMonthsAgo / 12))
-        entries.append(ServiceLog(
-            id: UUID(), vehicleId: vehicle.id,
-            name: "[Baseline] Air Filter",
-            date: airDate, mileage: airMiles, cost: 0,
-            shop: "AutoGuard Baseline",
-            notes: airAnswer == "unknown" ? "Status: unknown" : "Status: known",
-            category: .filters
-        ))
-
-        // Transmission
-        let transAnswer = answers["transmission"] ?? "unknown"
-        let transDate = estimateDate(answer: transAnswer, mapping: [
-            "recent": -6, "not-recent": -36, "no": -60
-        ], from: now)
-        let transMonthsAgo = Calendar.current.dateComponents([.month], from: transDate, to: now).month ?? 0
-        let transMiles = max(1000, currentMileage - (annualMiles * transMonthsAgo / 12))
-        entries.append(ServiceLog(
-            id: UUID(), vehicleId: vehicle.id,
-            name: "[Baseline] Transmission Fluid",
-            date: transDate, mileage: transMiles, cost: 0,
-            shop: "AutoGuard Baseline",
-            notes: transAnswer == "unknown" ? "Status: unknown" : "Status: known",
-            category: .transmission
-        ))
-
-        return entries
+        let typedOilMiles = Int(oilMileage.filter(\.isNumber)).flatMap { $0 > 0 ? $0 : nil }
+        let oilMonths = switch answers["oil"] {
+        case "yes": ["within-3m": 2, "3-6m": 5, "6-12m": 9][answers["oilRecency"] ?? ""]
+        case "no": 15
+        default: Int?.none
+        }
+        return [
+            entry("Oil Change", .oil, monthsAgo: oilMonths, mileage: typedOilMiles),
+            entry("Tire Rotation", .tires, monthsAgo: ["within-6m": 3, "6-12m": 9, "over-1y": 15][answers["tire"] ?? ""]),
+            entry("Brake Service", .brakes, monthsAgo: ["within-1y": 6, "1-2y": 18, "over-2y": 30][answers["brake"] ?? ""]),
+            entry("Air Filter", .filters, monthsAgo: ["within-1y": 6, "1-2y": 18, "over-2y": 30][answers["air"] ?? ""]),
+            entry("Transmission Fluid", .transmission, monthsAgo: ["recent": 6, "not-recent": 36][answers["transmission"] ?? ""]),
+        ].compactMap { $0 }
     }
 
     /// Uses the shared mapping so it matches the ids the sign-up options actually save
     /// (the old switch checked ids like "under-5k" that were never stored).
     private func estimateAnnualMiles() -> Int {
         MileageReminder.annualMiles(for: vehicle)
-    }
-
-    private func estimateDate(answer: String, mapping: [String: Int], from date: Date) -> Date {
-        let monthsBack = mapping[answer] ?? -12
-        return Calendar.current.date(byAdding: .month, value: monthsBack, to: date) ?? date
     }
 }
 

@@ -8,6 +8,19 @@ struct ServiceAlertListSheet: View {
         appState.selectedVehicle
     }
 
+    private var canTellWhatsDue: Bool {
+        guard let id = appState.selectedVehicleId else { return false }
+        return appState.canTellWhatsDue(for: id)
+    }
+
+    private var emptyMessage: String {
+        if canTellWhatsDue { return "No maintenance alerts at this time." }
+        if let id = appState.selectedVehicleId, appState.scheduleLookup(for: id)?.isWaiting == true {
+            return "We're getting your service schedule. Alerts will show up here once it's ready."
+        }
+        return "There are no mileages to go by for this car. Your logbook has the details."
+    }
+
     var overdueItems: [MaintenanceItem] {
         guard let id = appState.selectedVehicleId else { return [] }
         return appState.overdueItems(for: id)
@@ -53,14 +66,16 @@ struct ServiceAlertListSheet: View {
                     // ── Empty State ─────────────────────────────────
                     if overdueItems.isEmpty && dueSoonItems.isEmpty {
                         VStack(spacing: AGSpacing.md) {
-                            Image(systemName: "checkmark.circle.fill")
+                            Image(systemName: canTellWhatsDue ? "checkmark.circle.fill" : "clock")
                                 .font(.system(size: 48))
-                                .foregroundStyle(Color.agSuccess)
-                            Text("All caught up!")
+                                .foregroundStyle(canTellWhatsDue ? Color.agSuccess : Color.agMutedForeground)
+                                .accessibilityHidden(true)
+                            Text(canTellWhatsDue ? "All caught up!" : "Nothing to show yet")
                                 .font(.quicksandScaled(.semibold, size: 18))
-                            Text("No maintenance alerts at this time.")
+                            Text(emptyMessage)
                                 .font(.quicksandScaled(.regular, size: 15))
                                 .foregroundStyle(Color.agMutedForeground)
+                                .multilineTextAlignment(.center)
                         }
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, AGSpacing.xxxl)

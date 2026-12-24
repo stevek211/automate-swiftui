@@ -128,7 +128,7 @@ class AppState {
     }
 
     // Per-vehicle OEM maintenance schedule (flat list with recurrence metadata)
-    // from Perplexity. Keyed by vehicle.id. Drives the Service Plan timeline.
+    // from the lookup service. Keyed by vehicle.id. Drives the Service Plan timeline.
     var oemSchedules: [UUID: [OEMScheduleItemInput]] = [:] {
         didSet {
             if !isDemo && activeUserId != nil { persistOEMSchedules() }
@@ -151,6 +151,96 @@ class AppState {
         oemSources[vehicleId] ?? []
     }
 
+    // Cars whose schedule isn't here yet: being looked up, not found, or failed.
+    private(set) var scheduleLookups: [UUID: ScheduleLookup] = [:] {
+        didSet {
+            if !isDemo && activeUserId != nil { persistScheduleLookups() }
+        }
+    }
+    @ObservationIgnored private var lookupTasks: [UUID: Task<Void, Never>] = [:]
+
+    func scheduleLookup(for vehicleId: UUID) -> ScheduleLookup? { scheduleLookups[vehicleId] }
+
+    /// Gets the car's schedule in the background and keeps asking until there is an answer.
+    /// A saved car answers at once; a new one takes a few minutes.
+    func startScheduleLookup(for vehicleId: UUID, answers: [String: String]? = nil, oilMileage: String? = nil) {
+        guard !isDemo, vehicles.contains(where: { $0.id == vehicleId }) else { return }
+        var lookup = scheduleLookups[vehicleId] ?? ScheduleLookup()
+        let isRetry = !lookup.isWaiting
+        lookup.state = .looking
+        if let answers { lookup.answers = answers }
+        if let oilMileage { lookup.oilMileage = oilMileage }
+        scheduleLookups[vehicleId] = lookup
+        lookupTasks[vehicleId]?.cancel()
+        let user = activeUserId
+        lookupTasks[vehicleId] = Task { @MainActor [weak self] in
+            await self?.runScheduleLookup(vehicleId, lookup: lookup, retry: isRetry, user: user)
+        }
+    }
+
+    @MainActor
+    private func runScheduleLookup(_ id: UUID, lookup: ScheduleLookup, retry: Bool, user: UUID?) async {
+        /// The car as it is now, or nil if it was removed or someone else signed in meanwhile.
+        func car() -> Vehicle? {
+            Task.isCancelled || activeUserId != user ? nil : vehicles.first { $0.id == id }
+        }
+        func finish(_ result: AIMaintenanceAnalyzer.AnalyzerResult) {
+            maintenanceItems.removeAll { $0.vehicleId == id && ($0.category.hasPrefix("baseline-") || $0.category.hasPrefix("ai-")) }
+            maintenanceItems.append(contentsOf: result.items)
+            oemSchedules[id] = result.schedule
+            oemSources[id] = result.sources
+            scheduleLookups[id] = nil
+        }
+        func show(_ state: ScheduleLookup.State) {
+            if scheduleLookups[id]?.state != state { scheduleLookups[id]?.state = state }
+        }
+
+        guard let vehicle = car() else { return }
+        if let result = await AIMaintenanceAnalyzer.analyzeToyota(
+            vehicle: vehicle, answers: lookup.answers, oilMileage: lookup.oilMileage) {
+            if car() != nil { finish(result) }
+            return
+        }
+        var retry = retry
+        while let vehicle = car() {
+            do {
+                let answer = try await CarScheduleService.ask(for: vehicle, retry: retry)
+                guard car() != nil else { return }
+                if case .waiting(.ownerLimit) = answer {} else { retry = false }
+                switch answer {
+                case .ready(let found) where found.source == "none":
+                    // Still show the oil change; the state remembers that there was no schedule.
+                    if !vehicle.isElectric {
+                        finish(AIMaintenanceAnalyzer.analyze(
+                            found: found, vehicle: vehicle, answers: lookup.answers, oilMileage: lookup.oilMileage))
+                        var lookup = lookup
+                        lookup.state = .notFound
+                        scheduleLookups[id] = lookup
+                    }
+                    return show(.notFound)
+                case .ready(let found):
+                    return finish(AIMaintenanceAnalyzer.analyze(
+                        found: found, vehicle: vehicle, answers: lookup.answers, oilMileage: lookup.oilMileage))
+                case .waiting(let state): show(state)
+                case .failed: return show(.failed)
+                }
+            } catch {
+                print("🔧 [Lookup] Couldn't ask: \(error)") // no connection: keep trying
+            }
+            try? await Task.sleep(for: .seconds(scheduleLookups[id]?.isForTomorrow == true ? 60 : 4))
+        }
+    }
+
+    /// Lookups that were still running when the app was closed carry on.
+    private func resumeScheduleLookups() {
+        for (id, lookup) in scheduleLookups {
+            // Cars saved as "not found" before the oil change was always shown get it now.
+            let needsOil = lookup.state == .notFound && (oemSchedules[id] ?? []).isEmpty
+                && vehicles.contains { $0.id == id && !$0.isElectric }
+            if lookup.isWaiting || needsOil { startScheduleLookup(for: id) }
+        }
+    }
+
     func maintenanceItems(for vehicleId: UUID) -> [MaintenanceItem] {
         maintenanceItems.filter { $0.vehicleId == vehicleId }
     }
@@ -161,6 +251,11 @@ class AppState {
 
     func dueSoonItems(for vehicleId: UUID) -> [MaintenanceItem] {
         maintenanceItems(for: vehicleId).filter { $0.status == .dueSoon }
+    }
+
+    /// False when the car has no schedule, or one without a single mileage: we can't say what's due.
+    func canTellWhatsDue(for vehicleId: UUID) -> Bool {
+        isDemo || (oemSchedule(for: vehicleId) ?? []).contains { $0.firstDueMiles != nil || $0.intervalMiles != nil }
     }
 
     var alertCount: Int {
@@ -209,6 +304,7 @@ class AppState {
         maintenanceItems = loadMaintenanceItems() ?? []
         oemSchedules = loadOEMSchedules() ?? [:]
         oemSources = loadOEMSources() ?? [:]
+        scheduleLookups = loadScheduleLookups() ?? [:]
 
         // Restore this user's selected vehicle
         if let savedId = UserDefaults.standard.string(forKey: "selectedVehicleId_\(userId.uuidString)"),
@@ -219,8 +315,10 @@ class AppState {
             selectedVehicleId = vehicles.first?.id
         }
 
+        addMissingOilChanges()
         repairScheduleDerivedItems()
         backfillBodyStyles()
+        resumeScheduleLookups()
     }
 
     /// Cars saved before body style was stored get it from their VIN, so the
@@ -246,13 +344,39 @@ class AppState {
         }
     }
 
+    /// Schedules saved before every car with an engine was given an oil change mileage.
+    private func addMissingOilChanges() {
+        for vehicle in vehicles where !vehicle.isElectric {
+            guard var schedule = oemSchedules[vehicle.id], !schedule.isEmpty,
+                  !schedule.contains(where: { $0.category == "oil" && ($0.resolvedIntervalMiles ?? 0) > 0 }),
+                  // Something must show that there is an engine.
+                  vehicle.engine?.isEmpty == false || schedule.contains(where: { ["oil", "ignition"].contains($0.category) })
+            else { continue }
+            let dashboardDecides = schedule.contains { $0.category == "oil" && $0.timing == .dashboard }
+            let oil = CarScheduleService.typicalOilChange(for: vehicle, dashboardDecides: dashboardDecides)
+            schedule.removeAll { $0.name == oil.name }
+            schedule.insert(.make(
+                name: oil.name, action: oil.action, category: oil.category, type: oil.type,
+                intervalMiles: oil.everyMiles, firstDueMiles: oil.firstMiles, subsequentIntervalMiles: nil, note: oil.note
+            ), at: 0)
+            oemSchedules[vehicle.id] = schedule
+            maintenanceItems.removeAll { $0.vehicleId == vehicle.id && $0.category == "ai-oil" }
+            // repairScheduleDerivedItems, which runs next, works out when it's due.
+            maintenanceItems.append(MaintenanceItem(
+                id: UUID(), vehicleId: vehicle.id, name: oil.name, status: .onTrack, dueDate: nil, dueMileage: nil,
+                description: "No service history recorded.", estimatedCostLow: 0, estimatedCostHigh: 0,
+                category: "ai-oil", diyDifficulty: 3
+            ))
+        }
+    }
+
     /// Repairs maintenance items saved before the schedule math was fixed.
     ///
     /// Cars whose manufacturer publishes no fixed mileages (Acura/Honda Maintenance
     /// Minder etc.) had every item saved as "overdue" with a generic description.
     /// Recompute those from the saved schedule and the baseline service answers.
     private func repairScheduleDerivedItems() {
-        let askedCategories: Set<String> = ["oil", "tires", "brakes", "filters", "battery", "transmission"]
+        let askedCategories: Set<String> = ["oil", "tires", "brakes", "filters", "transmission"]
         var updated = maintenanceItems
         var changed = false
 
@@ -290,7 +414,7 @@ class AppState {
                 let result = MaintenanceScheduleMath.scheduleStatus(
                     for: scheduleItem,
                     currentMileage: current,
-                    historyUnknown: baseline != nil ? !baselineKnown : false
+                    historyUnknown: askedCategories.contains(category) && !baselineKnown
                 )
                 updated[index].status = result.status
                 updated[index].dueMileage = result.dueMileage
@@ -312,6 +436,9 @@ class AppState {
         maintenanceItems = []
         oemSchedules = [:]
         oemSources = [:]
+        lookupTasks.values.forEach { $0.cancel() }
+        lookupTasks = [:]
+        scheduleLookups = [:]
         selectedVehicleId = nil
         isDemo = false
         selectedTab = .home
@@ -371,6 +498,8 @@ class AppState {
         documents.removeAll { $0.vehicleId == vehicle.id }
         oemSchedules.removeValue(forKey: vehicle.id)
         oemSources.removeValue(forKey: vehicle.id)
+        lookupTasks.removeValue(forKey: vehicle.id)?.cancel()
+        scheduleLookups.removeValue(forKey: vehicle.id)
         if selectedVehicleId == vehicle.id {
             selectedVehicleId = vehicles.first?.id
         }
@@ -410,40 +539,6 @@ class AppState {
         }
     }
 
-    /// Store baseline service entries from onboarding setup.
-    /// Also generates maintenance items for skipped/unknown entries.
-    func storeBaselineServiceLogs(_ entries: [ServiceLog], for vehicleId: UUID) {
-        serviceLogs.removeAll { log in
-            log.vehicleId == vehicleId && log.shop == "AutoGuard Baseline"
-        }
-        serviceLogs.insert(contentsOf: entries, at: 0)
-
-        // Remove any existing baseline maintenance items for this vehicle
-        maintenanceItems.removeAll { $0.vehicleId == vehicleId && $0.category.hasPrefix("baseline-") }
-
-        // Generate "needs attention" items for skipped/unknown entries
-        for entry in entries {
-            let isUnknown = entry.notes?.contains("Status: unknown") == true
-            guard isUnknown else { continue }
-
-            let (name, description, _) = baselineAttentionInfo(for: entry.category)
-            let item = MaintenanceItem(
-                id: UUID(),
-                vehicleId: vehicleId,
-                name: name,
-                status: .overdue,
-                dueDate: nil,
-                dueMileage: nil,
-                description: description,
-                estimatedCostLow: 0,
-                estimatedCostHigh: 0,
-                category: "baseline-\(entry.category.rawValue)",
-                diyDifficulty: 1
-            )
-            maintenanceItems.append(item)
-        }
-    }
-
     /// Store baseline service logs with AI-generated maintenance items and
     /// the raw OEM schedule (used to drive the Service Plan timeline).
     func storeBaselineServiceLogsWithAI(
@@ -466,67 +561,13 @@ class AppState {
     }
 
     #if DEBUG
-    /// `-refreshSchedule` launch flag: re-runs the schedule lookup for a car (ignoring the
-    /// cache) and replaces its schedule, sources and AI items. Service history is kept.
+    /// `-refreshSchedule` launch flag: re-runs the schedule lookup for a car
+    /// and replaces its schedule, sources and AI items. Service history is kept.
     func debugRefreshSchedule(for vehicleId: UUID) async {
         guard let vehicle = vehicles.first(where: { $0.id == vehicleId }) else { return }
-        _ = AIMaintenanceAnalyzer.clearCache()
-        do {
-            let result = try await AIMaintenanceAnalyzer.analyze(
-                vehicle: vehicle, answers: [:], oilMileage: "", brakeMileage: ""
-            )
-            maintenanceItems.removeAll { $0.vehicleId == vehicleId && $0.category.hasPrefix("ai-") }
-            maintenanceItems.append(contentsOf: result.items)
-            oemSchedules[vehicleId] = result.schedule
-            oemSources[vehicleId] = result.sources
-            print("🔧 [Debug] Refreshed schedule: \(result.schedule.count) items")
-        } catch {
-            print("🔧 [Debug] Schedule refresh failed: \(error)")
-        }
+        startScheduleLookup(for: vehicle.id)
     }
     #endif
-
-    /// Returns (name, description, category) for a skipped baseline service category.
-    private func baselineAttentionInfo(for category: ServiceCategory) -> (String, String, String) {
-        switch category {
-        case .oil:
-            return (
-                "Oil Change",
-                "Since you weren't sure when your last oil change was, check your dipstick and oil level before your next drive.",
-                "baseline-oil"
-            )
-        case .tires:
-            return (
-                "Tire Rotation",
-                "Since tire rotation timing is unclear, ask your shop to inspect wear pattern before recommending new tires.",
-                "baseline-tires"
-            )
-        case .brakes:
-            return (
-                "Brake Pads",
-                "Since brake pad history is unknown, request a pad thickness measurement before approving brake work.",
-                "baseline-brakes"
-            )
-        case .filters:
-            return (
-                "Engine Air Filter",
-                "Since air filter status is unclear, ask the shop to show the filter condition before replacing it.",
-                "baseline-filters"
-            )
-        case .battery:
-            return (
-                "Battery",
-                "Since battery age is unknown, get a quick battery health test so you can avoid an unnecessary replacement.",
-                "baseline-battery"
-            )
-        default:
-            return (
-                category.rawValue,
-                "Service history is unknown. Have this checked at your next visit.",
-                "baseline-\(category.rawValue)"
-            )
-        }
-    }
 
     func updateMileage(_ mileage: Int) {
         guard let id = selectedVehicleId ?? vehicles.first?.id else { return }
@@ -573,6 +614,7 @@ class AppState {
         oemSchedules = loadOEMSchedules() ?? [:]
         oemSources = loadOEMSources() ?? [:]
         selectedVehicleId = vehicles.first?.id
+        resumeScheduleLookups()
     }
 
     // MARK: - Persistence (scoped to activeUserId)
@@ -638,7 +680,9 @@ class AppState {
     private func loadServiceLogs() -> [ServiceLog]? {
         guard activeUserId != nil else { return nil }
         guard let data = try? Data(contentsOf: fileURL(for: "autoguard_service_logs")) else { return nil }
-        return try? JSONDecoder().decode([ServiceLog].self, from: data)
+        // Older versions saved a past service even for questions the owner skipped.
+        return (try? JSONDecoder().decode([ServiceLog].self, from: data))?
+            .filter { !($0.isBaselineEstimate && $0.notes == "Status: unknown") }
     }
 
     private func loadMaintenanceItems() -> [MaintenanceItem]? {
@@ -669,6 +713,21 @@ class AppState {
         } catch {
             print("Failed to persist OEM sources: \(error)")
         }
+    }
+
+    private func persistScheduleLookups() {
+        do {
+            let data = try JSONEncoder().encode(scheduleLookups)
+            try data.write(to: fileURL(for: "autoguard_schedule_lookups"), options: .atomic)
+        } catch {
+            print("Failed to persist schedule lookups: \(error)")
+        }
+    }
+
+    private func loadScheduleLookups() -> [UUID: ScheduleLookup]? {
+        guard activeUserId != nil else { return nil }
+        guard let data = try? Data(contentsOf: fileURL(for: "autoguard_schedule_lookups")) else { return nil }
+        return try? JSONDecoder().decode([UUID: ScheduleLookup].self, from: data)
     }
 
     private func loadOEMSources() -> [UUID: [OEMScheduleSource]]? {

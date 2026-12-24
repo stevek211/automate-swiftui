@@ -27,10 +27,11 @@ BINARY = os.path.join(HERE, ".build", "schedule-eval")
 SOURCES = [
     os.path.join(HERE, "runner", "main.swift"),
     os.path.join(HERE, "runner", "Stubs.swift"),
-    os.path.join(APP, "Services", "AIMaintenanceAnalyzer.swift"),
+    os.path.join(HERE, "runner", "OldAISearch.swift"),
     os.path.join(APP, "Services", "MaintenanceScheduleMath.swift"),
     os.path.join(APP, "Services", "ServicePlanBuilder.swift"),
-    os.path.join(APP, "Services", "Secrets.swift"),
+    os.path.join(APP, "Services", "SupabaseConfig.swift"),
+    os.path.join(APP, "Services", "ToyotaScheduleService.swift"),
     os.path.join(APP, "Models", "ServicePlan.swift"),
     os.path.join(APP, "Models", "Vehicle.swift"),
     os.path.join(APP, "Models", "MaintenanceItem.swift"),
@@ -125,11 +126,16 @@ def build():
         sys.exit(result.stderr[-4000:])
 
 
+def perplexity_key():
+    settings = os.path.join(REPO, "tools", "guide-library", "service.env")
+    return os.environ.get("PERPLEXITY_API_KEY") or re.search(r"^PERPLEXITY_API_KEY=(\S+)", open(settings).read(), re.M).group(1)
+
+
 def run_car(car, runs, out):
     car_dir = os.path.join(out, slug(car))
     home = os.path.join(car_dir, ".home")
     os.makedirs(os.path.join(home, "Documents"), exist_ok=True)
-    env = dict(os.environ, CFFIXED_USER_HOME=home)
+    env = dict(os.environ, CFFIXED_USER_HOME=home, PERPLEXITY_API_KEY=perplexity_key())
     with open(os.path.join(car_dir, "log.txt"), "w") as log:
         code = subprocess.run([BINARY, json.dumps(car), str(runs), car_dir],
                               env=env, stdout=log, stderr=subprocess.STDOUT).returncode

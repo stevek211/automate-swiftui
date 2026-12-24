@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="25" height="25" viewBox="0 0 25 25" fill="none">
+<g id="Car-Switcher 1">
+<g id="Switch-arrows">
+<path id="Next" d="M4.6875 3.51562C9.11458 3.25521 15.1042 3.25521 22.6562 3.51562M20.3125 5.85938L22.6562 3.51562L20.3125 1.17188" stroke-width="1.48438" stroke-linecap="round" stroke-linejoin="round" stroke="#737373" />
+<path id="Previous" d="M20.3125 21.4844C15.8854 21.7448 9.89583 21.7448 2.34375 21.4844M4.6875 23.8281L2.34375 21.4844L4.6875 19.1406" stroke-width="1.48438" stroke-linecap="round" stroke-linejoin="round" stroke="#737373" />
+</g>
+<g id="Car">
+<path id="Tires" d="M4.6875 14.8438V16.7969C4.6875 17.3177 4.94792 17.5781 5.46875 17.5781H6.64062C7.16146 17.5781 7.42188 17.3177 7.42188 16.7969V14.8438H4.6875ZM17.5781 14.8438V16.7969C17.5781 17.3177 17.8385 17.5781 18.3594 17.5781H19.5312C20.0521 17.5781 20.3125 17.3177 20.3125 16.7969V14.8438H17.5781Z" fill="#737373" stroke-width="1.28906" stroke-linecap="round" stroke-linejoin="round" stroke="#737373" />
+<path id="Mirrors" d="M5.46875 11.3281L3.125 10.1563M19.5312 11.3281L21.875 10.1563" stroke-width="1.28906" stroke-linecap="round" stroke-linejoin="round" stroke="#737373" />
+<path id="Body" d="M3.90625 14.4531C3.90625 12.8906 4.55729 11.7188 5.85938 10.9375L7.42188 7.42188C7.68229 6.90105 8.33333 6.60157 9.375 6.52345C11.4583 6.3672 13.5417 6.3672 15.625 6.52345C16.6667 6.60157 17.3177 6.90105 17.5781 7.42188L19.1406 10.9375C20.4427 11.7188 21.0938 12.8906 21.0938 14.4531C21.0938 15.4948 20.5729 16.0417 19.5312 16.0938C14.8438 16.25 10.1562 16.25 5.46875 16.0938C4.42708 16.0417 3.90625 15.4948 3.90625 14.4531Z" fill="white" stroke-width="1.28906" stroke-linecap="round" stroke-linejoin="round" stroke="#737373" />
+<path id="Windshield" d="M5.85938 10.9375C10.5469 10.625 14.974 10.625 19.1406 10.9375" stroke-width="1.28906" stroke-linecap="round" stroke-linejoin="round" stroke="#737373" />
+<path id="Lights" d="M7.03125 13.4766H7.42188M17.5781 13.4766H17.9688" stroke-width="1.67969" stroke-linecap="round" stroke-linejoin="round" stroke="#737373" />
+<path id="Grille" d="M10.9375 13.6719C11.9792 13.8281 13.0208 13.8281 14.0625 13.6719" stroke-width="1.09375" stroke-linecap="round" stroke-linejoin="round" stroke="#737373" />
+</g>
+</g>
+</svg>

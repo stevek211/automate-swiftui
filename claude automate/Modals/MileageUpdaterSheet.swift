@@ -40,12 +40,9 @@ struct MileageUpdaterSheet: View {
                                 suffix: "mi",
                                 keyboard: .numberPad
                             )
+                                .mileageCommas($mileageText)
                             .monospacedDigit()
                             .focused($mileageFocused)
-                            .onChange(of: mileageText) { _, newValue in
-                                let formatted = formattedMileageInput(newValue)
-                                if formatted != newValue { mileageText = formatted }
-                            }
                         }
                     }
 

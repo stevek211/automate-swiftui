@@ -423,17 +423,9 @@ struct AddVehicleFlowView: View {
             fieldLabel("Current Mileage", required: true)
             HStack {
                 TextField("e.g. 47,230", text: $mileageInput)
+                    .mileageCommas($mileageInput)
                     .font(Font.custom("Quicksand", size: 14))
                     .keyboardType(.numberPad)
-                    .onChange(of: mileageInput) { _, newValue in
-                        let digits = newValue.filter { $0.isNumber }
-                        if let n = Int(digits) {
-                            let formatted = n.formatted(.number.grouping(.automatic))
-                            if mileageInput != formatted { mileageInput = formatted }
-                        } else {
-                            mileageInput = digits
-                        }
-                    }
                 Text("mi")
                     .font(Font.custom("Quicksand", size: 12))
                     .foregroundStyle(Color.agMutedForeground)
@@ -637,6 +629,14 @@ struct AddVehicleFlowView: View {
         }
     }
 
+    /// The VIN's engine, unless the car was changed by hand after the VIN lookup.
+    private var engineFromVIN: String? {
+        guard vinInput.count == 17, let result = lookupManager.vinResult,
+              result.year == selectedYear, result.make == selectedMake, result.model == selectedModel
+        else { return nil }
+        return result.engine
+    }
+
     private func saveVehicle() {
         let usageLabels = VehicleDatabase.usageOptions
             .filter { selectedUsage.contains($0.id) }
@@ -662,7 +662,8 @@ struct AddVehicleFlowView: View {
             usage: usageLabels,
             conditions: conditionLabels,
             annualMileage: selectedAnnualMileage.isEmpty ? nil : selectedAnnualMileage,
-            bodyStyle: selectedBodyStyle.isEmpty ? nil : selectedBodyStyle
+            bodyStyle: selectedBodyStyle.isEmpty ? nil : selectedBodyStyle,
+            engine: engineFromVIN
         )
         appState.addVehicle(vehicle)
         if let userId = authState.currentUser?.id {

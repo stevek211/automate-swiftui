@@ -468,64 +468,31 @@ struct LearnView: View {
 
     private var searchQuery: String { searchText.trimmingCharacters(in: .whitespaces) }
 
-    private var matchingSystems: [CarSystem] {
-        appState.carSystems.filter {
-            $0.name.localizedCaseInsensitiveContains(searchQuery)
-                || $0.description.localizedCaseInsensitiveContains(searchQuery)
-        }
-    }
-
-    private var matchingArticles: [LearningArticle] {
-        appState.articles.filter {
-            $0.title.localizedCaseInsensitiveContains(searchQuery)
-                || $0.description.localizedCaseInsensitiveContains(searchQuery)
-        }
-    }
-
-    @ViewBuilder
     private var searchResults: some View {
-        if matchingSystems.isEmpty && matchingArticles.isEmpty {
-            VStack(spacing: 8) {
-                Text("No guides for \u{201C}\(searchQuery)\u{201D} yet")
-                    .font(.quicksandScaled(.semibold, size: 15))
-                    .foregroundStyle(Color.agForeground)
-                Text("Try a part name like brakes, battery or oil.")
-                    .font(.quicksandScaled(.regular, size: 13))
-                    .foregroundStyle(Color.agMutedForeground)
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.top, 24)
-        } else {
-            VStack(alignment: .leading, spacing: 10) {
-                ForEach(matchingSystems) { system in
-                    NavigationLink(value: system) {
-                        HStack(spacing: 12) {
-                            Image(systemName: system.iconName)
-                                .foregroundStyle(Color.agPrimary)
-                                .frame(width: 39, height: 39)
-                                .background(Color.agPrimary10, in: RoundedRectangle(cornerRadius: 13))
-                            VStack(alignment: .leading, spacing: 0) {
-                                Text(system.name)
-                                    .font(.quicksandScaled(.semibold, size: 14))
-                                    .foregroundStyle(Color.agForeground)
-                                Text(system.description)
-                                    .font(.quicksandScaled(.regular, size: 12))
-                                    .foregroundStyle(Color.agMutedForeground)
-                                    .lineLimit(1)
-                            }
-                            Spacer(minLength: 0)
-                        }
-                        .padding(13)
-                        .background(Color.agCard, in: RoundedRectangle(cornerRadius: 17))
-                        .overlay(RoundedRectangle(cornerRadius: 17).strokeBorder(Color.agBorder, lineWidth: 1))
-                    }
-                    .buttonStyle(ScaleButtonStyle())
+        let results = LearnSearchIndex(
+            lessons: DemoLessons.all, systems: appState.carSystems, articles: appState.articles
+        ).results(for: searchQuery)
+
+        return Group {
+            if results.isEmpty {
+                VStack(spacing: 8) {
+                    Text("No guides for \u{201C}\(searchQuery)\u{201D} yet")
+                        .font(.quicksandScaled(.semibold, size: 15))
+                        .foregroundStyle(Color.agForeground)
+                    Text("Try a part name like brakes, battery or oil.")
+                        .font(.quicksandScaled(.regular, size: 13))
+                        .foregroundStyle(Color.agMutedForeground)
                 }
-                ForEach(matchingArticles) { article in
-                    NavigationLink(value: article) {
-                        LearnArticleRow(article: article)
+                .frame(maxWidth: .infinity)
+                .padding(.top, 24)
+            } else {
+                LazyVStack(alignment: .leading, spacing: 10) {
+                    ForEach(results) { result in
+                        NavigationLink(value: result.route) {
+                            LearnSearchRow(result: result)
+                        }
+                        .buttonStyle(ScaleButtonStyle())
                     }
-                    .buttonStyle(ScaleButtonStyle())
                 }
             }
         }
@@ -752,56 +719,37 @@ struct LearnComingSoonView: View {
     }
 }
 
-// MARK: - Article row (search results)
+// MARK: - Search result row
 
-struct LearnArticleRow: View {
-    let article: LearningArticle
-
-    var difficultyColor: Color {
-        switch article.difficulty {
-        case .beginner: return .agSuccess
-        case .intermediate: return .agWarning
-        case .advanced: return .agDestructive
-        }
-    }
+private struct LearnSearchRow: View {
+    let result: LearnSearchResult
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(article.title)
-                .font(.quicksandScaled(.semibold, size: 14))
-                .foregroundStyle(Color.agForeground)
-                .multilineTextAlignment(.leading)
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: result.iconName)
+                .foregroundStyle(Color.agPrimary)
+                .frame(width: 39, height: 39)
+                .background(Color.agPrimary10, in: RoundedRectangle(cornerRadius: 13))
+                .accessibilityHidden(true)
 
-            Text(article.description)
-                .font(.quicksandScaled(.regular, size: 12))
-                .foregroundStyle(Color.agMutedForeground)
-                .lineLimit(2)
-                .multilineTextAlignment(.leading)
-
-            HStack(spacing: 8) {
-                Text(article.difficulty.rawValue)
-                    .font(.quicksandScaled(.semibold, size: 11))
-                    .foregroundStyle(difficultyColor)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 2)
-                    .background(difficultyColor.opacity(0.1))
-                    .clipShape(Capsule())
-
-                Label("\(article.readTimeMinutes) min", systemImage: "clock")
-                    .font(.quicksandScaled(.regular, size: 11))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(result.title)
+                    .font(.quicksandScaled(.semibold, size: 14))
+                    .foregroundStyle(Color.agForeground)
+                Text(result.snippet)
+                    .font(.quicksandScaled(.regular, size: 12))
                     .foregroundStyle(Color.agMutedForeground)
-
-                Spacer()
+                    .lineLimit(2)
+                Text(result.kind)
+                    .font(.quicksandScaled(.semibold, size: 11))
+                    .foregroundStyle(Color.agPrimary)
             }
+            .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.agCard)
-        .clipShape(RoundedRectangle(cornerRadius: 16))
-        .overlay(
-            RoundedRectangle(cornerRadius: 16)
-                .strokeBorder(Color.agBorder, lineWidth: 1)
-        )
+        .padding(13)
+        .background(Color.agCard, in: RoundedRectangle(cornerRadius: 17))
+        .overlay(RoundedRectangle(cornerRadius: 17).strokeBorder(Color.agBorder, lineWidth: 1))
     }
 }
 

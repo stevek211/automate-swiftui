@@ -20,11 +20,20 @@ struct ServicePlanView: View {
     /// Some intervals are typical estimates because the manufacturer publishes no
     /// fixed mileage (Maintenance Minder / oil-life-monitor cars).
     private var usesTypicalIntervals = false
+    /// No source gives this car's oil mileage, so a typical one is shown (see CarScheduleService).
+    private var usesTypicalOil = false
+    /// Services the guide schedules only by time, so they have no place on the mileage timeline.
+    private var timeBasedServices: [TimeBasedService] = []
+    /// Services the car's dashboard decides, and ones we couldn't settle. No mileage is shown for either.
+    private var dashboardServices: [String] = []
+    private var unknownServices: [String] = []
 
     @Environment(AppState.self) private var appState
     @State private var currentMileage: Int
     @State private var showMileageEdit = false
     @State private var showLogSheet = false
+    /// The time-based service being logged, wrapped as a visit for the log sheet.
+    @State private var timeBasedVisit: ServicePlanMilestone?
     @State private var mileageDraft: String = ""
     @State private var mileageError = false
     @State private var completedService: CompletedServiceCardState?
@@ -53,6 +62,14 @@ struct ServicePlanView: View {
         self.milestones = plan.milestones
         self.minimumMileage = vehicle.mileage
         self.usesTypicalIntervals = oemItems.contains { $0.usesTypicalInterval && !($0.severeOnly && !severeDuty) }
+        self.usesTypicalOil = oemItems.contains { $0.category == "oil" && $0.note?.hasPrefix("Typical mileage") == true }
+        self.timeBasedServices = oemItems.compactMap { item in
+            guard let interval = item.timeIntervalText, !(item.conditional ?? false),
+                  !item.severeOnly || severeDuty else { return nil }
+            return TimeBasedService(name: item.name, action: item.action, category: item.category, interval: interval)
+        }
+        self.dashboardServices = oemItems.filter { $0.timing == .dashboard }.map(\.name)
+        self.unknownServices = oemItems.filter { $0.timing == .unknown }.map(\.name)
         self._currentMileage = State(initialValue: vehicle.mileage)
     }
 
@@ -89,6 +106,11 @@ struct ServicePlanView: View {
             VStack(spacing: 0) {
                 navBar
                 vehicleHeader
+                if let label = sources.compactMap(\.label).first {
+                    ScheduleLabelBanner(label: label)
+                        .padding(.horizontal, 20)
+                        .padding(.bottom, 20)
+                }
                 statsRow
                 dividerLine
                 onRecordRow
@@ -142,10 +164,13 @@ struct ServicePlanView: View {
 
     private var statsRow: some View {
         HStack(alignment: .center, spacing: 20) {
-            MilesGauge(
-                milesUntilNext: plan.milesUntilNext,
-                progress: gaugeProgress
-            )
+            // Some cars give no mileages at all, so there's nothing to count down to.
+            if nextMilestone != nil {
+                MilesGauge(
+                    milesUntilNext: plan.milesUntilNext,
+                    progress: gaugeProgress
+                )
+            }
 
             VStack(alignment: .leading, spacing: 8) {
                 Text("Odometer")
@@ -184,7 +209,7 @@ struct ServicePlanView: View {
         }
         .padding(.horizontal, 20)
         .padding(.bottom, 20)
-        .frame(maxWidth: .infinity, minHeight: 119.99)
+        .frame(maxWidth: .infinity, minHeight: nextMilestone == nil ? nil : 119.99, alignment: nextMilestone == nil ? .leading : .center)
         .sheet(isPresented: $showMileageEdit) {
             OdometerEditSheet(draft: $mileageDraft, error: $mileageError, minimumMileage: minimumMileage) { value in
                 withAnimation(.easeInOut(duration: 0.3)) { currentMileage = value }
@@ -238,16 +263,16 @@ struct ServicePlanView: View {
     /// share an item category.
     private func milestoneProgress(_ milestone: ServicePlanMilestone) -> (logged: Int, required: Int) {
         guard let index = milestones.firstIndex(of: milestone) else {
-            return (0, milestone.items.count)
+            return (0, milestone.dueItems.count)
         }
         let lowerBound = index == 0 ? 0 : milestones[index - 1].mileage
         let upperBound = milestone.mileage
         let logsInRange = serviceLogs.filter { $0.mileage > lowerBound && $0.mileage <= upperBound }
         let loggedCategories = Set(logsInRange.map { $0.category.rawValue.lowercased() })
-        let logged = milestone.items.reduce(0) { acc, item in
+        let logged = milestone.dueItems.reduce(0) { acc, item in
             loggedCategories.contains(item.category.lowercased()) ? acc + 1 : acc
         }
-        return (logged, milestone.items.count)
+        return (logged, milestone.dueItems.count)
     }
 
     // MARK: - Main Scrollable Content
@@ -292,6 +317,26 @@ struct ServicePlanView: View {
                 nextMilestoneCard(milestone)
                     .padding(.horizontal, 20)
                     .padding(.bottom, 24)
+            }
+
+            if !timeBasedServices.isEmpty {
+                timeBasedSection
+            }
+
+            if !dashboardServices.isEmpty {
+                ServicesWithoutMileage(
+                    title: "YOUR DASHBOARD DECIDES",
+                    detail: "Your car tells you when these are due.",
+                    names: dashboardServices
+                )
+            }
+
+            if !unknownServices.isEmpty {
+                ServicesWithoutMileage(
+                    title: "WE'RE NOT SURE",
+                    detail: "We couldn't confirm a mileage for these. Check your owner's manual or ask your shop.",
+                    names: unknownServices
+                )
             }
 
             // Upcoming section
@@ -354,6 +399,24 @@ struct ServicePlanView: View {
                     .font(.quicksand(.regular, size: 13))
                     .foregroundStyle(ServicePlanPalette.textSecondary)
                     .padding(.bottom, 14)
+
+                // Services needed only in some cases, e.g. a different oil last time
+                ForEach(milestone.conditionals) { item in
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Image(systemName: "info.circle")
+                            .font(.system(size: 12))
+                            .foregroundStyle(ServicePlanPalette.teal)
+                            .accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Replace \(item.name.prefix(1).lowercased() + item.name.dropFirst())")
+                                .font(.quicksand(.medium, size: 13))
+                                .foregroundStyle(ServicePlanPalette.textPrimary)
+                            if let note = item.note { ServiceItemNote(text: note) }
+                        }
+                    }
+                    .accessibilityElement(children: .combine)
+                    .padding(.bottom, 14)
+                }
 
                 // Replacement item chips
                 if !milestone.replacements.isEmpty {
@@ -665,6 +728,56 @@ struct ServicePlanView: View {
         return "\(rStr) and \(iStr)."
     }
 
+    // MARK: - Based on Time
+
+    private var timeBasedSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("BASED ON TIME")
+                .font(.quicksand(.regular, size: 12))
+                .tracking(1.98)
+                .foregroundStyle(ServicePlanPalette.textMuted)
+                .accessibilityAddTraits(.isHeader)
+
+            VStack(spacing: 0) {
+                ForEach(timeBasedServices) { service in
+                    TimeBasedServiceRow(
+                        service: service,
+                        make: vehicle.make,
+                        lastDone: lastDone(service)
+                    ) {
+                        timeBasedVisit = ServicePlanMilestone(
+                            mileage: currentMileage,
+                            items: [ServicePlanItem(name: service.name, action: service.action, category: service.category)]
+                        )
+                    }
+                }
+            }
+            .overlay(alignment: .top) {
+                Rectangle()
+                    .fill(ServicePlanPalette.borderLight)
+                    .frame(height: 0.75)
+            }
+        }
+        .padding(.horizontal, 20)
+        .padding(.bottom, 24)
+        .sheet(item: $timeBasedVisit) { visit in
+            LogMilestoneSheet(milestone: visit, vehicle: vehicle, title: visit.items.first?.name) { logs, _ in
+                logs.forEach(appState.addServiceLog)
+            }
+            .presentationDetents([.large])
+            .presentationDragIndicator(.hidden)
+        }
+    }
+
+    /// When the owner last logged this service. Estimates from the add-car questions don't count.
+    private func lastDone(_ service: TimeBasedService) -> Date? {
+        let name = service.name.lowercased()
+        return serviceLogs
+            .filter { !$0.isBaselineEstimate && $0.name.lowercased().contains(name) }
+            .map(\.date)
+            .max()
+    }
+
     // MARK: - Upcoming Section
 
     private var upcomingSection: some View {
@@ -694,6 +807,25 @@ struct ServicePlanView: View {
 
     // MARK: - Source Footer
 
+    private var footerText: String {
+        if sources.contains(where: { $0.type == "none" }) {
+            return "We checked the carmaker's guides and dealer sites. Please check your owner's manual for the other services."
+        }
+        if sources.contains(where: { $0.type == "neighbor_year" }) {
+            return "We couldn't find the \(String(vehicle.year)) guide, so this plan uses the closest year."
+        }
+        if sources.contains(where: { $0.type == "dealer" && $0.label != nil }) {
+            return "We couldn't find a guide from \(vehicle.make), so these mileages come from dealer and repair sites that agree."
+        }
+        if usesTypicalIntervals {
+            return "Based on manufacturer recommendations. Your car uses a dashboard maintenance reminder instead of fixed mileages for some services, so those are shown at typical intervals."
+        }
+        if usesTypicalOil {
+            return "Based on manufacturer recommendations, except the oil change, which is a typical mileage."
+        }
+        return "Based on manufacturer recommendations."
+    }
+
     private var sourceFooter: some View {
         HStack(alignment: .top, spacing: 8) {
             Image(systemName: "info.circle")
@@ -710,14 +842,12 @@ struct ServicePlanView: View {
                     .fixedSize(horizontal: false, vertical: true)
             } else {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(usesTypicalIntervals
-                         ? "Based on manufacturer recommendations. Your car uses a dashboard maintenance reminder instead of fixed mileages for some services, so those are shown at typical intervals."
-                         : "Based on manufacturer recommendations.")
+                    Text(footerText)
                         .font(.quicksand(.regular, size: 12))
                         .foregroundStyle(ServicePlanPalette.textMuted)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .fixedSize(horizontal: false, vertical: true)
-                    ForEach(sources) { source in
+                    ForEach(sources.filter { !$0.name.isEmpty }) { source in
                         SourceLinkRow(source: source)
                     }
                 }
@@ -831,18 +961,13 @@ private struct OdometerEditSheet: View {
 
             HStack(spacing: 8) {
                 TextField("", text: $draft)
+                    .mileageCommas($draft)
                     .font(.quicksand(.semibold, size: 24))
                     .foregroundStyle(ServicePlanPalette.textPrimary)
                     .keyboardType(.numberPad)
                     .textFieldStyle(.plain)
                     .focused($focused)
-                    .onChange(of: draft) { _, newValue in
-                        error = false
-                        // Show thousands separators as the user types (e.g. 32,312).
-                        let digits = String(newValue.filter(\.isNumber).prefix(7))
-                        let formatted = Int(digits).map { $0.formatted() } ?? ""
-                        if formatted != newValue { draft = formatted }
-                    }
+                    .onChange(of: draft) { error = false }
                 Text("mi")
                     .font(.quicksand(.regular, size: 18))
                     .foregroundStyle(ServicePlanPalette.textMuted)

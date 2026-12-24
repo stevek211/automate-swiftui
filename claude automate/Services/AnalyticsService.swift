@@ -17,15 +17,6 @@ enum AnalyticsEvent {
     case onboardingCompleted
     case lessonViewed(lessonId: String)
     case lessonFigureInteracted(lessonId: String, figure: String)
-    case perplexityCallSucceeded(durationMs: Int)
-    case perplexityCallFailed(reason: String)
-    case oemScheduleDecodeFailed(
-        errorType: String,        // "keyNotFound" | "typeMismatch" | "valueNotFound" | "dataCorrupted" | "unknown"
-        path: String,             // e.g. "maintenance_items.0.interval_miles"
-        details: String,          // human-readable debug description
-        vehicleKey: String,       // e.g. "2020_jeep_wrangler_unlimited-sport"
-        jsonSample: String        // first 500 chars of the raw JSON
-    )
 
     var name: String {
         switch self {
@@ -40,9 +31,6 @@ enum AnalyticsEvent {
         case .onboardingCompleted:          return "Onboarding Completed"
         case .lessonViewed:                 return "Lesson Viewed"
         case .lessonFigureInteracted:       return "Lesson Figure Interacted"
-        case .perplexityCallSucceeded:      return "Perplexity Call Succeeded"
-        case .perplexityCallFailed:         return "Perplexity Call Failed"
-        case .oemScheduleDecodeFailed:      return "OEM Schedule Decode Failed"
         }
     }
 
@@ -58,18 +46,6 @@ enum AnalyticsEvent {
             return ["lesson_id": lessonId]
         case .lessonFigureInteracted(let lessonId, let figure):
             return ["lesson_id": lessonId, "figure": figure]
-        case .perplexityCallSucceeded(let durationMs):
-            return ["duration_ms": durationMs]
-        case .perplexityCallFailed(let reason):
-            return ["reason": reason]
-        case .oemScheduleDecodeFailed(let errorType, let path, let details, let vehicleKey, let jsonSample):
-            return [
-                "error_type": errorType,
-                "path": path,
-                "details": details,
-                "vehicle_key": vehicleKey,
-                "json_sample": jsonSample
-            ]
         default:
             return [:]
         }

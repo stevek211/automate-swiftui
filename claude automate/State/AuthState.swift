@@ -70,7 +70,8 @@ class AuthState {
                             AnalyticsService.shared.identify(userId: user.id.uuidString)
                             AnalyticsService.shared.track(.logInCompleted(method: method))
                         }
-                    case .tokenRefreshed, .userUpdated:
+                    // `.initialSession` is the login saved from last time, sent once at launch.
+                    case .initialSession, .tokenRefreshed, .userUpdated:
                         if let session {
                             self.currentUser = LocalUser(from: session.user)
                         }

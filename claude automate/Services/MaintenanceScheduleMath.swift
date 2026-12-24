@@ -38,15 +38,42 @@ enum TypicalServiceIntervals {
 }
 
 extension OEMScheduleItemInput {
+    /// True when the guide gives a time and no mileage at all.
+    var isTimeOnly: Bool {
+        guard (intervalMonths ?? firstDueMonths ?? 0) > 0 else { return false }
+        return [intervalMiles, firstDueMiles, subsequentIntervalMiles].allSatisfy { ($0 ?? 0) <= 0 }
+    }
+
+    /// The guide's wording for a time-only service: "Every 3 years",
+    /// "At 3 years, then every 2 years". nil for services with a mileage.
+    var timeIntervalText: String? {
+        guard isTimeOnly else { return nil }
+        guard let every = intervalMonths, every > 0 else {
+            return firstDueMonths.map { "Once, at \(Self.duration($0))" }
+        }
+        let repeats = "every \(every == 12 ? "year" : Self.duration(every))"
+        if let first = firstDueMonths, first > 0, first != every {
+            return "At \(Self.duration(first)), then \(repeats)"
+        }
+        return repeats.prefix(1).uppercased() + repeats.dropFirst()
+    }
+
+    /// 36 → "3 years", 18 → "18 months".
+    private static func duration(_ months: Int) -> String {
+        guard months % 12 == 0 else { return months == 1 ? "1 month" : "\(months) months" }
+        return months == 12 ? "1 year" : "\(months / 12) years"
+    }
+
     /// True when the OEM gave no repeat mileage and we fall back to a typical one.
     var usesTypicalInterval: Bool {
-        guard type != .oneTime else { return false }
+        guard type != .oneTime, !isTimeOnly, timing == nil else { return false }
         return (intervalMiles ?? 0) <= 0 && (subsequentIntervalMiles ?? 0) <= 0
     }
 
     /// The repeat interval in miles: the OEM's if present, otherwise a typical one.
-    /// nil for one-time items.
+    /// nil for one-time items and services the guide schedules only by time.
     var resolvedIntervalMiles: Int? {
+        if isTimeOnly || timing != nil { return nil }
         switch type {
         case .oneTime:
             return nil
@@ -95,6 +122,14 @@ enum MaintenanceScheduleMath {
         currentMileage: Int,
         historyUnknown: Bool
     ) -> Result {
+        if let time = item.timeIntervalText {
+            return Result(
+                status: .onTrack,
+                dueMileage: nil,
+                description: "Your car's guide goes by time for this, not miles: \(time.prefix(1).lowercased() + time.dropFirst())."
+            )
+        }
+
         let (previous, next) = item.occurrences(around: currentMileage)
         let typicalNote = item.usesTypicalInterval
             ? " Your car has no fixed mileage for this, so this is a typical interval — follow your dashboard reminder if it comes up sooner."

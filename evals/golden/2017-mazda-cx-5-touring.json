@@ -1,0 +1,36 @@
+{
+  "source": "2017 CX-5 Scheduled Maintenance, p. 6-5, Schedule 1 (U.S.); drive belts read from the page image",
+  "services": {
+    "engine_oil": {
+      "interval_miles": 7500
+    },
+    "oil_filter": {
+      "interval_miles": 7500
+    },
+    "tire_rotation": {
+      "interval_miles": 7500
+    },
+    "cabin_filter": {
+      "interval_miles": 30000
+    },
+    "engine_air_filter": {
+      "interval_miles": 37500
+    },
+    "spark_plugs": {
+      "interval_miles": 75000
+    },
+    "coolant": {
+      "interval_miles": 60000,
+      "first_due_miles": 120000
+    },
+    "drive_belt": {
+      "interval_miles": 22500
+    },
+    "brake_pads": {
+      "interval_miles": 7500
+    },
+    "timing_belt": {
+      "absent": true
+    }
+  }
+}

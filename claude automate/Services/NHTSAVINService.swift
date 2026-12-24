@@ -55,6 +55,8 @@ enum NHTSAVINService {
         let TransmissionSpeeds: String?
         let DriveType: String?
         let BodyClass: String?
+        let Turbo: String?
+        let ElectrificationLevel: String?
         let ErrorCode: String?
         let ErrorText: String?
     }
@@ -126,20 +128,23 @@ enum NHTSAVINService {
             return t
         }()
 
-        // Build engine description: "2.5L 4-cyl" style if available, else raw EngineModel
+        // "1.5L 4-cylinder turbo", written the same way as our engine list so the two can be matched.
         let engine: String? = {
             var parts: [String] = []
             if let disp = result.DisplacementL, let d = Double(disp) {
                 parts.append(String(format: "%.1fL", d))
             }
             if let cyl = result.EngineCylinders, !cyl.isEmpty {
-                parts.append("\(cyl)-cyl")
+                parts.append("\(cyl)-cylinder")
             }
-            if let fuel = result.FuelTypePrimary, !fuel.isEmpty, fuel.lowercased() != "gasoline" {
-                parts.append(fuel)
-            }
-            if !parts.isEmpty { return parts.joined(separator: " ") }
-            return result.EngineModel?.isEmpty == false ? result.EngineModel : nil
+            if result.Turbo?.lowercased().hasPrefix("y") == true { parts.append("turbo") }
+            let power = result.ElectrificationLevel?.uppercased() ?? ""
+            if power.contains("BEV") { return "Electric" }
+            if power.contains("PHEV") { parts.append("plug-in hybrid") }
+            else if power.contains("HEV"), !power.contains("MILD") { parts.append("hybrid") }
+            if result.FuelTypePrimary?.lowercased() == "electric", result.DisplacementL?.isEmpty != false { return "Electric" }
+            if result.FuelTypePrimary?.lowercased() == "diesel" { parts.append("diesel") }
+            return result.DisplacementL?.isEmpty == false ? parts.joined(separator: " ") : nil
         }()
 
         let transmission: String? = {

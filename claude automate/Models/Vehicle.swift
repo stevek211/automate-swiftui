@@ -23,6 +23,8 @@ struct Vehicle: Identifiable, Hashable, Codable {
     /// One of `bodyStyleOptions`, from the VIN lookup or the picker. Picks the
     /// right body in the stock photo; nil when unknown.
     var bodyStyle: String? = nil
+    /// e.g. "1.5L 4-cylinder turbo", from the VIN or the setup questions. nil when unknown.
+    var engine: String? = nil
 
     /// Body styles offered in the picker. The first five change the stock photo;
     /// SUVs, trucks and vans come in one body per model.
@@ -41,6 +43,15 @@ struct Vehicle: Identifiable, Hashable, Codable {
         if body.contains("pickup") || body.contains("truck") { return "Truck" }
         if body.contains("van") || body.contains("minivan") { return "Van" }
         return nil
+    }
+
+    /// No engine, so no oil changes. The engine decides when we know it, otherwise the model's name
+    /// (the same list as find_schedule.py).
+    var isElectric: Bool {
+        if let engine = engine?.trimmingCharacters(in: .whitespaces).lowercased(), !engine.isEmpty {
+            return engine.hasPrefix("electric")
+        }
+        return "\(make) \(model)".lowercased().range(of: #"^(tesla|rivian|lucid|polestar) |\b(leaf|ariya|bolt|mach-?e|lightning|ioniq (5|6|9)|ev6|ev9|id\.? ?4|id\.? ?buzz|bz4x|bz|solterra|lyriq|taycan|e-tron|i4|ix|i7|eq[abes]|prologue|(blazer|equinox|silverado|sierra|hummer) ev)\b"#, options: .regularExpression) != nil
     }
 
     var displayName: String {

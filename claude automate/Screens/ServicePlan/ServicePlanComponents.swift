@@ -152,15 +152,22 @@ struct ServiceItemRow: View {
 
                 ServiceItemIconView(name: item.name, category: item.category)
 
-                Text(item.name)
-                    .font(.quicksand(.medium, size: 13))
-                    .foregroundStyle(ServicePlanPalette.textItem)
-                    .strikethrough(checked, color: ServicePlanPalette.textMuted)
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(item.name)
+                        .font(.quicksand(.medium, size: 13))
+                        .foregroundStyle(ServicePlanPalette.textItem)
+                        .strikethrough(checked, color: ServicePlanPalette.textMuted)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if let note = item.note { ServiceItemNote(text: note) }
+                }
 
                 Spacer(minLength: 4)
-                ActionLabel(action: item.action).fixedSize()
+                if item.isConditional {
+                    IfNeededLabel().fixedSize()
+                } else {
+                    ActionLabel(action: item.action).fixedSize()
+                }
             }
             .padding(.horizontal, 4)
             .padding(.vertical, 6)
@@ -168,6 +175,29 @@ struct ServiceItemRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+    }
+}
+
+/// A condition or tip from the manufacturer's guide, under the service it changes.
+struct ServiceItemNote: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
+            .font(.quicksand(.regular, size: 11))
+            .foregroundStyle(ServicePlanPalette.textSecondary)
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// Stands in for the action on services that are only needed if their note applies.
+struct IfNeededLabel: View {
+    var body: some View {
+        Text("IF NEEDED")
+            .font(.custom("Menlo-Regular", size: 12))
+            .kerning(0.4)
+            .foregroundStyle(ServicePlanPalette.textMuted)
     }
 }
 
@@ -203,7 +233,7 @@ struct ServiceItemIconView: View {
 
 enum ServiceItemIcon {
     /// Line-art asset for an item, matched on the item name first (categories
-    /// from Perplexity are broad — "fluids" covers brake fluid and diff fluid)
+    /// from our schedules are broad — "fluids" covers brake fluid and diff fluid)
     /// then on category. Nil means no dedicated icon yet → generic fallback.
     static func asset(name: String, category: String) -> String? {
         let n = name.lowercased()
@@ -277,7 +307,7 @@ struct CompactMilestoneRow: View {
 
                     // Item summary + chevron
                     HStack(spacing: 12) {
-                        Text("\(milestone.replaceCount) replace · \(milestone.items.count) items")
+                        Text("\(milestone.replaceCount) replace · \(milestone.dueItems.count) items")
                             .font(.quicksand(.medium, size: 11))
                             .foregroundStyle(ServicePlanPalette.textSecondary)
                         Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
@@ -311,6 +341,70 @@ struct CompactMilestoneRow: View {
     }
 }
 
+// MARK: - Time-Based Service Row
+
+/// A service the guide schedules only by time ("Every 3 years").
+struct TimeBasedService: Identifiable, Hashable {
+    let name: String
+    let action: ServiceAction
+    let category: String
+    let interval: String
+
+    var id: String { "\(name)|\(action.rawValue)" }
+}
+
+/// Tapping the row logs the service.
+struct TimeBasedServiceRow: View {
+    let service: TimeBasedService
+    let make: String
+    var lastDone: Date?
+    let onTap: () -> Void
+
+    var body: some View {
+        Button(action: onTap) {
+            HStack(spacing: 10) {
+                Image(systemName: "calendar")
+                    .font(.system(size: 14))
+                    .foregroundStyle(ServicePlanPalette.textBody)
+                    .frame(width: 16, height: 16)
+                    .accessibilityHidden(true)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(service.name)
+                        .font(.quicksand(.medium, size: 14))
+                        .foregroundStyle(ServicePlanPalette.textPrimary)
+                    ServiceItemNote(text: lastDone.map {
+                        "Last done \($0.formatted(.dateTime.month(.wide).year()))"
+                    } ?? "\(make) gives no mileage for this")
+                }
+
+                Spacer(minLength: 8)
+
+                Text(service.interval)
+                    .font(.quicksand(.semibold, size: 13))
+                    .foregroundStyle(ServicePlanPalette.textPrimary)
+                    .multilineTextAlignment(.trailing)
+                    .fixedSize(horizontal: false, vertical: true)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(ServicePlanPalette.dotColor)
+                    .frame(width: 11, height: 11)
+                    .accessibilityHidden(true)
+            }
+            .padding(.vertical, 8)
+            .frame(minHeight: 54)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Logs this service")
+        .overlay(alignment: .bottom) {
+            Rectangle()
+                .fill(Color.black.opacity(0.15))
+                .frame(height: 0.75)
+        }
+    }
+}
+
 // MARK: - Completed Milestone Row
 
 struct CompletedMilestoneRow: View {
@@ -331,7 +425,7 @@ struct CompletedMilestoneRow: View {
 
                     Spacer(minLength: 8)
 
-                    Text("\(milestone.replaceCount) replace · \(milestone.items.count) items")
+                    Text("\(milestone.replaceCount) replace · \(milestone.dueItems.count) items")
                         .font(.quicksand(.medium, size: 13))
                         .foregroundStyle(ServicePlanPalette.textSecondary)
 
@@ -370,10 +464,10 @@ struct CompletedMilestoneRow: View {
 struct CompletedServiceItemRow: View {
     let item: ServicePlanItem
 
-    private var actionLabel: String { item.action.rawValue.lowercased() }
+    private var actionLabel: String { item.isConditional ? "if needed" : item.action.rawValue.lowercased() }
 
     private var actionColor: Color {
-        item.action.group == .replacements ? ServicePlanPalette.teal : ServicePlanPalette.textMuted
+        item.action.group == .replacements && !item.isConditional ? ServicePlanPalette.teal : ServicePlanPalette.textMuted
     }
 
     var body: some View {
@@ -382,10 +476,13 @@ struct CompletedServiceItemRow: View {
                 .stroke(ServicePlanPalette.borderLight, lineWidth: 1)
                 .frame(width: 13, height: 13)
 
-            Text(item.name)
-                .font(.quicksand(.medium, size: 13))
-                .foregroundStyle(ServicePlanPalette.textPrimary)
-                .lineLimit(1)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(item.name)
+                    .font(.quicksand(.medium, size: 13))
+                    .foregroundStyle(ServicePlanPalette.textPrimary)
+                    .lineLimit(1)
+                if item.isConditional, let note = item.note { ServiceItemNote(text: note) }
+            }
 
             Spacer(minLength: 4)
 

@@ -5,8 +5,8 @@ Measures how trustworthy the Perplexity maintenance-schedule lookup is:
 - **Repeatability** — look the same car up several times; do the runs agree?
 - **Accuracy** — for cars you have checked by hand, do the runs match?
 
-It compiles the app's real lookup code (`AIMaintenanceAnalyzer.swift`, the schedule math and
-the timeline builder), so any change to the prompts or parsing is picked up on the next run.
+This tests the old in-app AI search, which the app stopped using in December 2026
+(`runner/OldAISearch.swift`), together with the app's real schedule math and timeline builder.
 Only analytics and notifications are stubbed (`runner/Stubs.swift`).
 
 ## Running
@@ -23,7 +23,7 @@ python3 evals/schedule_eval.py run --only bmw civic --runs 5   # some cars, more
 python3 evals/schedule_eval.py score evals/results/<folder>     # re-score without new lookups
 ```
 
-Needs Xcode's `swiftc` and the local `Services/Secrets.swift` (for the Perplexity key).
+Needs Xcode's `swiftc` and `PERPLEXITY_API_KEY` in `tools/guide-library/service.env`.
 
 ## Output
 

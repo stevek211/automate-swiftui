@@ -1,15 +1,14 @@
 import Foundation
 
 /// Builds a milestone-based ServicePlan from a flat list of OEM maintenance
-/// items with recurrence metadata (matching the Perplexity Sonar JSON schema).
+/// items with recurrence metadata.
 ///
-/// The UI expects milestones at regular 5,000-mile intervals from 5,000 up to
-/// `maxMileage` (default 100,000). Each milestone holds whichever items come
-/// due at that mileage — derived from each item's recurrence pattern.
+/// There is one milestone for every mileage at which something is due, up to
+/// `maxMileage`. Mileages are the guide's own and are never rounded: a 7,500-mile
+/// service shows at 7,500, not 10,000. Services the guide schedules only by time
+/// aren't on the timeline (see `OEMScheduleItemInput.isTimeOnly`).
 enum ServicePlanBuilder {
 
-    /// Default step between milestones — matches the Figma design.
-    static let milestoneStep = 5_000
     static let defaultMaxMileage = 150_000
 
     static func build(
@@ -19,7 +18,6 @@ enum ServicePlanBuilder {
         severeDuty: Bool = false
     ) -> ServicePlan {
 
-        let step = milestoneStep
         var bucketed: [Int: [ServicePlanItem]] = [:]
 
         for input in items {
@@ -28,18 +26,21 @@ enum ServicePlanBuilder {
 
             let dueMileages = dueMileages(for: input, upTo: maxMileage)
             for mi in dueMileages {
-                // Snap to the nearest 5k bucket (most OEM intervals are 5k-aligned
-                // already, but this guards against stray 7,500/15k rows).
-                let bucket = roundToNearestMultiple(mi, step: step, max: maxMileage)
-                bucketed[bucket, default: []].append(
-                    ServicePlanItem(name: input.name, action: input.action, category: input.category)
+                bucketed[mi, default: []].append(
+                    ServicePlanItem(
+                        name: input.name, action: input.action, category: input.category,
+                        note: input.note, isConditional: input.conditional ?? false
+                    )
                 )
             }
         }
 
-        let milestones: [ServicePlanMilestone] = stride(from: step, through: maxMileage, by: step)
-            .compactMap { mileage in
-                guard let items = bucketed[mileage], !items.isEmpty else { return nil }
+        let milestones: [ServicePlanMilestone] = bucketed
+            .sorted { $0.key < $1.key }
+            .map { mileage, all in
+                // "Only if..." adds nothing at a visit where the same service is due anyway.
+                let due = Set(all.filter { !$0.isConditional }.map { "\($0.name)|\($0.action.rawValue)" })
+                let items = all.filter { !$0.isConditional || !due.contains("\($0.name)|\($0.action.rawValue)") }
                 return ServicePlanMilestone(mileage: mileage, items: items)
             }
 
@@ -50,6 +51,7 @@ enum ServicePlanBuilder {
 
     /// Returns every mileage at which this item is due, up to `maxMileage`.
     private static func dueMileages(for item: OEMScheduleItemInput, upTo maxMileage: Int) -> [Int] {
+        if item.isTimeOnly || item.timing != nil { return [] }
         switch item.type {
         case .oneTime:
             if let first = item.resolvedFirstDueMiles, first <= maxMileage { return [first] }
@@ -74,12 +76,6 @@ enum ServicePlanBuilder {
             }
             return dues
         }
-    }
-
-    /// Snap `value` to the nearest multiple of `step`, clamped to `[step, max]`.
-    private static func roundToNearestMultiple(_ value: Int, step: Int, max: Int) -> Int {
-        let rounded = Int((Double(value) / Double(step)).rounded()) * step
-        return Swift.max(step, Swift.min(max, rounded))
     }
 }
 

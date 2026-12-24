@@ -24,7 +24,9 @@ extension DemoData {
         item("Tire rotation", "rotate", "tires", every: 7_500),
         item("Engine air filter", "replace", "filters", every: 30_000),
         item("Cabin air filter", "replace", "filters", every: 15_000),
-        item("Brake fluid", "replace", "fluids", every: 45_000),
+        // Honda gives brake fluid a time and no mileage.
+        .make(name: "Brake fluid", action: "replace", category: "fluids", type: "recurring",
+              intervalMiles: nil, firstDueMiles: nil, subsequentIntervalMiles: nil, intervalMonths: 36),
         item("CVT fluid", "replace", "transmission", every: 25_000),
         item("Engine coolant", "replace", "cooling", type: "recurring_after_first", first: 120_000, then: 60_000),
         item("Spark plugs", "replace", "ignition", every: 100_000),
