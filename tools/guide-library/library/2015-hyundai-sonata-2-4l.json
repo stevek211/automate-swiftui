@@ -1,0 +1,123 @@
+{
+ "car": {
+  "year": 2015,
+  "make": "Hyundai",
+  "model": "Sonata",
+  "trim": "",
+  "engine": "2.4L Inline-4"
+ },
+ "status": "ok",
+ "guide": {
+  "url": "https://owners.hyundaiusa.com/content/dam/hyundai/us/myhyundai/manuals/glovebox-manual/2015/sonata/2015_Sonata_Owners_Manual.pdf",
+  "pages": 603,
+  "file_date": "20140625",
+  "file_id": "d46eb087c6337687"
+ },
+ "read_on": "2026-12-23",
+ "services": {
+  "engine_oil": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 7500,
+   "every_miles": 7500,
+   "every_months": 12,
+   "only_for": "2.4 GDI",
+   "page": 496,
+   "quote": "Replace engine oil and filter (2.4 GDI) *3 (7,500 miles (12,000 km) or 12 months)"
+  },
+  "tire_rotation": {
+   "status": "estimate",
+   "due": "miles",
+   "first_miles": 7500,
+   "every_miles": 7500,
+   "every_months": null,
+   "only_for": null,
+   "page": 530,
+   "quote": "recommends that the tires be rotated every 7,500 miles (12,000 km) or sooner if irregular wear develops."
+  },
+  "cabin_filter": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 15000,
+   "every_miles": 15000,
+   "every_months": 12,
+   "only_for": null,
+   "page": 496,
+   "quote": "Replace climate control air filter (for evaporator and blower unit)"
+  },
+  "engine_air_filter": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 30000,
+   "every_miles": 30000,
+   "every_months": 24,
+   "only_for": null,
+   "page": 497,
+   "quote": "Replace air cleaner filter"
+  },
+  "spark_plugs": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 105000,
+   "every_miles": 105000,
+   "every_months": 84,
+   "only_for": "2.4 GDI",
+   "page": 502,
+   "quote": "Replace spark plugs (iridium coated) (2.4 GDI)"
+  },
+  "coolant": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 60000,
+   "every_miles": 30000,
+   "every_months": 60,
+   "only_for": null,
+   "page": 499,
+   "quote": "Replace coolant (First, 60,000 miles (96,000 km) or 60 months after every 30,000 miles (48,000 km) or 24 months)"
+  },
+  "brake_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "transmission_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "transfer_case_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "differential_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "drive_belt": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 60000,
+   "every_miles": 15000,
+   "every_months": 72,
+   "only_for": null,
+   "page": 499,
+   "quote": "Inspect drive belts (First, 60,000 miles (96,000 km) or 72 months after every 15,000 miles (24,000 km) or 24 months)"
+  },
+  "brake_inspection": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 15000,
+   "every_miles": 15000,
+   "every_months": 12,
+   "only_for": null,
+   "page": 496,
+   "quote": "Inspect front brake disc/pads, calipers"
+  },
+  "fuel_filter": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "timing_belt": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  }
+ }
+}

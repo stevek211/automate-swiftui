@@ -1,0 +1,115 @@
+{
+ "car": {
+  "year": 2012,
+  "make": "Honda",
+  "model": "Civic",
+  "trim": "",
+  "engine": "1.8L Inline-4"
+ },
+ "status": "ok",
+ "guide": {
+  "url": "https://techinfo.honda.com/rjanisis/pubs/OM/R01212/R01212OM.pdf",
+  "pages": 345,
+  "file_date": "20110214",
+  "file_id": "ff514fd9e205527a"
+ },
+ "read_on": "2026-12-23",
+ "services": {
+  "engine_oil": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": 12,
+   "only_for": null,
+   "page": 246,
+   "quote": "Replace engine oil*1 and oil filter"
+  },
+  "tire_rotation": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": null,
+   "page": 246,
+   "quote": "Rotate tires"
+  },
+  "cabin_filter": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": null,
+   "page": 246,
+   "quote": "Replace dust and pollen filter*, *3"
+  },
+  "engine_air_filter": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": null,
+   "page": 246,
+   "quote": "Replace air cleaner element*2"
+  },
+  "spark_plugs": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": null,
+   "page": 246,
+   "quote": "Replace spark plugs"
+  },
+  "coolant": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": null,
+   "page": 246,
+   "quote": "Replace engine coolant"
+  },
+  "brake_fluid": {
+   "status": "from_guide",
+   "due": "months",
+   "every_months": 36,
+   "only_for": null,
+   "page": 246,
+   "quote": "Independent of the Maintenance Minder information, replace the brake fluid every 3 years."
+  },
+  "transmission_fluid": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": null,
+   "page": 246,
+   "quote": "Replace transmission fluid"
+  },
+  "transfer_case_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "differential_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "drive_belt": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": null,
+   "page": 246,
+   "quote": "Inspect drive belt"
+  },
+  "brake_inspection": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": null,
+   "page": 246,
+   "quote": "Inspect front and rear brakes/service as necessary"
+  },
+  "fuel_filter": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "timing_belt": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  }
+ }
+}

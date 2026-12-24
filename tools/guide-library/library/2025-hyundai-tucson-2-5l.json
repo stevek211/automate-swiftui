@@ -1,0 +1,129 @@
+{
+ "car": {
+  "year": 2025,
+  "make": "Hyundai",
+  "model": "Tucson",
+  "trim": "",
+  "engine": "2.5L Inline-4"
+ },
+ "status": "ok",
+ "guide": {
+  "url": "https://ownersmanual.hyundai.com/full_pdf/NX4/2025/en_US",
+  "pages": 623,
+  "file_date": "20250821",
+  "file_id": "d6464a406eea4391"
+ },
+ "read_on": "2026-12-23",
+ "services": {
+  "engine_oil": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 8000,
+   "every_miles": 8000,
+   "every_months": 12,
+   "only_for": null,
+   "page": 525,
+   "quote": "Engine oil and engine oil filter"
+  },
+  "tire_rotation": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 8000,
+   "every_miles": 8000,
+   "every_months": 12,
+   "only_for": null,
+   "page": 529,
+   "quote": "Rotate tires every 8,000 mi. (13,000 km) or 12 months"
+  },
+  "cabin_filter": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 16000,
+   "every_miles": 16000,
+   "every_months": 24,
+   "only_for": null,
+   "page": 529,
+   "quote": "Cabin air filter"
+  },
+  "engine_air_filter": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 24000,
+   "every_miles": 24000,
+   "every_months": 36,
+   "only_for": null,
+   "page": 525,
+   "quote": "Air cleaner filter"
+  },
+  "spark_plugs": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 96000,
+   "every_miles": 96000,
+   "every_months": null,
+   "only_for": null,
+   "page": 526,
+   "quote": "Replace every 96,000 mi. (156,000 km)"
+  },
+  "coolant": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 120000,
+   "every_miles": 24000,
+   "every_months": 120,
+   "only_for": null,
+   "page": 527,
+   "quote": "At first, replace at 120,000 mi. (200,000 km) or 120 months. After that, replace every 24,000 mi. (39,000 km) or 24 months"
+  },
+  "brake_fluid": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 48000,
+   "every_miles": 48000,
+   "every_months": 48,
+   "only_for": null,
+   "page": 527,
+   "quote": "Inspect every 8,000 mi. (13,000 km) or 12 months, Replace every 48,000 mi. (78,000 km) or 48 months"
+  },
+  "transmission_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "transfer_case_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "differential_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "drive_belt": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 48000,
+   "every_miles": 8000,
+   "every_months": 72,
+   "only_for": null,
+   "page": 525,
+   "quote": "At first, inspect at 48,000 mi. (78,000 km) or 72 months. After that, inspect every 8,000 mi. (13,000 km) or 12 months"
+  },
+  "brake_inspection": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 8000,
+   "every_miles": 8000,
+   "every_months": 12,
+   "only_for": null,
+   "page": 529,
+   "quote": "Disc brakes and pads"
+  },
+  "fuel_filter": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "timing_belt": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  }
+ }
+}

@@ -1,0 +1,115 @@
+{
+ "car": {
+  "year": 2025,
+  "make": "Honda",
+  "model": "Accord",
+  "trim": "",
+  "engine": "1.5L Turbo Inline-4"
+ },
+ "status": "ok",
+ "guide": {
+  "url": "https://owners.honda.com/utility/download?path=/static/pdfs/2025/Accord+Sedan/2025_Accord_4D_Maintenance_Minder.pdf",
+  "pages": 8,
+  "file_date": "20240909",
+  "file_id": "f6e7f2bd93390982"
+ },
+ "read_on": "2026-12-23",
+ "services": {
+  "engine_oil": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": 12,
+   "only_for": "U.S. models",
+   "page": 6,
+   "quote": "Replace engine oil*1 and oil filter"
+  },
+  "tire_rotation": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": "U.S. models",
+   "page": 6,
+   "quote": "Rotate tires"
+  },
+  "cabin_filter": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": "U.S. models",
+   "page": 6,
+   "quote": "Replace dust and pollen filter*3"
+  },
+  "engine_air_filter": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": "U.S. models",
+   "page": 6,
+   "quote": "Replace air cleaner element*2"
+  },
+  "spark_plugs": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": "U.S. models",
+   "page": 6,
+   "quote": "Replace spark plugs"
+  },
+  "coolant": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": "U.S. models",
+   "page": 6,
+   "quote": "Replace engine coolant"
+  },
+  "brake_fluid": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": 36,
+   "only_for": "U.S. models",
+   "page": 6,
+   "quote": "Replace brake fluid*5"
+  },
+  "transmission_fluid": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": "U.S. models",
+   "page": 6,
+   "quote": "Replace transmission fluid*4"
+  },
+  "transfer_case_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "differential_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "drive_belt": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": "U.S. models",
+   "page": 6,
+   "quote": "Inspect drive belt"
+  },
+  "brake_inspection": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": "U.S. models",
+   "page": 6,
+   "quote": "Inspect front and rear brakes"
+  },
+  "fuel_filter": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "timing_belt": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  }
+ }
+}

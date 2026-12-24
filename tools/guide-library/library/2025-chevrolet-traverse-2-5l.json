@@ -1,0 +1,130 @@
+{
+ "car": {
+  "year": 2025,
+  "make": "Chevrolet",
+  "model": "Traverse",
+  "trim": "",
+  "engine": "2.5L Turbo Inline-4"
+ },
+ "status": "ok",
+ "guide": {
+  "url": "https://contentdelivery.ext.gm.com/content/dam/cope/en_ca/public/pdf_assets/active/owners_manuals_browse/25_CHEV_Traverse_OM_en_US_U_18001588A_2024SEP23.pdf",
+  "pages": 371,
+  "file_date": "20240920",
+  "file_id": "e00454f7fcec9e86"
+ },
+ "read_on": "2026-12-23",
+ "services": {
+  "engine_oil": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": 12,
+   "only_for": null,
+   "page": 332,
+   "quote": "The engine oil and filter must be changed at least once a year and the oil life system must be reset."
+  },
+  "tire_rotation": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 7500,
+   "every_miles": 7500,
+   "every_months": null,
+   "only_for": null,
+   "page": 331,
+   "quote": "Tire Rotation and Required Services Every 12 000 km (7,500 mi)"
+  },
+  "cabin_filter": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 22500,
+   "every_miles": 22500,
+   "every_months": 24,
+   "only_for": null,
+   "page": 332,
+   "quote": "Replace passenger compartment air filter. Or every 24 months, whichever comes first."
+  },
+  "engine_air_filter": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": null,
+   "page": 332,
+   "quote": "When the REPLACE AT NEXT OIL CHANGE message displays, the engine air filter should be replaced at the next engine oil change."
+  },
+  "spark_plugs": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 60000,
+   "every_miles": 60000,
+   "every_months": null,
+   "only_for": null,
+   "page": 332,
+   "quote": "Every 96 000 km (60,000 mi) ... Replace spark plugs."
+  },
+  "coolant": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 150000,
+   "every_miles": 150000,
+   "every_months": 72,
+   "only_for": null,
+   "page": 332,
+   "quote": "Drain and fill engine cooling system. Or every six years, whichever comes first."
+  },
+  "brake_fluid": {
+   "status": "from_guide",
+   "due": "months",
+   "every_months": 60,
+   "only_for": null,
+   "page": 333,
+   "quote": "Every Five Years ... Replace brake fluid."
+  },
+  "transmission_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "transfer_case_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "differential_fluid": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 150000,
+   "every_miles": 150000,
+   "every_months": null,
+   "only_if_equipped": "AWD",
+   "only_for": "if equipped with AWD",
+   "page": 332,
+   "quote": "Change rear axle fluid, if equipped with AWD."
+  },
+  "drive_belt": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 7500,
+   "every_miles": 7500,
+   "every_months": null,
+   "only_for": null,
+   "page": 331,
+   "quote": "Perform Multi-Point Vehicle Inspection. See Multi-Point Vehicle Inspection (MPVI)"
+  },
+  "brake_inspection": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 7500,
+   "every_miles": 7500,
+   "every_months": null,
+   "only_for": null,
+   "page": 331,
+   "quote": "Perform Multi-Point Vehicle Inspection. See Multi-Point Vehicle Inspection (MPVI)"
+  },
+  "fuel_filter": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "timing_belt": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  }
+ }
+}

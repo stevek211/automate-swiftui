@@ -1,0 +1,145 @@
+{
+ "car": {
+  "year": 2025,
+  "make": "Ford",
+  "model": "Bronco",
+  "trim": "",
+  "engine": "2.3L Turbo Inline-4"
+ },
+ "status": "ok",
+ "guide": {
+  "url": "https://www.fordservicecontent.com/Ford_Content/Catalog/owner_information/2025_U725_Bronco_OM_ENG_v1.pdf",
+  "pages": 614,
+  "file_date": "20240822",
+  "file_id": "a8338ecb525f3b37"
+ },
+ "read_on": "2026-12-23",
+ "services": {
+  "engine_oil": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 10000,
+   "every_miles": 10000,
+   "every_months": 12,
+   "only_for": null,
+   "page": 511,
+   "quote": "Change the engine oil and filter."
+  },
+  "tire_rotation": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 10000,
+   "every_miles": 10000,
+   "every_months": 12,
+   "only_for": null,
+   "page": 511,
+   "quote": "Rotate the tires, inspect tire wear and measure the tread depth."
+  },
+  "cabin_filter": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 20000,
+   "every_miles": 20000,
+   "every_months": null,
+   "only_for": null,
+   "page": 512,
+   "quote": "Replace the cabin air filter."
+  },
+  "engine_air_filter": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 30000,
+   "every_miles": 30000,
+   "every_months": null,
+   "only_for": null,
+   "page": 512,
+   "quote": "Replace the engine air filter."
+  },
+  "spark_plugs": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 100000,
+   "every_miles": 100000,
+   "every_months": null,
+   "only_for": null,
+   "page": 512,
+   "quote": "Replace the spark plugs."
+  },
+  "coolant": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 200000,
+   "every_miles": 100000,
+   "every_months": 120,
+   "only_for": null,
+   "page": 512,
+   "quote": "Change the engine coolant. Initial replacement at 10 years or 322,000 km (200,000 mi), then every 5 years or 160,000 km (100,000 mi)."
+  },
+  "brake_fluid": {
+   "status": "from_guide",
+   "due": "months",
+   "every_months": 36,
+   "only_for": null,
+   "page": 512,
+   "quote": "Change the brake fluid."
+  },
+  "transmission_fluid": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 150000,
+   "every_miles": 150000,
+   "every_months": null,
+   "only_for": "automatic transmission",
+   "page": 512,
+   "quote": "Change the automatic transmission fluid and filter."
+  },
+  "transfer_case_fluid": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 150000,
+   "every_miles": 150000,
+   "every_months": null,
+   "only_for": "four-wheel or all-wheel drive",
+   "page": 512,
+   "quote": "Change the transfer case fluid."
+  },
+  "differential_fluid": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 150000,
+   "every_miles": 150000,
+   "every_months": null,
+   "only_for": "front axle (four-wheel or all-wheel drive) and rear axle",
+   "page": 512,
+   "quote": "Change the front axle fluid."
+  },
+  "drive_belt": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 100000,
+   "every_miles": 20000,
+   "every_months": null,
+   "only_for": null,
+   "page": 512,
+   "quote": "Inspect the accessory drive belt(s)."
+  },
+  "brake_inspection": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 10000,
+   "every_miles": 10000,
+   "every_months": 12,
+   "only_for": null,
+   "page": 511,
+   "quote": "Inspect the brake pads, shoes, rotors, drums, brake linings, hoses and the parking brake."
+  },
+  "fuel_filter": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "timing_belt": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  }
+ }
+}

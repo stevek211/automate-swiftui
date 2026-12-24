@@ -1,0 +1,127 @@
+{
+ "car": {
+  "year": 2025,
+  "make": "Hyundai",
+  "model": "Palisade",
+  "trim": "",
+  "engine": "3.8L V6"
+ },
+ "status": "ok",
+ "guide": {
+  "url": "https://ownersmanual.hyundai.com/full_pdf/LX2/2025/en_US",
+  "pages": 636,
+  "file_date": "20250424",
+  "file_id": "cea37154f7bc9d19"
+ },
+ "read_on": "2026-12-23",
+ "services": {
+  "engine_oil": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 8000,
+   "every_miles": 8000,
+   "every_months": 12,
+   "only_for": null,
+   "page": 561,
+   "quote": "Engine oil and engine oil filter"
+  },
+  "tire_rotation": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 8000,
+   "every_miles": 8000,
+   "every_months": 12,
+   "only_for": null,
+   "page": 561,
+   "quote": "Rotate tires every 8,000 miles (13,000 km) or 12 months"
+  },
+  "cabin_filter": {
+   "status": "from_guide",
+   "due": "months",
+   "every_months": 24,
+   "only_for": null,
+   "page": 562,
+   "quote": "Cabin air filter (if equipped) Replace every 24 months"
+  },
+  "engine_air_filter": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 24000,
+   "every_miles": 24000,
+   "every_months": 36,
+   "only_for": null,
+   "page": 561,
+   "quote": "Air cleaner filter"
+  },
+  "spark_plugs": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 96000,
+   "every_miles": 96000,
+   "every_months": null,
+   "only_for": null,
+   "page": 561,
+   "quote": "Replace every 96,000 miles (156,000 km)"
+  },
+  "coolant": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 120000,
+   "every_miles": 24000,
+   "every_months": 120,
+   "only_for": null,
+   "page": 562,
+   "quote": "At first, replace at 120,000 miles (200,000 km) or 120 months. After that, replace every 24,000 miles (39,000 km) or 24 months"
+  },
+  "brake_fluid": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 48000,
+   "every_miles": 48000,
+   "every_months": 48,
+   "only_for": null,
+   "page": 563,
+   "quote": "At first, inspect every 8,000 miles (13,000 km) or 12 months, after that, replace every 48,000 miles (78,000 km) or 48 months"
+  },
+  "transmission_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "transfer_case_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "differential_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "drive_belt": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 48000,
+   "every_miles": 8000,
+   "every_months": 72,
+   "only_for": null,
+   "page": 561,
+   "quote": "At first, inspect at 48,000 miles (78,000 km) or 72 months, after that, inspect every 8,000 miles (13,000 km) or 12 months"
+  },
+  "brake_inspection": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 8000,
+   "every_miles": 8000,
+   "every_months": 12,
+   "only_for": null,
+   "page": 562,
+   "quote": "Disc brakes and pads"
+  },
+  "fuel_filter": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "timing_belt": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  }
+ }
+}

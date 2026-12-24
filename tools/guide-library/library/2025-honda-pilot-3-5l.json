@@ -1,0 +1,127 @@
+{
+ "car": {
+  "year": 2025,
+  "make": "Honda",
+  "model": "Pilot",
+  "trim": "",
+  "engine": "3.5L V6"
+ },
+ "status": "ok",
+ "guide": {
+  "url": "https://techinfo.honda.com/rjanisis/pubs/OM/AH/AT902525OM/enu/AT902525OMEN.PDF",
+  "pages": 806,
+  "file_date": "20241211",
+  "file_id": "c6d558a79251e432"
+ },
+ "read_on": "2026-12-23",
+ "services": {
+  "engine_oil": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": 12,
+   "only_for": null,
+   "page": 693,
+   "quote": "Replace engine oil*1 and oil filter"
+  },
+  "tire_rotation": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": null,
+   "page": 693,
+   "quote": "Rotate tires"
+  },
+  "cabin_filter": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": null,
+   "page": 693,
+   "quote": "Replace dust and pollen filter*3"
+  },
+  "engine_air_filter": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": null,
+   "page": 693,
+   "quote": "Replace air cleaner element*2"
+  },
+  "spark_plugs": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": null,
+   "page": 693,
+   "quote": "Replace spark plugs"
+  },
+  "coolant": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": null,
+   "page": 693,
+   "quote": "Replace engine coolant"
+  },
+  "brake_fluid": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": 36,
+   "only_for": null,
+   "page": 693,
+   "quote": "Replace brake fluid*6"
+  },
+  "transmission_fluid": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": null,
+   "page": 693,
+   "quote": "Replace transmission fluid"
+  },
+  "transfer_case_fluid": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": null,
+   "page": 693,
+   "quote": "Replace transfer fluid*"
+  },
+  "differential_fluid": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": null,
+   "page": 693,
+   "quote": "Replace rear differential fluid*, *5"
+  },
+  "drive_belt": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": null,
+   "page": 693,
+   "quote": "Inspect drive belt"
+  },
+  "brake_inspection": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": null,
+   "page": 693,
+   "quote": "Inspect front and rear brakes"
+  },
+  "fuel_filter": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "timing_belt": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": null,
+   "page": 693,
+   "quote": "Replace timing belt and inspect water pump*4"
+  }
+ }
+}

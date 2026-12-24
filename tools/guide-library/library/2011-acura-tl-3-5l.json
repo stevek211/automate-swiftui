@@ -1,0 +1,127 @@
+{
+ "car": {
+  "year": 2011,
+  "make": "Acura",
+  "model": "TL",
+  "trim": "",
+  "engine": "3.5L V6"
+ },
+ "status": "ok",
+ "guide": {
+  "url": "https://techinfo.honda.com/rjanisis/pubs/OM/K41111/K41111OM.pdf",
+  "pages": 614,
+  "file_date": "20100824",
+  "file_id": "386abff07206aa3e"
+ },
+ "read_on": "2026-12-23",
+ "services": {
+  "engine_oil": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": 12,
+   "only_for": null,
+   "page": 509,
+   "quote": "Replace engine oil*\u00b9 and oil filter"
+  },
+  "tire_rotation": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": null,
+   "page": 509,
+   "quote": "Rotate tires"
+  },
+  "cabin_filter": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": null,
+   "page": 509,
+   "quote": "Replace dust and pollen filter"
+  },
+  "engine_air_filter": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": null,
+   "page": 509,
+   "quote": "Replace air cleaner element"
+  },
+  "spark_plugs": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": null,
+   "page": 509,
+   "quote": "Replace spark plugs"
+  },
+  "coolant": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": null,
+   "page": 509,
+   "quote": "Replace engine coolant"
+  },
+  "brake_fluid": {
+   "status": "from_guide",
+   "due": "months",
+   "every_months": 36,
+   "only_for": null,
+   "page": 509,
+   "quote": "Independent of the Maintenance Minder information, replace the brake fluid every 3 years."
+  },
+  "transmission_fluid": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": "SH-AWD only",
+   "page": 509,
+   "quote": "Replace transmission and transfer*\u00b2 fluid"
+  },
+  "transfer_case_fluid": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": "SH-AWD only",
+   "page": 509,
+   "quote": "Replace transmission and transfer*\u00b2 fluid"
+  },
+  "differential_fluid": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": "SH-AWD only",
+   "page": 509,
+   "quote": "Replace rear differential fluid*\u00b2"
+  },
+  "drive_belt": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": null,
+   "page": 509,
+   "quote": "Inspect drive belt"
+  },
+  "brake_inspection": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": null,
+   "page": 509,
+   "quote": "Inspect front and rear brakes"
+  },
+  "fuel_filter": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "timing_belt": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": null,
+   "page": 509,
+   "quote": "Replace timing belt and inspect water pump"
+  }
+ }
+}

@@ -1,0 +1,134 @@
+{
+ "car": {
+  "year": 2025,
+  "make": "Kia",
+  "model": "Telluride",
+  "trim": "",
+  "engine": "3.8L V6"
+ },
+ "status": "ok",
+ "guide": {
+  "url": "https://ownersmanual.kia.com/full_webhelp/ON/2025/en_US/index.html",
+  "pages": 3,
+  "file_date": "",
+  "file_id": "c0e39239bccbdf02",
+  "page_urls": [
+   "https://ownersmanual.kia.com/full_webhelp/ON/2025/en_US/topics/chapter8_2.html",
+   "https://ownersmanual.kia.com/full_webhelp/ON/2025/en_US/topics/chapter8_4.html",
+   "https://ownersmanual.kia.com/full_webhelp/ON/2025/en_US/topics/chapter8_5.html"
+  ]
+ },
+ "read_on": "2026-12-23",
+ "services": {
+  "engine_oil": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 8000,
+   "every_miles": 8000,
+   "every_months": 12,
+   "only_for": "(Gasoline) 3.8 GDi",
+   "page": 2,
+   "quote": "Engine oil and engine oil filter *2"
+  },
+  "tire_rotation": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 8000,
+   "every_miles": 8000,
+   "every_months": null,
+   "only_for": null,
+   "page": 2,
+   "quote": "Rotate every 8,000 miles (13,000 km)"
+  },
+  "cabin_filter": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 16000,
+   "every_miles": 16000,
+   "every_months": 24,
+   "only_for": null,
+   "page": 2,
+   "quote": "Climate control air filter"
+  },
+  "engine_air_filter": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 24000,
+   "every_miles": 24000,
+   "every_months": 36,
+   "only_for": null,
+   "page": 2,
+   "quote": "Air cleaner filter"
+  },
+  "spark_plugs": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 96000,
+   "every_miles": 96000,
+   "every_months": null,
+   "only_for": null,
+   "page": 2,
+   "quote": "Replace every 96,000 miles (156,000 km)"
+  },
+  "coolant": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 120000,
+   "every_miles": 24000,
+   "every_months": 120,
+   "only_for": null,
+   "page": 2,
+   "quote": "At first, replace at 120,000 miles (195,000 km) or 120 months After that, replace every 24,000 miles (39,000 km) or 24 months"
+  },
+  "brake_fluid": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 48000,
+   "every_miles": 48000,
+   "every_months": 48,
+   "only_for": null,
+   "page": 2,
+   "quote": "Replace every 48,000 miles (78,000 km) or 48 months"
+  },
+  "transmission_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "transfer_case_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "differential_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "drive_belt": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 48000,
+   "every_miles": 8000,
+   "every_months": 72,
+   "only_for": null,
+   "page": 2,
+   "quote": "Drive belts*6"
+  },
+  "brake_inspection": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 8000,
+   "every_miles": 8000,
+   "every_months": 12,
+   "only_for": null,
+   "page": 2,
+   "quote": "Brake discs and pads"
+  },
+  "fuel_filter": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "timing_belt": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  }
+ }
+}

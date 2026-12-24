@@ -1,0 +1,147 @@
+{
+ "car": {
+  "year": 2013,
+  "make": "Cadillac",
+  "model": "ATS",
+  "trim": "",
+  "engine": "2.0L Turbo Inline-4"
+ },
+ "status": "ok",
+ "guide": {
+  "url": "https://assets.gm.com/manuals/cadillac/2013_cadillac_ats_owners.pdf",
+  "pages": 450,
+  "file_date": "20121005",
+  "file_id": "b3a7e8468bc9d28c"
+ },
+ "read_on": "2026-12-23",
+ "services": {
+  "engine_oil": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": 12,
+   "only_for": null,
+   "page": 386,
+   "quote": "When the CHANGE ENGINE OIL SOON message displays, have the engine oil and filter changed within the next 1 000 km/600 mi. If driven under the best conditions, the engine oil life system might not indicate the need for vehicle service for more than a year. The engine oil and filter must be changed at least once a year"
+  },
+  "tire_rotation": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 7500,
+   "every_miles": 7500,
+   "every_months": null,
+   "only_for": null,
+   "page": 386,
+   "quote": "Rotate the tires, if recommended for the vehicle, and perform the following services."
+  },
+  "cabin_filter": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 22500,
+   "every_miles": 22500,
+   "every_months": 24,
+   "only_for": null,
+   "page": 388,
+   "quote": "Replace passenger compartment air filter. (1)"
+  },
+  "engine_air_filter": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 45000,
+   "every_miles": 45000,
+   "every_months": 48,
+   "only_for": null,
+   "page": 388,
+   "quote": "Replace engine air cleaner filter. (3)"
+  },
+  "spark_plugs": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 60000,
+   "every_miles": 60000,
+   "every_months": null,
+   "only_for": "2.0L Engine Only",
+   "page": 388,
+   "quote": "2.0L Engine Only: Replace spark plugs. Inspect"
+  },
+  "coolant": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 150000,
+   "every_miles": 150000,
+   "every_months": 60,
+   "only_for": null,
+   "page": 388,
+   "quote": "Drain, flush, and fill engine cooling system. (5)"
+  },
+  "brake_fluid": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 150000,
+   "every_miles": 150000,
+   "every_months": 120,
+   "only_for": null,
+   "page": 388,
+   "quote": "Replace brake fluid. (7)"
+  },
+  "transmission_fluid": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 97500,
+   "every_miles": 97500,
+   "every_months": null,
+   "only_for": "automatic transmission",
+   "page": 388,
+   "quote": "Change automatic transmission fluid. Change"
+  },
+  "transfer_case_fluid": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 97500,
+   "every_miles": 97500,
+   "every_months": null,
+   "only_if_equipped": "AWD",
+   "only_for": "if equipped with AWD",
+   "page": 388,
+   "quote": "Change transfer case fluid, if equipped with"
+  },
+  "differential_fluid": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 52500,
+   "every_miles": 52500,
+   "every_months": null,
+   "only_if_equipped": "limited slip differential",
+   "only_for": "rear axle, if equipped with limited slip differential",
+   "page": 388,
+   "quote": "Change rear axle fluid, if equipped with limited"
+  },
+  "drive_belt": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 150000,
+   "every_miles": 150000,
+   "every_months": 120,
+   "only_for": null,
+   "page": 388,
+   "quote": "Visually inspect accessory drive belts. (6)"
+  },
+  "brake_inspection": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 7500,
+   "every_miles": 7500,
+   "every_months": null,
+   "only_for": null,
+   "page": 386,
+   "quote": "Inspect brake system."
+  },
+  "fuel_filter": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "timing_belt": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  }
+ }
+}

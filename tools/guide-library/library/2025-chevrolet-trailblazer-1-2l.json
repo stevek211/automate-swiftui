@@ -1,0 +1,136 @@
+{
+ "car": {
+  "year": 2025,
+  "make": "Chevrolet",
+  "model": "Trailblazer",
+  "trim": "",
+  "engine": "1.2L Turbo Inline-3"
+ },
+ "status": "ok",
+ "guide": {
+  "url": "https://contentdelivery.ext.gm.com/content/dam/cope/en_us/public/pdf_assets/active/owners_manuals_browse/2025/chevrolet/trailblazer/25_CHEV_Trailblazer_OM_en_US_U_85602511C_2025NOV20_3P.pdf",
+  "pages": 324,
+  "file_date": "20251107",
+  "file_id": "cbf142bab5065604"
+ },
+ "read_on": "2026-12-23",
+ "services": {
+  "engine_oil": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": 12,
+   "only_for": null,
+   "page": 283,
+   "quote": "Check engine oil level and oil life percentage. If needed, change engine oil and filter, and reset oil life system. Or when the CHANGE ENGINE OIL SOON message displays, have the engine oil and filter changed within the next 1 000 km (600 mi). If driven under the best conditions, the engine oil life system may not indicate the need for vehicle service for up to a year. The engine oil and filter must be changed at least once a year and the oil life system must be reset."
+  },
+  "tire_rotation": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 7500,
+   "every_miles": 7500,
+   "every_months": null,
+   "only_for": null,
+   "page": 282,
+   "quote": "Tire Rotation and Required Services Every 12 000 km (7,500 mi) Tires are rotated to achieve a more uniform wear for all tires."
+  },
+  "cabin_filter": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 22500,
+   "every_miles": 22500,
+   "every_months": 24,
+   "only_for": null,
+   "page": 283,
+   "quote": "Passenger compartment air filter replacement (or every 24 months, whichever occurs first)."
+  },
+  "engine_air_filter": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": null,
+   "page": 283,
+   "quote": "When the REPLACE AT NEXT OIL CHANGE message displays, the engine air filter should be replaced at the next engine oil change. When the REPLACE ENGINE AIR FILTER SOON message displays, the engine air filter should be replaced at the earliest convenience."
+  },
+  "spark_plugs": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 60000,
+   "every_miles": 60000,
+   "every_months": null,
+   "only_for": null,
+   "page": 283,
+   "quote": "Replace spark plugs. Inspect spark plug wires and/or boots."
+  },
+  "coolant": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 150000,
+   "every_miles": 150000,
+   "every_months": 72,
+   "only_for": null,
+   "page": 283,
+   "quote": "Drain and fill engine cooling system. Or every six years, whichever comes first."
+  },
+  "brake_fluid": {
+   "status": "from_guide",
+   "due": "months",
+   "every_months": 60,
+   "only_for": null,
+   "page": 284,
+   "quote": "Replace brake fluid every five years."
+  },
+  "transmission_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "transfer_case_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "differential_fluid": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 150000,
+   "every_miles": 150000,
+   "every_months": null,
+   "only_if_equipped": "AWD",
+   "only_for": "if equipped with AWD",
+   "page": 283,
+   "quote": "Change rear axle fluid, if equipped with AWD."
+  },
+  "drive_belt": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 7500,
+   "every_miles": 7500,
+   "every_months": null,
+   "only_for": null,
+   "page": 282,
+   "quote": "Perform Multi-Point Vehicle Inspection."
+  },
+  "brake_inspection": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 7500,
+   "every_miles": 7500,
+   "every_months": null,
+   "only_for": null,
+   "page": 282,
+   "quote": "Perform Multi-Point Vehicle Inspection."
+  },
+  "fuel_filter": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "timing_belt": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 150000,
+   "every_miles": 150000,
+   "every_months": 180,
+   "only_for": "1.2L L3 LBP Engine",
+   "page": 283,
+   "quote": "1.2L L3 LBP Engine \u2014 Replace the oil pump drive belt and timing belt. Or every 15 years, whichever comes first."
+  }
+ }
+}

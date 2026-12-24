@@ -1,0 +1,101 @@
+{
+ "car": {
+  "year": 2013,
+  "make": "MINI",
+  "model": "Cooper",
+  "trim": "S",
+  "engine": "1.6L Turbo Inline-4"
+ },
+ "status": "ok",
+ "guide": {
+  "url": "https://www.miniusa.com/content/dam/mini/PDF/warranties/2013_All_Models.pdf",
+  "pages": 38,
+  "file_date": "20120516",
+  "file_id": "b7246a4c4061e1af"
+ },
+ "read_on": "2026-12-23",
+ "services": {
+  "engine_oil": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": null,
+   "page": 11,
+   "quote": "Change the engine oil and oil filter."
+  },
+  "tire_rotation": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "cabin_filter": {
+   "status": "from_guide",
+   "due": "months",
+   "every_months": 24,
+   "only_for": null,
+   "page": 11,
+   "quote": "Replace microfilter every 2 years based on the vehicle production date, or in connection with scheduled brake fluid change."
+  },
+  "engine_air_filter": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": null,
+   "page": 11,
+   "quote": "At every 5th engine oil change: Intake air cleaner: replace air filter element (reduce replacement interval in dusty operating conditions)."
+  },
+  "spark_plugs": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 60000,
+   "every_miles": 60000,
+   "every_months": null,
+   "only_for": "Cooper and Cooper S",
+   "page": 12,
+   "quote": "Cooper and Cooper S: At every 6th Engine Oil Service (approximately 60,000 miles)"
+  },
+  "coolant": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "brake_fluid": {
+   "status": "from_guide",
+   "due": "months",
+   "every_months": 24,
+   "only_for": null,
+   "page": 9,
+   "quote": "Brake Fluid Service: Change brake fluid every two years, or when specified by CBS."
+  },
+  "transmission_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "transfer_case_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "differential_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "drive_belt": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "brake_inspection": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": null,
+   "page": 11,
+   "quote": "Brake discs: Check surface and thickness; if necessary, replace at extra charge.*"
+  },
+  "fuel_filter": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "timing_belt": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  }
+ }
+}

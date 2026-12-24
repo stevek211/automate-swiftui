@@ -1,0 +1,282 @@
+[
+ {
+  "year": 2018,
+  "make": "Honda",
+  "model": "Civic",
+  "trim": "",
+  "engine": "2.0L Inline-4"
+ },
+ {
+  "year": 2015,
+  "make": "Nissan",
+  "model": "Altima",
+  "trim": "",
+  "engine": "2.5L Inline-4"
+ },
+ {
+  "year": 2022,
+  "make": "Hyundai",
+  "model": "Tucson",
+  "trim": "",
+  "engine": "2.5L Inline-4"
+ },
+ {
+  "year": 2017,
+  "make": "Ford",
+  "model": "Escape",
+  "trim": "",
+  "engine": "1.5L Turbo Inline-4"
+ },
+ {
+  "year": 2020,
+  "make": "Mazda",
+  "model": "CX-5",
+  "trim": "",
+  "engine": "2.5L Inline-4"
+ },
+ {
+  "year": 2014,
+  "make": "Chevrolet",
+  "model": "Cruze",
+  "trim": "",
+  "engine": "1.4L Turbo Inline-4"
+ },
+ {
+  "year": 2023,
+  "make": "Kia",
+  "model": "Sportage",
+  "trim": "",
+  "engine": "2.5L Inline-4"
+ },
+ {
+  "year": 2019,
+  "make": "Subaru",
+  "model": "Forester",
+  "trim": "",
+  "engine": "2.5L Boxer-4"
+ },
+ {
+  "year": 2016,
+  "make": "Volkswagen",
+  "model": "Jetta",
+  "trim": "",
+  "engine": "1.4L Turbo Inline-4"
+ },
+ {
+  "year": 2021,
+  "make": "Honda",
+  "model": "CR-V",
+  "trim": "",
+  "engine": "1.5L Turbo Inline-4"
+ },
+ {
+  "year": 2013,
+  "make": "Hyundai",
+  "model": "Elantra",
+  "trim": "",
+  "engine": "1.8L Inline-4"
+ },
+ {
+  "year": 2024,
+  "make": "Nissan",
+  "model": "Rogue",
+  "trim": "",
+  "engine": "1.5L Turbo Inline-3"
+ },
+ {
+  "year": 2018,
+  "make": "Jeep",
+  "model": "Grand Cherokee",
+  "trim": "",
+  "engine": "3.6L V6"
+ },
+ {
+  "year": 2015,
+  "make": "Ford",
+  "model": "Fusion",
+  "trim": "",
+  "engine": "2.5L Inline-4"
+ },
+ {
+  "year": 2020,
+  "make": "Chevrolet",
+  "model": "Equinox",
+  "trim": "",
+  "engine": "1.5L Turbo Inline-4"
+ },
+ {
+  "year": 2017,
+  "make": "Kia",
+  "model": "Soul",
+  "trim": "",
+  "engine": "1.6L Inline-4"
+ },
+ {
+  "year": 2022,
+  "make": "Subaru",
+  "model": "Outback",
+  "trim": "",
+  "engine": "2.5L Boxer-4"
+ },
+ {
+  "year": 2014,
+  "make": "Honda",
+  "model": "Accord",
+  "trim": "",
+  "engine": "2.4L Inline-4"
+ },
+ {
+  "year": 2019,
+  "make": "Mazda",
+  "model": "Mazda3",
+  "trim": "",
+  "engine": "2.5L Inline-4"
+ },
+ {
+  "year": 2021,
+  "make": "GMC",
+  "model": "Sierra 1500",
+  "trim": "",
+  "engine": "5.3L V8"
+ },
+ {
+  "year": 2016,
+  "make": "Nissan",
+  "model": "Sentra",
+  "trim": "",
+  "engine": "1.8L Inline-4"
+ },
+ {
+  "year": 2023,
+  "make": "Ford",
+  "model": "F-150",
+  "trim": "",
+  "engine": "2.7L Twin-Turbo V6"
+ },
+ {
+  "year": 2012,
+  "make": "Chevrolet",
+  "model": "Malibu",
+  "trim": "",
+  "engine": "2.4L Inline-4"
+ },
+ {
+  "year": 2020,
+  "make": "Hyundai",
+  "model": "Santa Fe",
+  "trim": "",
+  "engine": "2.4L Inline-4"
+ },
+ {
+  "year": 2018,
+  "make": "Volkswagen",
+  "model": "Tiguan",
+  "trim": "",
+  "engine": "2.0L Turbo Inline-4"
+ },
+ {
+  "year": 2024,
+  "make": "Honda",
+  "model": "Pilot",
+  "trim": "",
+  "engine": "3.5L V6"
+ },
+ {
+  "year": 2015,
+  "make": "Jeep",
+  "model": "Wrangler",
+  "trim": "",
+  "engine": "3.6L V6"
+ },
+ {
+  "year": 2021,
+  "make": "Kia",
+  "model": "K5",
+  "trim": "",
+  "engine": "1.6L Turbo Inline-4"
+ },
+ {
+  "year": 2019,
+  "make": "Ram",
+  "model": "1500",
+  "trim": "",
+  "engine": "5.7L HEMI V8"
+ },
+ {
+  "year": 2017,
+  "make": "Buick",
+  "model": "Encore",
+  "trim": "",
+  "engine": "1.4L Turbo Inline-4"
+ },
+ {
+  "year": 2020,
+  "make": "Acura",
+  "model": "RDX",
+  "trim": "",
+  "engine": "2.0L Turbo Inline-4"
+ },
+ {
+  "year": 2016,
+  "make": "BMW",
+  "model": "3 Series",
+  "trim": "328i",
+  "engine": "2.0L Turbo Inline-4"
+ },
+ {
+  "year": 2022,
+  "make": "Audi",
+  "model": "Q5",
+  "trim": "",
+  "engine": "2.0L Turbo Inline-4"
+ },
+ {
+  "year": 2018,
+  "make": "Mercedes-Benz",
+  "model": "C-Class",
+  "trim": "C300",
+  "engine": "2.0L Turbo Inline-4"
+ },
+ {
+  "year": 2014,
+  "make": "Dodge",
+  "model": "Grand Caravan",
+  "trim": "",
+  "engine": "3.6L V6"
+ },
+ {
+  "year": 2023,
+  "make": "Chrysler",
+  "model": "Pacifica",
+  "trim": "",
+  "engine": "3.6L V6"
+ },
+ {
+  "year": 2019,
+  "make": "Mitsubishi",
+  "model": "Outlander",
+  "trim": "",
+  "engine": "2.4L Inline-4"
+ },
+ {
+  "year": 2018,
+  "make": "Porsche",
+  "model": "911",
+  "trim": "GT3 Touring",
+  "engine": "4.0L Flat-6"
+ },
+ {
+  "year": 2023,
+  "make": "Porsche",
+  "model": "Cayenne",
+  "trim": "Turbo",
+  "engine": "4.0L Twin-Turbo V8"
+ },
+ {
+  "year": 2025,
+  "make": "Cadillac",
+  "model": "Escalade",
+  "trim": "",
+  "engine": "6.2L V8"
+ }
+]

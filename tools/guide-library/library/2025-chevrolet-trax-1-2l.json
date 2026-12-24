@@ -1,0 +1,136 @@
+{
+ "car": {
+  "year": 2025,
+  "make": "Chevrolet",
+  "model": "Trax",
+  "trim": "",
+  "engine": "1.2L Turbo Inline-3"
+ },
+ "status": "ok",
+ "guide": {
+  "url": "https://contentdelivery.ext.gm.com/content/dam/cope/en_us/public/pdf_assets/active/owners_manuals_browse/2025/chevrolet/trax/25_CHEV_Trax_OM_en_US_U_85602524C_2025NOV20_3P.pdf",
+  "pages": 328,
+  "file_date": "20251107",
+  "file_id": "4ca8bd5487f856ad"
+ },
+ "read_on": "2026-12-23",
+ "services": {
+  "engine_oil": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": 12,
+   "only_for": null,
+   "page": 289,
+   "quote": "The engine oil and filter must be changed at least once a year and the oil life system must be reset."
+  },
+  "tire_rotation": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 7500,
+   "every_miles": 7500,
+   "every_months": null,
+   "only_for": null,
+   "page": 288,
+   "quote": "Tire Rotation and Required Services Every 12 000 km (7,500 mi)"
+  },
+  "cabin_filter": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 22500,
+   "every_miles": 22500,
+   "every_months": 24,
+   "only_for": null,
+   "page": 289,
+   "quote": "Passenger compartment air filter replacement (or every 24 months, whichever occurs first)."
+  },
+  "engine_air_filter": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": null,
+   "page": 289,
+   "quote": "When the REPLACE AT NEXT OIL CHANGE message displays, the engine air filter should be replaced at the next engine oil change."
+  },
+  "spark_plugs": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 60000,
+   "every_miles": 60000,
+   "every_months": null,
+   "only_for": null,
+   "page": 289,
+   "quote": "Replace spark plugs. Inspect spark plug wires and/or boots."
+  },
+  "coolant": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 150000,
+   "every_miles": 150000,
+   "every_months": 72,
+   "only_for": null,
+   "page": 289,
+   "quote": "Drain and fill engine cooling system. Or every six years, whichever comes first."
+  },
+  "brake_fluid": {
+   "status": "from_guide",
+   "due": "months",
+   "every_months": 60,
+   "only_for": null,
+   "page": 290,
+   "quote": "Replace brake fluid every five years."
+  },
+  "transmission_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "transfer_case_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "differential_fluid": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 150000,
+   "every_miles": 150000,
+   "every_months": null,
+   "only_if_equipped": "AWD",
+   "only_for": "if equipped with AWD",
+   "page": 289,
+   "quote": "Change rear axle fluid, if equipped with AWD."
+  },
+  "drive_belt": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 7500,
+   "every_miles": 7500,
+   "every_months": null,
+   "only_for": null,
+   "page": 291,
+   "quote": "Belts"
+  },
+  "brake_inspection": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 7500,
+   "every_miles": 7500,
+   "every_months": null,
+   "only_for": null,
+   "page": 291,
+   "quote": "Check brake system"
+  },
+  "fuel_filter": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "timing_belt": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 150000,
+   "every_miles": 150000,
+   "every_months": 180,
+   "only_for": null,
+   "page": 289,
+   "quote": "Replace the oil pump drive belt and timing belt. Or every 15 years, whichever comes first."
+  }
+ }
+}

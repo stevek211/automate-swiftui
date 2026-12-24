@@ -1,0 +1,114 @@
+[
+ {
+  "year": 2013,
+  "make": "Hyundai",
+  "model": "Elantra",
+  "trim": "",
+  "engine": "1.8L Inline-4"
+ },
+ {
+  "year": 2020,
+  "make": "Hyundai",
+  "model": "Santa Fe",
+  "trim": "",
+  "engine": "2.4L Inline-4"
+ },
+ {
+  "year": 2021,
+  "make": "Kia",
+  "model": "K5",
+  "trim": "",
+  "engine": "1.6L Turbo Inline-4"
+ },
+ {
+  "year": 2023,
+  "make": "Kia",
+  "model": "Sportage",
+  "trim": "",
+  "engine": "2.5L Inline-4"
+ },
+ {
+  "year": 2020,
+  "make": "Acura",
+  "model": "RDX",
+  "trim": "",
+  "engine": "2.0L Turbo Inline-4"
+ },
+ {
+  "year": 2018,
+  "make": "Mercedes-Benz",
+  "model": "C-Class",
+  "trim": "C300",
+  "engine": "2.0L Turbo Inline-4"
+ },
+ {
+  "year": 2018,
+  "make": "Honda",
+  "model": "Civic",
+  "trim": "",
+  "engine": "2.0L Inline-4"
+ },
+ {
+  "year": 2015,
+  "make": "Nissan",
+  "model": "Altima",
+  "trim": "",
+  "engine": "2.5L Inline-4"
+ },
+ {
+  "year": 2020,
+  "make": "Mazda",
+  "model": "CX-5",
+  "trim": "",
+  "engine": "2.5L Inline-4"
+ },
+ {
+  "year": 2014,
+  "make": "Chevrolet",
+  "model": "Cruze",
+  "trim": "",
+  "engine": "1.4L Turbo Inline-4"
+ },
+ {
+  "year": 2019,
+  "make": "Subaru",
+  "model": "Forester",
+  "trim": "",
+  "engine": "2.5L Boxer-4"
+ },
+ {
+  "year": 2016,
+  "make": "Volkswagen",
+  "model": "Jetta",
+  "trim": "",
+  "engine": "1.4L Turbo Inline-4"
+ },
+ {
+  "year": 2022,
+  "make": "Hyundai",
+  "model": "Tucson",
+  "trim": "",
+  "engine": "2.5L Inline-4"
+ },
+ {
+  "year": 2017,
+  "make": "Kia",
+  "model": "Soul",
+  "trim": "",
+  "engine": "1.6L Inline-4"
+ },
+ {
+  "year": 2017,
+  "make": "Ford",
+  "model": "Escape",
+  "trim": "",
+  "engine": "1.5L Turbo Inline-4"
+ },
+ {
+  "year": 2018,
+  "make": "Jeep",
+  "model": "Grand Cherokee",
+  "trim": "",
+  "engine": "3.6L V6"
+ }
+]

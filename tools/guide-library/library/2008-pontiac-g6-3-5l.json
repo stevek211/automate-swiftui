@@ -1,0 +1,111 @@
+{
+ "car": {
+  "year": 2008,
+  "make": "Pontiac",
+  "model": "G6",
+  "trim": "",
+  "engine": "3.5L V6"
+ },
+ "status": "ok",
+ "guide": {
+  "url": "https://experience.gm.com/ownercenter/content/dam/gmownercenter/gmna/dynamic/manuals/2008/pontiac/g6/2008_pontiac_g6_owners.pdf",
+  "pages": 408,
+  "file_date": "20070525",
+  "file_id": "138cbe45fc14dca7"
+ },
+ "read_on": "2026-12-23",
+ "services": {
+  "engine_oil": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": 12,
+   "only_for": null,
+   "page": 360,
+   "quote": "However, the engine oil and filter must be changed at least once a year and at this time the system must be reset."
+  },
+  "tire_rotation": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": 12,
+   "only_for": null,
+   "page": 361,
+   "quote": "Rotate tires and check inflation pressures and wear."
+  },
+  "cabin_filter": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "engine_air_filter": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 50000,
+   "every_miles": 50000,
+   "every_months": null,
+   "only_for": null,
+   "page": 362,
+   "quote": "Replace engine air cleaner \ufb01lter."
+  },
+  "spark_plugs": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 100000,
+   "every_miles": 100000,
+   "every_months": null,
+   "only_for": null,
+   "page": 363,
+   "quote": "Replace spark plugs. Inspect spark plug"
+  },
+  "coolant": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 150000,
+   "every_miles": 150000,
+   "every_months": 60,
+   "only_for": null,
+   "page": 363,
+   "quote": "Engine cooling system service (or every\n  \ufb01ve years, whichever occurs \ufb01rst)."
+  },
+  "brake_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "transmission_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "transfer_case_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "differential_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "drive_belt": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 150000,
+   "every_miles": 150000,
+   "every_months": null,
+   "only_for": null,
+   "page": 363,
+   "quote": "Inspect engine accessory drive belt."
+  },
+  "brake_inspection": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": 12,
+   "only_for": null,
+   "page": 361,
+   "quote": "Inspect brake system. See footnote (a)."
+  },
+  "fuel_filter": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "timing_belt": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  }
+ }
+}

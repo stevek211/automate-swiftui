@@ -1,0 +1,212 @@
+[
+ {
+  "year": 2012,
+  "make": "Honda",
+  "model": "Civic",
+  "trim": "",
+  "engine": "1.8L Inline-4"
+ },
+ {
+  "year": 2013,
+  "make": "Nissan",
+  "model": "Altima",
+  "trim": "",
+  "engine": "2.5L Inline-4"
+ },
+ {
+  "year": 2014,
+  "make": "Ford",
+  "model": "Mustang",
+  "trim": "GT",
+  "engine": "5.0L V8"
+ },
+ {
+  "year": 2011,
+  "make": "Chevrolet",
+  "model": "Camaro",
+  "trim": "SS",
+  "engine": "6.2L V8"
+ },
+ {
+  "year": 2015,
+  "make": "Hyundai",
+  "model": "Sonata",
+  "trim": "",
+  "engine": "2.4L Inline-4"
+ },
+ {
+  "year": 2013,
+  "make": "Kia",
+  "model": "Optima",
+  "trim": "",
+  "engine": "2.4L Inline-4"
+ },
+ {
+  "year": 2014,
+  "make": "Mazda",
+  "model": "Mazda3",
+  "trim": "",
+  "engine": "2.0L Inline-4"
+ },
+ {
+  "year": 2011,
+  "make": "Subaru",
+  "model": "Impreza",
+  "trim": "WRX",
+  "engine": "2.5L Turbo Boxer-4"
+ },
+ {
+  "year": 2014,
+  "make": "Volkswagen",
+  "model": "Jetta",
+  "trim": "",
+  "engine": "1.8L Turbo Inline-4"
+ },
+ {
+  "year": 2013,
+  "make": "BMW",
+  "model": "3 Series",
+  "trim": "328i",
+  "engine": "2.0L Turbo Inline-4"
+ },
+ {
+  "year": 2014,
+  "make": "Mercedes-Benz",
+  "model": "C-Class",
+  "trim": "C300",
+  "engine": "3.5L V6"
+ },
+ {
+  "year": 2012,
+  "make": "Audi",
+  "model": "A4",
+  "trim": "",
+  "engine": "2.0L Turbo Inline-4"
+ },
+ {
+  "year": 2014,
+  "make": "Dodge",
+  "model": "Charger",
+  "trim": "R/T",
+  "engine": "5.7L HEMI V8"
+ },
+ {
+  "year": 2013,
+  "make": "Jeep",
+  "model": "Wrangler",
+  "trim": "",
+  "engine": "3.6L V6"
+ },
+ {
+  "year": 2012,
+  "make": "Chrysler",
+  "model": "300",
+  "trim": "",
+  "engine": "3.6L V6"
+ },
+ {
+  "year": 2014,
+  "make": "GMC",
+  "model": "Sierra 1500",
+  "trim": "",
+  "engine": "5.3L V8"
+ },
+ {
+  "year": 2013,
+  "make": "Cadillac",
+  "model": "ATS",
+  "trim": "",
+  "engine": "2.0L Turbo Inline-4"
+ },
+ {
+  "year": 2012,
+  "make": "Buick",
+  "model": "LaCrosse",
+  "trim": "",
+  "engine": "3.6L V6"
+ },
+ {
+  "year": 2014,
+  "make": "Lincoln",
+  "model": "MKZ",
+  "trim": "",
+  "engine": "2.0L Turbo Inline-4"
+ },
+ {
+  "year": 2011,
+  "make": "Acura",
+  "model": "TL",
+  "trim": "",
+  "engine": "3.5L V6"
+ },
+ {
+  "year": 2013,
+  "make": "Infiniti",
+  "model": "G37",
+  "trim": "",
+  "engine": "3.7L V6"
+ },
+ {
+  "year": 2010,
+  "make": "Mitsubishi",
+  "model": "Lancer Evolution",
+  "trim": "",
+  "engine": "2.0L Turbo Inline-4"
+ },
+ {
+  "year": 2012,
+  "make": "Volvo",
+  "model": "S60",
+  "trim": "T5",
+  "engine": "2.5L Turbo Inline-5"
+ },
+ {
+  "year": 2014,
+  "make": "Porsche",
+  "model": "911",
+  "trim": "Carrera",
+  "engine": "3.4L Boxer-6"
+ },
+ {
+  "year": 2013,
+  "make": "MINI",
+  "model": "Cooper",
+  "trim": "S",
+  "engine": "1.6L Turbo Inline-4"
+ },
+ {
+  "year": 2014,
+  "make": "Land Rover",
+  "model": "Range Rover Sport",
+  "trim": "",
+  "engine": "3.0L Supercharged V6"
+ },
+ {
+  "year": 2013,
+  "make": "Jaguar",
+  "model": "XF",
+  "trim": "",
+  "engine": "3.0L Supercharged V6"
+ },
+ {
+  "year": 2008,
+  "make": "Pontiac",
+  "model": "G6",
+  "trim": "",
+  "engine": "3.5L V6"
+ },
+ {
+  "year": 2009,
+  "make": "Saturn",
+  "model": "Vue",
+  "trim": "",
+  "engine": "2.4L Inline-4"
+ },
+ {
+  "year": 2015,
+  "make": "Ram",
+  "model": "1500",
+  "trim": "",
+  "engine": "3.0L Turbo Diesel V6"
+ }
+]

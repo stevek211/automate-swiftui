@@ -1,0 +1,123 @@
+{
+ "car": {
+  "year": 2025,
+  "make": "Mazda",
+  "model": "CX-5",
+  "trim": "",
+  "engine": "2.5L Inline-4"
+ },
+ "status": "ok",
+ "guide": {
+  "url": "https://www.mazdausa.com/siteassets/pdf/owners-optimized/2025/cx-5/2025-cx-5-scheduled-maintenance.pdf",
+  "pages": 6,
+  "file_date": "20240510",
+  "file_id": "be9e48778d0df0a2"
+ },
+ "read_on": "2026-12-23",
+ "services": {
+  "engine_oil": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 7500,
+   "every_miles": 7500,
+   "every_months": 12,
+   "only_for": null,
+   "page": 2,
+   "quote": "Engine oil & filter*1 | Replace when wrench indicator light is ON. (Max interval: 12 months or 12,000 km (7,500 miles))"
+  },
+  "tire_rotation": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 7500,
+   "every_miles": 7500,
+   "every_months": null,
+   "only_for": null,
+   "page": 2,
+   "quote": "Tire (Rotation) | Rotate every 12,000 km (7,500 miles)."
+  },
+  "cabin_filter": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 15000,
+   "every_miles": 15000,
+   "every_months": 24,
+   "only_for": null,
+   "page": 2,
+   "quote": "Cabin air filter"
+  },
+  "engine_air_filter": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 22500,
+   "every_miles": 22500,
+   "every_months": 36,
+   "only_for": null,
+   "page": 2,
+   "quote": "Air filter            R            R"
+  },
+  "spark_plugs": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 75000,
+   "every_miles": 75000,
+   "every_months": null,
+   "only_for": "Except SKYACTIV-G 2.5T",
+   "page": 2,
+   "quote": "Spark plugs | Except SKYACTIV-G 2.5T | Replace every 120,000 km (75,000 miles)."
+  },
+  "coolant": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 120000,
+   "every_miles": 60000,
+   "every_months": 120,
+   "only_for": null,
+   "page": 2,
+   "quote": "Engine coolant*2 | Replace at first 192,000 km (120,000 miles) or 10 years; after that, every 96,000 km (60,000 miles) or 5 years."
+  },
+  "brake_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "transmission_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "transfer_case_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "differential_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "drive_belt": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 22500,
+   "every_miles": 22500,
+   "every_months": 36,
+   "only_for": null,
+   "page": 2,
+   "quote": "Drive belts            I            I"
+  },
+  "brake_inspection": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 7500,
+   "every_miles": 7500,
+   "every_months": 12,
+   "only_for": null,
+   "page": 2,
+   "quote": "Disc brakes"
+  },
+  "fuel_filter": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "timing_belt": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  }
+ }
+}

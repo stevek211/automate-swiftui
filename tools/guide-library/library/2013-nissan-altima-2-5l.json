@@ -1,0 +1,129 @@
+{
+ "car": {
+  "year": 2013,
+  "make": "Nissan",
+  "model": "Altima",
+  "trim": "",
+  "engine": "2.5L Inline-4"
+ },
+ "status": "ok",
+ "guide": {
+  "url": "https://www.nissanusa.com/content/dam/Nissan/us/manuals-and-guides/shared/2013/2013-nissan-service-maintenance-guide.pdf",
+  "pages": 61,
+  "file_date": "20120911",
+  "file_id": "4aefa8cffe813233"
+ },
+ "read_on": "2026-12-23",
+ "services": {
+  "engine_oil": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 7500,
+   "every_miles": 7500,
+   "every_months": 6,
+   "only_for": null,
+   "page": 20,
+   "quote": "Replace engine oil and filter"
+  },
+  "tire_rotation": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 7500,
+   "every_miles": 7500,
+   "every_months": 6,
+   "only_for": "except all 370Z",
+   "page": 20,
+   "quote": "Rotate tires (except all 370Z)"
+  },
+  "cabin_filter": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 15000,
+   "every_miles": 15000,
+   "every_months": 12,
+   "only_for": null,
+   "page": 24,
+   "quote": "Replace in-cabin microfilter"
+  },
+  "engine_air_filter": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 30000,
+   "every_miles": 30000,
+   "every_months": 24,
+   "only_for": null,
+   "page": 29,
+   "quote": "Replace engine air filter"
+  },
+  "spark_plugs": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 105000,
+   "every_miles": 105000,
+   "every_months": 84,
+   "only_for": "except NISMO 370Z",
+   "page": 52,
+   "quote": "Replace spark plugs (except NISMO 370Z)"
+  },
+  "coolant": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 105000,
+   "every_miles": 75000,
+   "every_months": 84,
+   "only_for": null,
+   "page": 13,
+   "quote": "The recommended service interval of the factory-fill coolant is 105,000 miles (168,000 km) or 7 years, whichever comes first. Subsequent replacement of Genuine Nissan Long Life Antifreeze/Coolant (Blue) should occur every 75,000 miles (120,000 km) or 5 years whichever comes first."
+  },
+  "brake_fluid": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 30000,
+   "every_miles": 30000,
+   "every_months": 24,
+   "only_for": null,
+   "page": 29,
+   "quote": "Replace brake fluid"
+  },
+  "transmission_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "transfer_case_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "differential_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "drive_belt": {
+   "status": "estimate",
+   "due": "miles",
+   "first_miles": 60000,
+   "every_miles": 15000,
+   "every_months": 48,
+   "only_for": null,
+   "page": 39,
+   "quote": "__ Engine drive belts"
+  },
+  "brake_inspection": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 15000,
+   "every_miles": 15000,
+   "every_months": 12,
+   "only_for": null,
+   "page": 24,
+   "quote": "Brake pads, rotors, drums & linings"
+  },
+  "fuel_filter": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "timing_belt": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  }
+ }
+}

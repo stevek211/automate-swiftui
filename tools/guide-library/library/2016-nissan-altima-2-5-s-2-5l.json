@@ -1,0 +1,130 @@
+{
+ "car": {
+  "year": 2016,
+  "make": "Nissan",
+  "model": "Altima",
+  "trim": "2.5 S",
+  "engine": "2.5L Inline-4",
+  "drive": "CVT automatic, front-wheel drive"
+ },
+ "status": "ok",
+ "guide": {
+  "url": "https://owners.nissanusa.com/content/techpub/common/2016/2016-nissan-service-maintenance-guide.pdf",
+  "pages": 75,
+  "file_date": "",
+  "file_id": "cbe0fa6a943ccc5d"
+ },
+ "read_on": "2026-12-23",
+ "services": {
+  "engine_oil": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 5000,
+   "every_miles": 5000,
+   "every_months": 6,
+   "only_for": null,
+   "page": 19,
+   "quote": "Replace engine oil and filter\u00b9"
+  },
+  "tire_rotation": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 5000,
+   "every_miles": 5000,
+   "every_months": 6,
+   "only_for": null,
+   "page": 19,
+   "quote": "Rotate tires (except all 370Z)\u00b2"
+  },
+  "cabin_filter": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 15000,
+   "every_miles": 15000,
+   "every_months": 18,
+   "only_for": "cube, Murano, Juke, Altima, Altima Coupe, Armada Platinum, Pathfinder, Frontier LE and Pro-4X Off-Road, Maxima, Titan Crew Cab LE, Quest, Rogue, Sentra and Xterra (except X). Optional accessory on all other models.",
+   "page": 23,
+   "quote": "Replace in-cabin microfilter\u00b2"
+  },
+  "engine_air_filter": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 30000,
+   "every_miles": 30000,
+   "every_months": 36,
+   "only_for": null,
+   "page": 27,
+   "quote": "Replace engine air filter"
+  },
+  "spark_plugs": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 105000,
+   "every_miles": 105000,
+   "every_months": 126,
+   "only_for": "except NISMO 370Z",
+   "page": 45,
+   "quote": "Replace spark plugs (except NISMO 370Z)"
+  },
+  "coolant": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 105000,
+   "every_miles": 75000,
+   "every_months": 84,
+   "only_for": null,
+   "page": 12,
+   "quote": "The recommended service interval of the factory-fill coolant is 105,000 miles (168,000 km) or 7 years, whichever comes first. Subsequent replacement of Genuine Nissan Long Life Antifreeze/Coolant (Blue) should occur every 75,000 miles (120,000 km) or 5 years whichever comes first."
+  },
+  "brake_fluid": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 20000,
+   "every_miles": 20000,
+   "every_months": 24,
+   "only_for": null,
+   "page": 24,
+   "quote": "Replace brake fluid"
+  },
+  "transmission_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "transfer_case_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "differential_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "drive_belt": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 40000,
+   "every_miles": 10000,
+   "every_months": 48,
+   "only_for": null,
+   "page": 30,
+   "quote": "Engine drive belts"
+  },
+  "brake_inspection": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 10000,
+   "every_miles": 10000,
+   "every_months": 12,
+   "only_for": null,
+   "page": 20,
+   "quote": "Brake pads, rotors, drums & linings"
+  },
+  "fuel_filter": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "timing_belt": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  }
+ }
+}

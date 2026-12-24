@@ -1,0 +1,131 @@
+{
+ "car": {
+  "year": 2011,
+  "make": "Chevrolet",
+  "model": "Camaro",
+  "trim": "SS",
+  "engine": "6.2L V8"
+ },
+ "status": "ok",
+ "guide": {
+  "url": "https://contentdelivery.ext.gm.com/content/dam/cope/en_us/public/pdf_assets/active/owners_manuals_browse/2011/2k11camaro2254711737413036646.pdf",
+  "pages": 418,
+  "file_date": "20110303",
+  "file_id": "a5f3ea367466f258"
+ },
+ "read_on": "2026-12-23",
+ "services": {
+  "engine_oil": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": 12,
+   "only_for": null,
+   "page": 372,
+   "quote": "The engine oil and filter must be changed at least once a year and the oil life system must be reset."
+  },
+  "tire_rotation": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 7500,
+   "every_miles": 7500,
+   "every_months": null,
+   "only_for": null,
+   "page": 374,
+   "quote": "If tire rotation is recommended for the vehicle, rotate tires. Tires should be rotated every 12 000 km/7,500 mi."
+  },
+  "cabin_filter": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 25000,
+   "every_miles": 25000,
+   "every_months": 24,
+   "only_for": null,
+   "page": 374,
+   "quote": "Passenger compartment air filter replacement (or every 24 months, whichever occurs first)."
+  },
+  "engine_air_filter": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 50000,
+   "every_miles": 50000,
+   "every_months": null,
+   "only_for": null,
+   "page": 375,
+   "quote": "Engine air cleaner filter replacement."
+  },
+  "spark_plugs": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 100000,
+   "every_miles": 100000,
+   "every_months": null,
+   "only_for": null,
+   "page": 375,
+   "quote": "Spark plug replacement and spark plug wires inspection. An Emission Control Service."
+  },
+  "coolant": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 150000,
+   "every_miles": 150000,
+   "every_months": 60,
+   "only_for": null,
+   "page": 375,
+   "quote": "Engine cooling system drain, flush, and refill (or every five years, whichever occurs first)."
+  },
+  "brake_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "transmission_fluid": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 100000,
+   "every_miles": 100000,
+   "every_months": null,
+   "only_for": null,
+   "page": 375,
+   "quote": "Automatic transmission fluid change (normal service)."
+  },
+  "transfer_case_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "differential_fluid": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 100000,
+   "every_miles": 100000,
+   "every_months": null,
+   "only_for": null,
+   "page": 375,
+   "quote": "Rear axle fluid change (normal service)."
+  },
+  "drive_belt": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 150000,
+   "every_miles": 150000,
+   "every_months": 120,
+   "only_for": null,
+   "page": 375,
+   "quote": "Engine drive belts inspection for fraying, excessive cracks, or obvious damage (or every 10 years, whichever occurs first). Replace, if needed."
+  },
+  "brake_inspection": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": 12,
+   "only_for": null,
+   "page": 373,
+   "quote": "Brake system inspection (or every 12 months, whichever occurs first)."
+  },
+  "fuel_filter": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "timing_belt": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  }
+ }
+}

@@ -1,0 +1,105 @@
+{
+ "car": {
+  "year": 2025,
+  "make": "BMW",
+  "model": "X5",
+  "trim": "xDrive40i",
+  "engine": "3.0L Turbo Inline-6 Mild Hybrid"
+ },
+ "status": "ok",
+ "guide": {
+  "url": "https://www.bmwusa.com/content/dam/bmw/marketUS/common/warranty-books/2025/BMW_MY25_Maintenance_with_BEVs.pdf",
+  "pages": 32,
+  "file_date": "20250127",
+  "file_id": "9f556e4ec58b90ae"
+ },
+ "read_on": "2026-12-23",
+ "services": {
+  "engine_oil": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": null,
+   "page": 6,
+   "quote": "Engine oil (date and miles)*"
+  },
+  "tire_rotation": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "cabin_filter": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 20000,
+   "every_miles": 20000,
+   "every_months": null,
+   "only_for": "X1, X2, X3, X4, X5 (excl. M), X6 (excl. M), X7",
+   "page": 15,
+   "quote": "Replace ventilation microfilter."
+  },
+  "engine_air_filter": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 40000,
+   "every_miles": 40000,
+   "every_months": null,
+   "only_for": "X1, X2, X3, X4, X5 (excl. M), X6 (excl. M), X7",
+   "page": 16,
+   "quote": "Replace air filter element (more often in dusty conditions)."
+  },
+  "spark_plugs": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 60000,
+   "every_miles": 60000,
+   "every_months": null,
+   "only_for": "X1, X2, X3, X4, X5 (excl. M), X6 (excl. M), X7",
+   "page": 16,
+   "quote": "Replace spark plugs."
+  },
+  "coolant": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "brake_fluid": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": null,
+   "page": 6,
+   "quote": "Brake fluid (date)"
+  },
+  "transmission_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "transfer_case_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "differential_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "drive_belt": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "brake_inspection": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": "X1, X2, X3, X4, X5 (excl. M), X6 (excl. M), X7",
+   "page": 17,
+   "quote": "Brake discs: Check surface and thickness; replace as necessary."
+  },
+  "fuel_filter": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "timing_belt": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  }
+ }
+}

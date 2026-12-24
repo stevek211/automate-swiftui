@@ -1,0 +1,129 @@
+{
+ "car": {
+  "year": 2025,
+  "make": "Nissan",
+  "model": "Rogue",
+  "trim": "",
+  "engine": "1.5L Turbo Inline-3"
+ },
+ "status": "ok",
+ "guide": {
+  "url": "https://www.nissanusa.com/content/dam/Nissan/us/manuals-and-guides/rogue/2025/2025-nissan-rogue-owner-manual.pdf",
+  "pages": 620,
+  "file_date": "20241009",
+  "file_id": "1532d016754976eb"
+ },
+ "read_on": "2026-12-23",
+ "services": {
+  "engine_oil": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 7500,
+   "every_miles": 7500,
+   "every_months": 12,
+   "only_for": "KR15DDT ENGINE MODEL",
+   "page": 559,
+   "quote": "Replace engine oil and filter (1)"
+  },
+  "tire_rotation": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 3750,
+   "every_miles": 3750,
+   "every_months": 6,
+   "only_for": "KR15DDT ENGINE MODEL",
+   "page": 559,
+   "quote": "Tire rotation"
+  },
+  "cabin_filter": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 11250,
+   "every_miles": 11250,
+   "every_months": 18,
+   "only_for": "KR15DDT ENGINE MODEL",
+   "page": 560,
+   "quote": "Replace In-cabin microfilter"
+  },
+  "engine_air_filter": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 30000,
+   "every_miles": 30000,
+   "every_months": 48,
+   "only_for": "KR15DDT ENGINE MODEL",
+   "page": 562,
+   "quote": "Replace air cleaner filter (1)"
+  },
+  "spark_plugs": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 60000,
+   "every_miles": 60000,
+   "every_months": 96,
+   "only_for": "KR15DDT ENGINE MODEL",
+   "page": 566,
+   "quote": "Replace spark plug"
+  },
+  "coolant": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 105000,
+   "every_miles": 75000,
+   "every_months": 84,
+   "only_for": null,
+   "page": 571,
+   "quote": "First replacement interval is 105,000 miles (168,000 km) or 84 months. After first replacement, replace every 75,000 miles (120,000 km) or 60 months."
+  },
+  "brake_fluid": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 15000,
+   "every_miles": 15000,
+   "every_months": 24,
+   "only_for": "KR15DDT ENGINE MODEL",
+   "page": 560,
+   "quote": "Replace brake fluid"
+  },
+  "transmission_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "transfer_case_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "differential_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "drive_belt": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 30000,
+   "every_miles": 7500,
+   "every_months": 48,
+   "only_for": "KR15DDT ENGINE MODEL",
+   "page": 562,
+   "quote": "Engine drive belts*"
+  },
+  "brake_inspection": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 7500,
+   "every_miles": 7500,
+   "every_months": 12,
+   "only_for": "KR15DDT ENGINE MODEL",
+   "page": 559,
+   "quote": "Brake pads and rotors"
+  },
+  "fuel_filter": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "timing_belt": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  }
+ }
+}

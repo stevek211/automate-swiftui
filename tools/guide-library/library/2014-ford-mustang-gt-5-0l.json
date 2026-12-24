@@ -1,0 +1,129 @@
+{
+ "car": {
+  "year": 2014,
+  "make": "Ford",
+  "model": "Mustang",
+  "trim": "GT",
+  "engine": "5.0L V8"
+ },
+ "status": "ok",
+ "guide": {
+  "url": "https://www.fordservicecontent.com/Ford_Content/Catalog/owner_information/2014-Mustang-Owners-Manual-version-3_om_EN-US_02_2014.pdf",
+  "pages": 463,
+  "file_date": "20140109",
+  "file_id": "80554e7ea0826359"
+ },
+ "read_on": "2026-12-23",
+ "services": {
+  "engine_oil": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 10000,
+   "every_miles": 10000,
+   "every_months": 12,
+   "only_for": null,
+   "page": 445,
+   "quote": "Change engine oil and filter.**"
+  },
+  "tire_rotation": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 10000,
+   "every_miles": 10000,
+   "every_months": 12,
+   "only_for": null,
+   "page": 445,
+   "quote": "Rotate tires, inspect tire wear and measure tread depth."
+  },
+  "cabin_filter": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 20000,
+   "every_miles": 20000,
+   "every_months": null,
+   "only_for": null,
+   "page": 446,
+   "quote": "Replace cabin air filter (if equipped)."
+  },
+  "engine_air_filter": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 30000,
+   "every_miles": 30000,
+   "every_months": null,
+   "only_for": null,
+   "page": 446,
+   "quote": "Replace engine air filter."
+  },
+  "spark_plugs": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 100000,
+   "every_miles": 100000,
+   "every_months": null,
+   "only_for": null,
+   "page": 446,
+   "quote": "Replace spark plugs."
+  },
+  "coolant": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 100000,
+   "every_miles": 50000,
+   "every_months": 72,
+   "only_for": "3.7L and 5.0L Engines",
+   "page": 455,
+   "quote": "Initial change: Six years or 100000 miles (160000 km) (whichever comes first) / After initial change: Every three years or 50000 miles (80000 km)"
+  },
+  "brake_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "transmission_fluid": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 150000,
+   "every_miles": 150000,
+   "every_months": null,
+   "only_for": null,
+   "page": 446,
+   "quote": "Change automatic transmission fluid and filter."
+  },
+  "transfer_case_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "differential_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "drive_belt": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 100000,
+   "every_miles": 20000,
+   "every_months": null,
+   "only_for": null,
+   "page": 446,
+   "quote": "Inspect accessory drive belt(s).3 / After initial inspection, inspect every other oil change until replaced."
+  },
+  "brake_inspection": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 10000,
+   "every_miles": 10000,
+   "every_months": 12,
+   "only_for": null,
+   "page": 445,
+   "quote": "Inspect brake pads, shoes, rotors, drums, brake linings, hoses and parking brake."
+  },
+  "fuel_filter": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "timing_belt": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  }
+ }
+}
