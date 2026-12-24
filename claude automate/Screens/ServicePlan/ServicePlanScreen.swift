@@ -158,8 +158,7 @@ struct ServicesWithoutMileage: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title)
-                .font(.quicksand(.regular, size: 12))
-                .tracking(1.98)
+                .font(.quicksand(.regular, size: 15))
                 .foregroundStyle(ServicePlanPalette.textMuted)
                 .accessibilityAddTraits(.isHeader)
             Text(detail)

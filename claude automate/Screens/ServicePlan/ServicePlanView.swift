@@ -127,8 +127,7 @@ struct ServicePlanView: View {
         ZStack {
             // Centered title
             Text("Service Logbook")
-                .font(.quicksand(.medium, size: 14))
-                .tracking(1.62)
+                .font(.quicksand(.semibold, size: 16))
                 .foregroundStyle(ServicePlanPalette.textMuted)
 
             // Back button pinned to the left
@@ -148,11 +147,10 @@ struct ServicePlanView: View {
     private var vehicleHeader: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text("\(vehicle.year, format: .number.grouping(.never)) · \(vehicle.make)")
-                .font(.quicksand(.regular, size: 14))
-                .tracking(2.86)
+                .font(.quicksand(.regular, size: 15))
                 .foregroundStyle(ServicePlanPalette.textMuted)
             Text(vehicle.model)
-                .font(.quicksand(.semibold, size: 26))
+                .font(.quicksand(.semibold, size: 18))
                 .foregroundStyle(ServicePlanPalette.textPrimary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -174,8 +172,7 @@ struct ServicePlanView: View {
 
             VStack(alignment: .leading, spacing: 8) {
                 Text("Odometer")
-                    .font(.quicksand(.regular, size: 13))
-                    .tracking(1.62)
+                    .font(.quicksand(.semibold, size: 18))
                     .foregroundStyle(ServicePlanPalette.textMuted)
 
                 Button {
@@ -185,7 +182,7 @@ struct ServicePlanView: View {
                 } label: {
                     HStack(alignment: .lastTextBaseline, spacing: 4) {
                         Text(currentMileage.formatted())
-                            .font(.quicksand(.semibold, size: 22))
+                            .font(.roboto(size: 24))
                             .foregroundStyle(ServicePlanPalette.textPrimary)
                             .monospacedDigit()
                         Text("mi")
@@ -195,21 +192,20 @@ struct ServicePlanView: View {
                             .font(.system(size: 14, weight: .medium))
                             .foregroundStyle(ServicePlanPalette.teal)
                     }
-                    .frame(height: 22.5)
+                    .frame(height: 32)
                 }
                 .buttonStyle(.plain)
 
                 if let next = nextMilestone {
                     Text("Next milestone at \(next.mileage.formatted()) mi")
-                        .font(.quicksand(.regular, size: 13))
+                        .font(.quicksand(.regular, size: 14))
                         .foregroundStyle(ServicePlanPalette.textSecondary)
                 }
             }
-            .frame(width: 214.11, height: 65.72, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.horizontal, 20)
+        .padding(.horizontal, nextMilestone == nil ? 20 : 24)
         .padding(.bottom, 20)
-        .frame(maxWidth: .infinity, minHeight: nextMilestone == nil ? nil : 119.99, alignment: nextMilestone == nil ? .leading : .center)
         .sheet(isPresented: $showMileageEdit) {
             OdometerEditSheet(draft: $mileageDraft, error: $mileageError, minimumMileage: minimumMileage) { value in
                 withAnimation(.easeInOut(duration: 0.3)) { currentMileage = value }
@@ -235,8 +231,7 @@ struct ServicePlanView: View {
         } label: {
             HStack(spacing: 8) {
                 Text("PREVIOUSLY RECORDED SERVICES")
-                    .font(.quicksand(.medium, size: 12))
-                    .tracking(1.80)
+                    .font(.quicksand(.medium, size: 13))
                     .foregroundStyle(ServicePlanPalette.textMuted)
 
 
@@ -368,8 +363,7 @@ struct ServicePlanView: View {
                     // "Next service" · distance — spread across remaining width
                     HStack(spacing: 0) {
                         Text("NEXT SERVICE")
-                            .font(.quicksand(.semibold, size: 12))
-                            .tracking(1.75)
+                            .font(.quicksand(.medium, size: 15))
                             .foregroundStyle(ServicePlanPalette.teal)
                         Spacer()
                         Text("\(plan.milesUntilNext.formatted()) mi away")
@@ -384,19 +378,20 @@ struct ServicePlanView: View {
                 // Mileage headline + unit
                 HStack(alignment: .lastTextBaseline, spacing: 8) {
                     Text(milestone.mileage.formatted())
-                        .font(.quicksand(.semibold, size: 36))
+                        .font(.roboto(size: 24))
                         .foregroundStyle(ServicePlanPalette.textPrimary)
                         .monospacedDigit()
 
                     Text("mi")
-                        .font(.quicksand(.regular, size: 13))
+                        .font(.quicksand(.regular, size: 14))
                         .foregroundStyle(ServicePlanPalette.textSecondary)
                 }
+                .frame(height: 32)
                 .padding(.bottom, 8)
 
                 // Summary line
                 Text(summaryText(milestone))
-                    .font(.quicksand(.regular, size: 13))
+                    .font(.quicksand(.regular, size: 14))
                     .foregroundStyle(ServicePlanPalette.textSecondary)
                     .padding(.bottom, 14)
 
@@ -425,10 +420,10 @@ struct ServicePlanView: View {
                             ForEach(milestone.replacements) { item in
                                 Text(item.name)
                                     .font(.quicksand(.regular, size: 13))
-                                    .foregroundStyle(ServicePlanPalette.teal)
+                                    .foregroundStyle(ServicePlanPalette.tealDeep)
                                     .padding(.horizontal, 14)
                                     .padding(.vertical, 7)
-                                    .background(ServicePlanPalette.chipSage)
+                                    .background(ServicePlanPalette.bg)
                                     .clipShape(Capsule())
                                     .overlay(
                                         Capsule()
@@ -733,8 +728,7 @@ struct ServicePlanView: View {
     private var timeBasedSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("BASED ON TIME")
-                .font(.quicksand(.regular, size: 12))
-                .tracking(1.98)
+                .font(.quicksand(.regular, size: 15))
                 .foregroundStyle(ServicePlanPalette.textMuted)
                 .accessibilityAddTraits(.isHeader)
 
@@ -783,8 +777,7 @@ struct ServicePlanView: View {
     private var upcomingSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("UPCOMING")
-                .font(.quicksand(.regular, size: 12))
-                .tracking(1.98)
+                .font(.quicksand(.regular, size: 15))
                 .foregroundStyle(ServicePlanPalette.textMuted)
 
             VStack(spacing: 0) {
@@ -837,13 +830,13 @@ struct ServicePlanView: View {
                 // or the vehicle predates source capture). Don't claim a specific
                 // interval here — it may not match the schedule shown above.
                 Text("Source — Typical manufacturer intervals. We couldn't link a source for your exact vehicle yet.")
-                    .font(.quicksand(.regular, size: 12))
+                    .font(.quicksand(.medium, size: 12))
                     .foregroundStyle(ServicePlanPalette.textMuted)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(footerText)
-                        .font(.quicksand(.regular, size: 12))
+                        .font(.quicksand(.medium, size: 12))
                         .foregroundStyle(ServicePlanPalette.textMuted)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .fixedSize(horizontal: false, vertical: true)

@@ -34,7 +34,6 @@ enum ServicePlanPalette {
     static var textFaint: Color { Color.theme.faintText }
     static var textItem: Color { Color.theme.ink }
     static var actionNeutral: Color { Color.theme.mutedText }
-    static var itemCircle: Color { Color.theme.faintText }
 
     /// Action tags in the Log Service sheet (Figma "Log Service Modal").
     /// No palette token matches these, so they're fixed design colors.
@@ -74,8 +73,7 @@ struct MilesGauge: View {
                     .foregroundStyle(ServicePlanPalette.textPrimary)
                     .monospacedDigit()
                 Text("mi to next")
-                    .font(.quicksand(.regular, size: 12))
-                    .tracking(1.28)
+                    .font(.quicksand(.regular, size: 14))
                     .foregroundStyle(ServicePlanPalette.textMuted)
             }
         }
@@ -96,8 +94,8 @@ struct LogServiceButton: View {
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 10)
-                .background(ServicePlanPalette.textPrimary)
-                .clipShape(RoundedRectangle(cornerRadius: 14))
+                .background(ServicePlanPalette.tealDeep, in: RoundedRectangle(cornerRadius: 14))
+                .shadow(color: .black.opacity(0.25), radius: 2, y: 1)
         }
         .buttonStyle(.plain)
     }
@@ -105,14 +103,14 @@ struct LogServiceButton: View {
 
 // MARK: - Action Label
 
-/// Plain monospaced caps label ("REPLACE", "INSPECT") — Figma V2 ledger rows
-/// use colored text only, no chip background.
+/// Plain caps label ("REPLACE", "INSPECT"): colored text only, no chip background.
 struct ActionLabel: View {
     let action: ServiceAction
 
     private var fg: Color {
         switch action {
-        case .replace, .adjust, .clean, .rotate: return ServicePlanPalette.teal
+        case .replace, .adjust, .clean: return ServicePlanPalette.teal
+        case .rotate:               return Color.theme.accent
         case .perform:              return ServicePlanPalette.greenText
         case .inspect, .check:      return ServicePlanPalette.actionNeutral
         }
@@ -120,7 +118,7 @@ struct ActionLabel: View {
 
     var body: some View {
         Text(action.displayText)
-            .font(.custom("Menlo-Regular", size: 12))
+            .font(.quicksand(.medium, size: 14))
             .kerning(0.4)
             .foregroundStyle(fg)
     }
@@ -130,51 +128,37 @@ struct ActionLabel: View {
 
 struct ServiceItemRow: View {
     let item: ServicePlanItem
-    @State private var checked = false
 
     var body: some View {
-        Button { checked.toggle() } label: {
-            HStack(spacing: 10) {
-                // 13pt outlined circle (Figma 317:104); fills teal when ticked.
-                ZStack {
-                    Circle()
-                        .fill(checked ? ServicePlanPalette.teal : Color.clear)
-                    Circle()
-                        .strokeBorder(checked ? ServicePlanPalette.teal : ServicePlanPalette.itemCircle,
-                                      lineWidth: 1.08)
-                    Image(systemName: "checkmark")
-                        .font(.system(size: 7, weight: .bold))
-                        .foregroundStyle(.white)
-                        .opacity(checked ? 1 : 0)
-                }
-                .frame(width: 13, height: 13)
-                .padding(1)
+        HStack(spacing: 10) {
+            ServiceItemIconView(name: item.name, category: item.category)
 
-                ServiceItemIconView(name: item.name, category: item.category)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(item.name)
+                    .font(.quicksand(.regular, size: 15))
+                    .foregroundStyle(ServicePlanPalette.textItem)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let note = item.note { ServiceItemNote(text: note) }
+            }
 
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(item.name)
-                        .font(.quicksand(.medium, size: 13))
-                        .foregroundStyle(ServicePlanPalette.textItem)
-                        .strikethrough(checked, color: ServicePlanPalette.textMuted)
-                        .lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if let note = item.note { ServiceItemNote(text: note) }
-                }
+            Spacer(minLength: 4)
 
-                Spacer(minLength: 4)
+            // Labels share a left edge, so "ROTATE" lines up under "REPLACE".
+            Group {
                 if item.isConditional {
-                    IfNeededLabel().fixedSize()
+                    IfNeededLabel()
                 } else {
-                    ActionLabel(action: item.action).fixedSize()
+                    ActionLabel(action: item.action)
                 }
             }
-            .padding(.horizontal, 4)
-            .padding(.vertical, 6)
-            .frame(minHeight: 27)
-            .contentShape(Rectangle())
+            .fixedSize()
+            .frame(minWidth: 64, alignment: .leading)
         }
-        .buttonStyle(.plain)
+        .padding(.horizontal, 4)
+        .padding(.vertical, 6)
+        .frame(minHeight: 31)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -195,7 +179,7 @@ struct ServiceItemNote: View {
 struct IfNeededLabel: View {
     var body: some View {
         Text("IF NEEDED")
-            .font(.custom("Menlo-Regular", size: 12))
+            .font(.quicksand(.medium, size: 14))
             .kerning(0.4)
             .foregroundStyle(ServicePlanPalette.textMuted)
     }
@@ -203,7 +187,7 @@ struct IfNeededLabel: View {
 
 // MARK: - Item icon
 
-/// 16pt monochrome icon shown beside each service item. Uses a line-art asset
+/// 18pt monochrome icon shown beside each service item. Uses a line-art asset
 /// when one exists for the part, otherwise a generic wrench.
 struct ServiceItemIconView: View {
     let name: String
@@ -223,8 +207,8 @@ struct ServiceItemIconView: View {
                     .padding(1.5)
             }
         }
-        .foregroundStyle(ServicePlanPalette.textBody)
-        .frame(width: 16, height: 16)
+        .foregroundStyle(ServicePlanPalette.textPrimary)
+        .frame(width: 18, height: 18)
         .accessibilityHidden(true)
     }
 }
@@ -239,20 +223,23 @@ enum ServiceItemIcon {
         let n = name.lowercased()
         let c = category.lowercased().replacingOccurrences(of: "ai-", with: "")
         if n.contains("oil") && !n.contains("differential") && !n.contains("transmission") {
-            return "icon-oil-can"
+            return "service-icon-oil"
         }
-        if n.contains("tire") || n.contains("tyre") || c == "tires" { return "Tire" }
+        if n.contains("tire") || n.contains("tyre") || c == "tires" { return "service-icon-tire" }
         if n.contains("transmission") || n.contains("differential") || n.contains("transfer case")
             || c == "transmission" {
-            return "Transmission"
+            return "service-icon-transmission"
         }
-        if c == "oil" { return "icon-oil-can" }
+        if n.contains("brake") || c == "brakes" { return "service-icon-brakes" }
+        if n.contains("spark plug") { return "service-icon-spark-plug" }
+        if n.contains("filter") || c == "filters" { return "service-icon-filter" }
+        if c == "oil" { return "service-icon-oil" }
         return nil
     }
 
     static func customAsset(for category: String) -> String? {
         switch category.lowercased() {
-        case "oil": return "icon-oil-can"
+        case "oil": return "service-icon-oil"
         default:    return nil
         }
     }
@@ -308,7 +295,7 @@ struct CompactMilestoneRow: View {
                     // Item summary + chevron
                     HStack(spacing: 12) {
                         Text("\(milestone.replaceCount) replace · \(milestone.dueItems.count) items")
-                            .font(.quicksand(.medium, size: 11))
+                            .font(.quicksand(.regular, size: 14))
                             .foregroundStyle(ServicePlanPalette.textSecondary)
                         Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
                             .font(.system(size: 10, weight: .medium))
@@ -371,7 +358,7 @@ struct TimeBasedServiceRow: View {
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(service.name)
-                        .font(.quicksand(.medium, size: 14))
+                        .font(.quicksand(.regular, size: 15))
                         .foregroundStyle(ServicePlanPalette.textPrimary)
                     ServiceItemNote(text: lastDone.map {
                         "Last done \($0.formatted(.dateTime.month(.wide).year()))"
