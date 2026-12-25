@@ -1,7 +1,8 @@
 # Car pictures: OpenAI instead of IMAGIN.studio
 
-Status: built on the `openai-car-images` branch. Not deployed anywhere, and no real OpenAI picture has been made yet,
-so how accurate the pictures are is still unknown. Prices checked against OpenAI's site on 2026-12-25.
+Status (2026-12-25): built on the `openai-car-images` branch and deployed to **dev** only. Four real pictures were made with the
+same code run on a Mac: 2020 M2 CS, 2025 Camry LE, 2018 F-150 XLT, 2019 Civic Sport hatchback. All had the right body, generation
+and factory paint. Small badges and wheel-center logos are slightly garbled up close. Prices are from OpenAI's site.
 
 ## 1. What was there
 
@@ -42,8 +43,8 @@ the detailed one and Flare as the fast one; they cost the same. Set `CAR_IMAGE_M
 
 ## 4. Cost
 
-One picture is $0.0275, plus about $0.004 for the prompt and checks: **about 3.2 cents**. The second column assumes one in
-five needs a second try, which is a guess until real pictures are made.
+The four real pictures cost $0.0294 each, plus about $0.0005 to identify the car and check the picture. The table rounds up to
+**3.2 cents**. The second column assumes one in five needs a second try; none of the first four did.
 
 | Unique pictures | All right first time | 1 in 5 remade |
 |---|---|---|
@@ -58,7 +59,8 @@ are extra.
 
 ## 5. Waiting time
 
-OpenAI says complex prompts can take up to 2 minutes. Not measured here. Someone with an already-pictured car waits only
+The first four took 22 to 26 seconds each, plus about 6 for the lookup and checks. OpenAI says complex prompts can take up to
+2 minutes. Someone with an already-pictured car waits only
 for a download. The real times are recorded in `car_images.latency_ms`.
 
 ## 6. Paint matching
@@ -95,18 +97,15 @@ write the tables. Deleting an account removes that person's usage counts; the pi
 
 ## Trying it on dev
 
-Add `OPENAI_API_KEY=...` to `supabase/functions/.env` in this checkout (git ignores it) with the two CarAPI keys.
-OpenAI may ask you to verify your organization first.
+Already deployed. Run the Debug build from this branch, sign in and add a car. After changing the function:
 
 ```sh
-supabase link --project-ref zncdbuvgeufqkqbpsqbe
-supabase db push --dry-run    # should list only 20261225090000_car_images.sql
-supabase db push
-supabase secrets set --env-file supabase/functions/.env --project-ref zncdbuvgeufqkqbpsqbe
-supabase functions deploy car-image carapi --project-ref zncdbuvgeufqkqbpsqbe
+supabase functions deploy car-image --use-api --project-ref zncdbuvgeufqkqbpsqbe
 ```
 
-Then run the Debug build from this branch, sign in and add a car.
+Dev also has database changes from the `ask-your-manual` and `online-backup` branches, so `supabase db push` from this branch
+alone stops with "Remote migration versions not found". Don't run the `migration repair` it suggests: that marks those changes
+as undone. Push from a folder that has all the branches' migrations, or after they are merged.
 
 ## Looking after it
 
