@@ -79,7 +79,7 @@ struct VehicleDocumentsPanel: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: { document in
-            Text("“\(document.title)” will be removed from this phone. This can’t be undone.")
+            Text("“\(document.title)” will be removed from this phone and your account. This can’t be undone.")
         }
         .alert(
             "Couldn’t add that file",
@@ -433,7 +433,7 @@ struct DocumentDetailsSheet: View {
                 }
 
                 if isNew {
-                    FormSheetHint(text: "Stored on this phone only.")
+                    FormSheetHint(text: "Saved to your account.")
                 }
             }
         }

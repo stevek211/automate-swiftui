@@ -184,6 +184,17 @@ class AppState {
 
     func scheduleLookup(for vehicleId: UUID) -> ScheduleLookup? { scheduleLookups[vehicleId] }
 
+    /// What to say about a car with nothing overdue or due soon. It's only "All good" when
+    /// there's something to judge the car against. Home and Garage both use this.
+    func statusWhenNothingIsDue(for vehicleId: UUID) -> String {
+        if !isDemo, (oemSchedule(for: vehicleId) ?? []).isEmpty {
+            let lookup = scheduleLookup(for: vehicleId)
+            return lookup?.isForTomorrow == true ? "Waiting" : lookup?.isWaiting == true ? "Loading…" : "No schedule"
+        }
+        // Only the car's own dashboard knows what's due.
+        return canTellWhatsDue(for: vehicleId) ? "All good" : "See logbook"
+    }
+
     /// Gets the car's schedule in the background and keeps asking until there is an answer.
     /// A saved car answers at once; a new one takes a few minutes.
     func startScheduleLookup(for vehicleId: UUID, answers: [String: String]? = nil, oilMileage: String? = nil) {

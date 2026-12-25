@@ -10,6 +10,9 @@ struct ServiceLog: Identifiable, Hashable, Codable {
     var shop: String?
     var notes: String?
     var category: ServiceCategory
+    /// The receipt photo saved with this service, as a document in the
+    /// vehicle's Documents. Every service in one visit shares the same receipt.
+    var receiptDocumentId: UUID?
 
     /// Shop name on the estimated records created from the add-car questions.
     static let baselineShop = "AutoGuard Baseline"

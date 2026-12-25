@@ -559,6 +559,7 @@ struct ServiceLogRecord: Codable {
     let shop: String?
     let notes: String?
     let category: String?
+    let receiptDocumentId: UUID?
     var deletedAt: Date? = nil
 
     enum CodingKeys: String, CodingKey {
@@ -566,6 +567,7 @@ struct ServiceLogRecord: Codable {
         case userId = "user_id"
         case vehicleId = "vehicle_id"
         case serviceDate = "date"
+        case receiptDocumentId = "receipt_document_id"
         case deletedAt = "deleted_at"
     }
 
@@ -573,6 +575,7 @@ struct ServiceLogRecord: Codable {
         id = log.id; self.userId = userId; vehicleId = log.vehicleId; name = log.name
         serviceDate = log.date; mileage = log.mileage; cost = String(log.cost)
         shop = log.shop; notes = log.notes; category = log.category.rawValue
+        receiptDocumentId = log.receiptDocumentId
     }
 
     func encode(to encoder: Encoder) throws {
@@ -581,6 +584,7 @@ struct ServiceLogRecord: Codable {
         try c.encode(name, forKey: .name); try c.encode(serviceDate, forKey: .serviceDate)
         try c.encode(mileage, forKey: .mileage); try c.encode(cost, forKey: .cost)
         try c.encode(shop, forKey: .shop); try c.encode(notes, forKey: .notes)
+        try c.encode(receiptDocumentId, forKey: .receiptDocumentId)
         try c.encode(category, forKey: .category); try c.encode(deletedAt, forKey: .deletedAt)
     }
 
@@ -589,7 +593,8 @@ struct ServiceLogRecord: Codable {
         return ServiceLog(
             id: id, vehicleId: vehicleId, name: name, date: serviceDate, mileage: mileage,
             cost: Double((cost ?? "").filter { $0.isNumber || $0 == "." }) ?? 0,
-            shop: shop, notes: notes, category: category.flatMap(ServiceCategory.init) ?? .other
+            shop: shop, notes: notes, category: category.flatMap(ServiceCategory.init) ?? .other,
+            receiptDocumentId: receiptDocumentId
         )
     }
 }

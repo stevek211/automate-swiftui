@@ -25,6 +25,9 @@ For prod, take a backup (`prod/backup_app_data.sql`), then paste it into the SQL
 editor. **Do this before releasing a build with CloudSync**: without the new
 columns the server refuses every car the app sends.
 
+Then run `migrations/20261224120000_service_receipt_link.sql` the same way. It adds
+the one column that remembers which receipt belongs to which service.
+
 `prod/check_car_lookups.sql` expects 21 access rules in prod. This adds two.
 
 ## What the app does

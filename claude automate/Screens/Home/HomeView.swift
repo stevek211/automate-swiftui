@@ -473,15 +473,8 @@ struct HomeVehicleSummary {
             statusText = overdue == 1 ? "1 overdue" : "\(overdue) overdue"
         } else if dueSoon > 0 {
             statusText = "Due soon"
-        } else if !appState.isDemo, (appState.oemSchedule(for: vehicle.id) ?? []).isEmpty {
-            // Nothing to judge the car against yet, so don't say it's fine.
-            let lookup = appState.scheduleLookup(for: vehicle.id)
-            statusText = lookup?.isForTomorrow == true ? "Waiting" : lookup?.isWaiting == true ? "Loading…" : "No schedule"
-        } else if opensLogbook {
-            // Only the car's own dashboard knows what's due.
-            statusText = "See logbook"
         } else {
-            statusText = "All good"
+            statusText = appState.statusWhenNothingIsDue(for: vehicle.id)
         }
 
         nextServiceMileage = Self.nextServiceMileage(vehicle: vehicle, appState: appState)

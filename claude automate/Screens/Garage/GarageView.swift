@@ -248,7 +248,7 @@ struct GarageVehicleCard: View {
 
     private var statusText: String {
         switch attentionCount {
-        case 0: return "All good"
+        case 0: return appState.statusWhenNothingIsDue(for: vehicle.id)
         case 1: return "1 item"
         default: return "\(attentionCount) items"
         }
