@@ -101,7 +101,7 @@ write the tables. Deleting an account removes that person's usage counts; the pi
 
 ## 10. Photo library
 
-For 55 cars (nearly all of the 50 best sellers, plus a few), two photos of the real car go to OpenAI with the prompt, and it copies
+For 55 cars (one version of each of the 50 best sellers, plus five more), two photos of the real car go to OpenAI with the prompt, and it copies
 the shape from them. Any other car is drawn from the model's memory, as before. Photos help only the car they show; nothing is trained.
 
 - **Matching** (`references.ts`): make, model, body and model years must fit. The same trim is best. Another trim borrows the body and
