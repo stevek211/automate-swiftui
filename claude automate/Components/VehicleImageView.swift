@@ -1,52 +1,14 @@
 import SwiftUI
 
-/// Displays a stock vehicle image from IMAGIN.studio CDN via AsyncImage.
-/// Falls back to a styled SF Symbol on failure or nil URL.
+/// A small square picture of the car, or a car symbol if there isn't one.
 struct VehicleImageView: View {
     let vehicle: Vehicle
     var size: CGFloat = 56
 
-    private var imageURL: URL? {
-        VehicleImageService.vehicleImageURL(
-            make: vehicle.make,
-            model: vehicle.model,
-            year: vehicle.year,
-            color: vehicle.color,
-            bodyStyle: vehicle.bodyStyle
-        )
-    }
-
     var body: some View {
-        if let url = imageURL {
-            AsyncImage(url: url, transaction: Transaction(animation: .easeIn(duration: 0.2))) { phase in
-                switch phase {
-                case .success(let image):
-                    image
-                        .resizable()
-                        .aspectRatio(contentMode: .fill)
-                        .frame(width: size, height: size)
-                        .clipShape(RoundedRectangle(cornerRadius: size > 48 ? 14 : 10))
-                case .failure:
-                    fallbackIcon
-                case .empty:
-                    placeholder
-                @unknown default:
-                    fallbackIcon
-                }
-            }
-        } else {
-            fallbackIcon
-        }
-    }
-
-    private var placeholder: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: size > 48 ? 14 : 10)
-                .fill(Color.agPrimary.opacity(0.06))
-                .frame(width: size, height: size)
-            ProgressView()
-                .controlSize(.small)
-        }
+        CarPhoto(vehicle: vehicle) { fallbackIcon }
+            .frame(width: size, height: size)
+            .accessibilityHidden(true) // always next to the car's name
     }
 
     private var fallbackIcon: some View {

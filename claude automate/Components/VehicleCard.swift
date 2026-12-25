@@ -6,7 +6,6 @@ struct VehicleCard: View {
 
     var body: some View {
         HStack(spacing: AGSpacing.lg) {
-            // Vehicle image from IMAGIN.studio CDN
             VehicleImageView(vehicle: vehicle, size: compact ? 48 : 56)
 
             VStack(alignment: .leading, spacing: AGSpacing.xs) {

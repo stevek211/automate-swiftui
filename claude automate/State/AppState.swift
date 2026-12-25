@@ -322,7 +322,7 @@ class AppState {
     }
 
     /// Cars saved before body style was stored get it from their VIN, so the
-    /// stock photo shows the right body (a C-Class sedan, not the convertible).
+    /// car picture shows the right body (a C-Class sedan, not the convertible).
     private func backfillBodyStyles() {
         // Normalize raw NHTSA classes ("Sedan/Saloon") saved by an earlier build.
         for index in vehicles.indices {
@@ -470,6 +470,8 @@ class AppState {
         if vehicle.mileageUpdatedAt == nil { vehicle.mileageUpdatedAt = .now }
         vehicles.append(vehicle)
         selectedVehicleId = vehicle.id
+        // Making a new picture takes a minute or two: start now, while the person answers the setup questions.
+        if !isDemo { CarImageStore.shared.load(vehicle) }
         askForReminderPermission()
     }
 

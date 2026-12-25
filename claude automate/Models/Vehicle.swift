@@ -21,12 +21,12 @@ struct Vehicle: Identifiable, Hashable, Codable {
     /// before this was tracked (decodes as nil from older persisted data).
     var mileageUpdatedAt: Date? = nil
     /// One of `bodyStyleOptions`, from the VIN lookup or the picker. Picks the
-    /// right body in the stock photo; nil when unknown.
+    /// right body in the car picture; nil when unknown.
     var bodyStyle: String? = nil
     /// e.g. "1.5L 4-cylinder turbo", from the VIN or the setup questions. nil when unknown.
     var engine: String? = nil
 
-    /// Body styles offered in the picker. The first five change the stock photo;
+    /// Body styles offered in the picker. The first five tell apart bodies of one model;
     /// SUVs, trucks and vans come in one body per model.
     static let bodyStyleOptions = ["Sedan", "Coupe", "Convertible", "Hatchback", "Wagon", "SUV", "Truck", "Van"]
 

@@ -65,7 +65,7 @@ enum VehicleDatabase {
         trims["\(make)-\(model)"] ?? defaultTrims
     }
 
-    /// Names VehicleImageService can turn into a paint color for the car photo.
+    /// The basic colors. The car-image Edge Function finds the factory paint that fits (BASIC_COLORS in spec.ts: keep the two alike).
     static let colorOptions = [
         "Black", "White", "Silver", "Gray", "Red", "Blue", "Green",
         "Brown", "Beige", "Gold", "Orange", "Yellow", "Purple",

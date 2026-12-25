@@ -384,39 +384,25 @@ private struct DashedRule: Shape {
     }
 }
 
-// MARK: – Car image (IMAGIN side profile, styled toward the sketch look)
+// MARK: – Car image (side profile, styled toward the sketch look)
 private struct GarageCarImage: View {
     let vehicle: Vehicle
 
-    private var url: URL? {
-        VehicleImageService.vehicleImageURL(
-            make: vehicle.make,
-            model: vehicle.model,
-            year: vehicle.year,
-            color: vehicle.color,
-            bodyStyle: vehicle.bodyStyle,
-            angle: "21",          // left-facing side profile, front at left as in the design
-            tightCrop: true,
-            width: 1000
-        )
-    }
-
     var body: some View {
-        AsyncImage(url: url, transaction: Transaction(animation: .easeIn(duration: 0.25))) { phase in
-            if case .success(let image) = phase {
-                image
-                    .resizable()
-                    .aspectRatio(contentMode: .fit)
-                    .saturation(0.15)
-                    .contrast(0.85)
-                    .brightness(0.06)
-                    .colorMultiply(Color(hex: "DCE4F2"))
-                    .blendMode(.multiply)
-                    .rotationEffect(.degrees(-3))
-            } else {
-                Color.clear
-            }
+        CarPhoto(vehicle: vehicle, facesLeft: true) { // front at left as in the design
+            Image("car-illustration")
+                .resizable()
+                .aspectRatio(contentMode: .fit)
+                .scaleEffect(x: -1)
+                .padding(40)
+                .opacity(0.5)
         }
+        .saturation(0.15)
+        .contrast(0.85)
+        .brightness(0.06)
+        .colorMultiply(Color(hex: "DCE4F2"))
+        .blendMode(.multiply)
+        .rotationEffect(.degrees(-3))
     }
 }
 

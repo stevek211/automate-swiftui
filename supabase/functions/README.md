@@ -6,6 +6,7 @@ Server code the app calls with the signed-in user's session.
 |---|---|---|
 | `delete-account` | Deletes the caller's files, their rows in every table, then their login | none |
 | `carapi` | Passes make, model, trim and color lookups to CarAPI.app | `CARAPI_TOKEN`, `CARAPI_SECRET` |
+| `car-image` | Finds or makes the shared picture of a car ([how it works](../../docs/car-images.md)) | `OPENAI_API_KEY`, and the two above |
 
 The CarAPI keys are in `supabase/functions/.env` on Steve's Mac (not in git).
 

@@ -508,58 +508,25 @@ struct HomeVehicleSummary {
     }
 }
 
-// MARK: - Hero car image (IMAGIN.studio side profile)
+// MARK: - Hero car image (side profile)
 
 private struct HomeHeroCarImage: View {
     let vehicle: Vehicle
 
-    private var url: URL? {
-        VehicleImageService.vehicleImageURL(
-            make: vehicle.make,
-            model: vehicle.model,
-            year: vehicle.year,
-            color: vehicle.color,
-            bodyStyle: vehicle.bodyStyle,
-            angle: "28",
-            tightCrop: true,
-            width: 1200
-        )
-    }
-
-    /// IMAGIN returns a 1.6:1 canvas with a fixed ground line: the bottom ~23% is
-    /// always empty below the car's shadow. Show only the top 78% so the stats card
-    /// sits right under the car regardless of body style.
-    private static let imageAspect: CGFloat = 1.6
-    private static let visibleFraction: CGFloat = 0.78
-    /// Width ÷ height of the visible photo band.
-    static let bandAspect: CGFloat = imageAspect / visibleFraction
+    static let bandAspect = CarPhoto<EmptyView>.aspect
 
     var body: some View {
-        Color.clear
-            .aspectRatio(Self.bandAspect, contentMode: .fit)
-            .overlay(alignment: .top) {
-                AsyncImage(url: url, transaction: Transaction(animation: .easeIn(duration: 0.25))) { phase in
-                    switch phase {
-                    case .success(let image):
-                        // Full width; height overflows the band and the empty strip is clipped off.
-                        image
-                            .resizable()
-                            .aspectRatio(Self.imageAspect, contentMode: .fill)
-                    case .empty:
-                        ProgressView()
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    default:
-                        Image("car-illustration")
-                            .resizable()
-                            .aspectRatio(contentMode: .fit)
-                            .padding(24)
-                            .opacity(0.6)
-                    }
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            }
-            .clipped()
-            .accessibilityLabel("\(vehicle.color) \(vehicle.make) \(vehicle.model)")
+        CarPhoto(vehicle: vehicle) {
+            Image("car-illustration")
+                .resizable()
+                .aspectRatio(contentMode: .fit)
+                .padding(24)
+                .opacity(0.6)
+        }
+        .frame(maxWidth: .infinity)
+        .aspectRatio(Self.bandAspect, contentMode: .fit)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(vehicle.color) \(vehicle.make) \(vehicle.model)")
     }
 }
 
