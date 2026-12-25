@@ -12,6 +12,9 @@ export const ANGLES: Record<number, { camera: string[]; check: string }> = {
       "Vehicle rotated about 30 degrees from a pure side view: the driver's side fills most of the width, with the full grille and both headlights still visible",
       "Camera at about headlight height, level, with a long lens (about 85 mm)",
       "Front wheels pointing straight ahead",
+      // From the front corner an SUV is nearly as tall as the canvas, and one that touches the edge is thrown away.
+      // The size here doesn't matter: placeCar scales every car to the same width afterwards.
+      "Vehicle occupying at most 75% of canvas width and 80% of canvas height, with clear empty space on all four sides",
     ],
     check: "a front three-quarter view with the front of the car pointing to the LEFT of the picture",
   },
@@ -25,6 +28,7 @@ export const ANGLES: Record<number, { camera: string[]; check: string }> = {
       "Minimal perspective distortion",
       "Both visible wheels perfectly circular",
       "Wheels pointing straight",
+      "Vehicle occupying approximately 90% of canvas width",
     ],
     check: "an exact side profile with the front of the car pointing to the LEFT of the picture",
   },
@@ -57,7 +61,6 @@ ${bullets([
     ...ANGLES[angle].camera,
     "Entire vehicle visible without cropping",
     "Vehicle horizontally centered",
-    "Vehicle occupying approximately 90% of canvas width",
     "Consistent ground alignment across all vehicles",
   ])}
 

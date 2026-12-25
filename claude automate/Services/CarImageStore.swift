@@ -1,4 +1,5 @@
 import CryptoKit
+import OSLog
 import SwiftUI
 
 /// The views we have of each car. The numbers are the camera angles in the `car-image` Edge Function (prompt.ts).
@@ -42,6 +43,14 @@ final class CarImageStore {
         let status: String
         let url: URL?
         let shades: [Shade]?
+        let reason: String?
+    }
+
+    private struct Unavailable: LocalizedError {
+        let reason: String
+        var errorDescription: String? { "the server said \(reason)" }
+        /// The rest (a limit reached, given up on, switched off) won't change in a few minutes.
+        var mayPass: Bool { ["retry_soon", "lookup_failed"].contains(reason) }
     }
 
     private var phases: [String: Phase] = [:]
@@ -55,6 +64,12 @@ final class CarImageStore {
     private static let pollEvery: Duration = .seconds(4)
     /// Two tries of up to two minutes each.
     private static let pollLimit = 75
+    /// Failed requests in a row to put up with while waiting, so a brief drop in the connection doesn't end it.
+    private static let failuresAllowed = 5
+    /// Fresh starts after giving up, `retryAfter` apart.
+    private static let retries = 3
+
+    @ObservationIgnored private let log = Logger(subsystem: "steve.kurien.claude-automate", category: "CarImage")
 
     // MARK: - For views
 
@@ -87,28 +102,50 @@ final class CarImageStore {
             guard Date.now.timeIntervalSince(info.checkedAt) > Self.recheckAfter else { return }
         }
 
-        do {
-            for _ in 0..<Self.pollLimit {
+        for attempt in 0...Self.retries {
+            do {
+                try await fetch(vehicle, angle, key: key, saved: saved?.1)
+                return
+            } catch {
+                log.error("No \(angle.rawValue) picture for \(vehicle.displayName, privacy: .public): \(error.localizedDescription, privacy: .public)")
+                lastFailure[key] = .now
+                if saved == nil { withAnimation(.easeIn(duration: 0.3)) { phases[key] = .unavailable } }
+                if let answer = error as? Unavailable, !answer.mayPass { return }
+                guard attempt < Self.retries else { return }
+                try? await Task.sleep(for: .seconds(Self.retryAfter))
+            }
+        }
+    }
+
+    /// Asks until the picture is ready, then shows it.
+    private func fetch(_ vehicle: Vehicle, _ angle: CarAngle, key: String, saved: Saved?) async throws {
+        let car = Self.carKey(vehicle)
+        var failures = 0
+        for _ in 0..<Self.pollLimit {
+            do {
                 let reply = try await ask(for: vehicle, angle)
                 if let shades = reply.shades { shadesByCar[car] = shades }
                 switch reply.status {
                 case "ready":
                     guard let url = reply.url else { throw URLError(.badServerResponse) }
-                    try await show(url, shades: shadesByCar[car] ?? [], key: key, saved: saved?.1)
+                    try await show(url, shades: shadesByCar[car] ?? [], key: key, saved: saved)
                     return
                 case "working":
+                    failures = 0
                     if saved == nil { phases[key] = .making }
-                    try await Task.sleep(for: Self.pollEvery)
                 default:
-                    throw URLError(.resourceUnavailable)
+                    throw Unavailable(reason: reply.reason ?? reply.status)
                 }
+            } catch let answer as Unavailable {
+                throw answer
+            } catch {
+                failures += 1
+                if failures >= Self.failuresAllowed { throw error }
+                if saved == nil { phases[key] = .making } // still trying, so don't leave the space blank
             }
-            throw URLError(.timedOut)
-        } catch {
-            print("🚗 [CarImage] No picture for \(vehicle.displayName): \(error.localizedDescription)")
-            lastFailure[key] = .now
-            if saved == nil { withAnimation(.easeIn(duration: 0.3)) { phases[key] = .unavailable } }
+            try await Task.sleep(for: Self.pollEvery)
         }
+        throw URLError(.timedOut)
     }
 
     private func ask(for vehicle: Vehicle, _ angle: CarAngle) async throws -> Reply {

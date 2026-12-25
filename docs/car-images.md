@@ -23,7 +23,8 @@ and factory paint. Small badges and wheel-center logos are slightly garbled up c
 
 - The function replies at once and works on in the background. The app asks again every 4 seconds.
 - Every car ends up at most 90% of the width with its lowest tire on the same line. Code does this, not the prompt, so it always holds.
-- The phone keeps each picture and asks once a day whether there is a better one.
+- The phone keeps each picture and asks once a day whether there is a better one. A dropped connection doesn't end the
+  wait, and a passing failure is tried again after 5 minutes. Reasons are in the device log, category `CarImage`.
 - Two pictures per car, at IMAGIN's angles: 45 (front three-quarter, nose left) on Home and the car's page, and 90 (driver's
   side, nose left) in Garage. They are made at the same time, but separately, so small details can differ: the test M2 CS got
   gold wheels in one and gray in the other.
