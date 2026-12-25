@@ -65,36 +65,10 @@ enum VehicleDatabase {
         trims["\(make)-\(model)"] ?? defaultTrims
     }
 
-    // MARK: - Usage Options
-    struct UsageOption: Identifiable {
-        let id: String
-        let emoji: String
-        let label: String
-        let subtitle: String
-    }
-
-    static let usageOptions: [UsageOption] = [
-        UsageOption(id: "commuter", emoji: "car.fill", label: "Daily commuter", subtitle: "Drive it to work most days"),
-        UsageOption(id: "family", emoji: "figure.2.and.child.holdinghands", label: "Family car", subtitle: "Hauling kids, groceries, life"),
-        UsageOption(id: "weekend", emoji: "mountain.2.fill", label: "Weekend / road trips", subtitle: "Longer drives, highways"),
-        UsageOption(id: "work", emoji: "wrench.and.screwdriver.fill", label: "Work vehicle", subtitle: "Used for business or trades"),
-        UsageOption(id: "occasional", emoji: "parkingsign", label: "Occasional use", subtitle: "Don't drive it much"),
-    ]
-
-    // MARK: - Condition Options
-    struct ConditionOption: Identifiable {
-        let id: String
-        let emoji: String
-        let label: String
-    }
-
-    static let conditionOptions: [ConditionOption] = [
-        ConditionOption(id: "city", emoji: "building.2.fill", label: "City / stop-and-go"),
-        ConditionOption(id: "highway", emoji: "road.lanes", label: "Highway / long stretches"),
-        ConditionOption(id: "rain", emoji: "cloud.rain.fill", label: "Rain / wet roads"),
-        ConditionOption(id: "snow", emoji: "snowflake", label: "Snow / ice in winter"),
-        ConditionOption(id: "heat", emoji: "thermometer.sun.fill", label: "Extreme heat"),
-        ConditionOption(id: "dirt", emoji: "mountain.2.fill", label: "Dirt / gravel / rough roads"),
+    /// Names VehicleImageService can turn into a paint color for the car photo.
+    static let colorOptions = [
+        "Black", "White", "Silver", "Gray", "Red", "Blue", "Green",
+        "Brown", "Beige", "Gold", "Orange", "Yellow", "Purple",
     ]
 
     // MARK: - Annual Mileage Options

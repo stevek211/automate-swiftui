@@ -310,7 +310,7 @@ struct CompactMilestoneRow: View {
 
             if isExpanded {
                 VStack(spacing: 2) {
-                    ForEach(milestone.items) { item in
+                    ForEach(milestone.itemsByAction) { item in
                         ServiceItemRow(item: item)
                     }
                 }
@@ -434,7 +434,7 @@ struct CompletedMilestoneRow: View {
 
             if isExpanded {
                 VStack(spacing: 0) {
-                    ForEach(milestone.items) { item in
+                    ForEach(milestone.itemsByAction) { item in
                         CompletedServiceItemRow(item: item)
                     }
                 }

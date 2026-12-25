@@ -9,25 +9,31 @@ struct AddVehicleFlowView: View {
 
     // Entry-point config
     var allowDismiss: Bool = true
+    var title: String = "Add Vehicle"
     var primaryCTA: String = "Add Vehicle"
     var onComplete: (() -> Void)? = nil
 
     // Vehicle fields
     @State private var vinInput = ""
-    @State private var selectedYear: Int? = nil
+    @State private var yearInput = ""
     @State private var selectedMake = ""
     @State private var selectedModel = ""
-    /// The user chose "Not listed? Type it in" on the Model menu.
-    @State private var isTypingModel = false
     @State private var selectedTrim = ""
     @State private var selectedBodyStyle = ""
+    @State private var selectedColor = ""
     @State private var mileageInput = ""
     @State private var lookupManager = VehicleLookupManager()
 
-    // Driving profile
-    @State private var selectedUsage: Set<String> = []
-    @State private var selectedConditions: Set<String> = []
     @State private var selectedAnnualMileage = ""
+
+    private enum Field: Hashable { case vin, mileage }
+    @FocusState private var focus: Field?
+
+    private enum CarList: String, Identifiable {
+        case make = "Make", model = "Model"
+        var id: String { rawValue }
+    }
+    @State private var openList: CarList?
 
     // Sheet state
     @State private var showDiscardConfirm = false
@@ -37,13 +43,16 @@ struct AddVehicleFlowView: View {
         Int(mileageInput.replacingOccurrences(of: ",", with: "")) ?? 0
     }
 
+    /// The chosen year, if it's one we cover (a VIN can give one we don't).
+    private var selectedYear: Int? {
+        Int(yearInput).flatMap { VehicleDatabase.years.contains($0) ? $0 : nil }
+    }
+
     private var canSubmit: Bool {
         selectedYear != nil &&
         !selectedMake.isEmpty &&
         !selectedModel.isEmpty &&
         mileageValue > 0 &&
-        !selectedUsage.isEmpty &&
-        !selectedConditions.isEmpty &&
         !selectedAnnualMileage.isEmpty
     }
 
@@ -55,7 +64,7 @@ struct AddVehicleFlowView: View {
             .transition(.move(edge: .trailing))
         } else {
             formBody
-                .keyboardDoneBar()
+                .keyboardDoneBar { focus = nil }
         }
     }
 
@@ -65,30 +74,41 @@ struct AddVehicleFlowView: View {
             Divider().background(Color.agBorder)
             ScrollView {
                 VStack(spacing: 16) {
+                    sectionDivider("Car Details")
                     vinField
-                    HStack(spacing: 12) {
-                        yearPickerField
-                        makePickerField
-                    }
-                    HStack(spacing: 12) {
-                        modelPickerField
+                    yearField
+                    makeField
+                    modelField
+                    // Bottom-aligned: required labels are a little taller than optional ones.
+                    HStack(alignment: .bottom, spacing: 12) {
+                        mileageField
                         trimPickerField
                     }
-                    bodyStylePickerField
-                    mileageField
-                    drivingProfileDivider
-                    usageChips
-                    conditionChips
-                    annualMilesSegment
+                    HStack(alignment: .bottom, spacing: 12) {
+                        bodyStylePickerField
+                        colorPickerField
+                    }
+                    sectionDivider("Mileage")
+                    annualMilesOptions
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, 16)
-                .padding(.bottom, 120)
+                .padding(.bottom, 24)
             }
             bottomCTA
                 .hiddenWhileKeyboardShown()
         }
         .background(Color.agBackground)
+        .sheet(item: $openList) { list in
+            SearchPickerSheet(
+                title: list.rawValue,
+                options: { list == .make ? makeOptions : modelOptions },
+                isLoading: { list == .make ? lookupManager.isLoadingMakes : lookupManager.isLoadingModels },
+                selected: list == .make ? selectedMake : selectedModel
+            ) { name in
+                if list == .make { chooseMake(name) } else { chooseModel(name) }
+            }
+        }
         .interactiveDismissDisabled(!allowDismiss || addedVehicle != nil)
         .confirmationDialog("Discard vehicle?", isPresented: $showDiscardConfirm) {
             Button("Discard", role: .destructive) { dismiss() }
@@ -102,8 +122,8 @@ struct AddVehicleFlowView: View {
 
     private var header: some View {
         HStack {
-            Text("Add Vehicle")
-                .font(Font.custom("Quicksand", size: 18).weight(.bold))
+            Text(title)
+                .font(.quicksand(.semibold, size: 18))
                 .foregroundStyle(Color.agForeground)
             Spacer()
             if allowDismiss {
@@ -117,8 +137,6 @@ struct AddVehicleFlowView: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-            } else {
-                Color.clear.frame(width: 32, height: 32)
             }
         }
         .padding(.horizontal, 20)
@@ -128,7 +146,7 @@ struct AddVehicleFlowView: View {
     }
 
     private var hasAnyInput: Bool {
-        selectedYear != nil || !selectedMake.isEmpty || !selectedModel.isEmpty ||
+        !yearInput.isEmpty || !selectedMake.isEmpty || !selectedModel.isEmpty ||
         !mileageInput.isEmpty || !vinInput.isEmpty
     }
 
@@ -148,6 +166,7 @@ struct AddVehicleFlowView: View {
                     .autocorrectionDisabled()
                     .keyboardType(.asciiCapable)
                     .submitLabel(.done)
+                    .focused($focus, equals: .vin)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .onChange(of: vinInput) { oldValue, newValue in
                         let capped = sanitizedVIN(newValue)
@@ -192,128 +211,142 @@ struct AddVehicleFlowView: View {
         }
     }
 
-    // MARK: - Year picker (native menu dropdown)
+    // MARK: - Year / Make / Model
 
-    private var yearPickerField: some View {
+    private var yearField: some View {
         VStack(alignment: .leading, spacing: 4) {
             fieldLabel("Year", required: true)
             Menu {
                 ForEach(VehicleDatabase.years, id: \.self) { year in
-                    Button(String(year)) {
-                        if selectedYear != year {
-                            selectedYear = year
-                            selectedMake = ""; selectedModel = ""; selectedTrim = ""; isTypingModel = false
-                            lookupManager.makes = []; lookupManager.models = []; lookupManager.trims = []
-                            Task { await lookupManager.loadMakes(year: year) }
-                        }
-                    }
+                    Button(String(year)) { chooseYear(year) }
                 }
             } label: {
-                HStack {
-                    Text(selectedYear.map(String.init) ?? "Select")
-                        .font(Font.custom("Quicksand", size: 14))
-                        .foregroundStyle(selectedYear == nil ? Color.agMutedForeground : Color.agForeground)
-                        .lineLimit(1)
-                    Spacer()
-                    Image(systemName: "chevron.down")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(Color.agMutedForeground)
-                }
-                .padding(.horizontal, 12)
-                .frame(height: 41)
-                .background(Color.agCard)
-                .clipShape(RoundedRectangle(cornerRadius: 14))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 14)
-                        .strokeBorder(Color.agBorder, lineWidth: 1)
-                )
+                menuLabel(yearInput.isEmpty ? nil : yearInput, placeholder: "e.g. 2012", disabled: false)
+            }
+            .menuOrder(.fixed) // newest first, even if the menu opens upward
+            .accessibilityLabel("Year")
+            .accessibilityValue(yearInput.isEmpty ? "e.g. 2012" : yearInput)
+            if !yearInput.isEmpty, selectedYear == nil,
+               let first = VehicleDatabase.years.min(), let last = VehicleDatabase.years.max() {
+                Text(verbatim: "Choose a year from \(first) to \(last)")
+                    .font(.quicksandScaled(.regular, size: 11))
+                    .foregroundStyle(Color.agMutedForeground)
+            }
+        }
+    }
+
+    private var makeField: some View {
+        listField(.make, value: selectedMake, placeholder: "e.g. Honda", disabled: false)
+    }
+
+    private var modelField: some View {
+        listField(.model, value: selectedModel, placeholder: "e.g. Civic", disabled: selectedMake.isEmpty)
+    }
+
+    /// Looks like the menus, but opens a searchable list.
+    private func listField(_ list: CarList, value: String, placeholder: String, disabled: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            fieldLabel(list.rawValue, required: true)
+            Button {
+                focus = nil
+                openList = list
+            } label: {
+                menuLabel(value.isEmpty ? nil : value, placeholder: placeholder, disabled: disabled)
             }
             .buttonStyle(.plain)
-        }
-    }
-
-    // MARK: - Make / Model / Trim menu pickers
-
-    private var makePickerField: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            fieldLabel("Make", required: true)
-            let disabled = selectedYear == nil
-            let makes = lookupManager.makes.isEmpty ? VehicleDatabase.makes : lookupManager.makes
-            Menu {
-                if lookupManager.isLoadingMakes {
-                    Label("Loading…", systemImage: "clock").disabled(true)
-                } else {
-                    ForEach(makes, id: \.self) { make in
-                        Button(make) {
-                            selectedMake = make
-                            selectedModel = ""; selectedTrim = ""
-                            isTypingModel = false
-                            lookupManager.models = []; lookupManager.trims = []
-                            if let y = selectedYear {
-                                Task { await lookupManager.loadModels(make: make, year: y) }
-                            }
-                        }
-                    }
-                }
-            } label: {
-                menuLabel(selectedMake.isEmpty ? nil : selectedMake, disabled: disabled)
-            }
             .disabled(disabled)
-            .task(id: selectedYear) {
-                if let y = selectedYear, lookupManager.makes.isEmpty {
-                    await lookupManager.loadMakes(year: y)
-                }
-            }
+            .accessibilityLabel(list.rawValue)
+            .accessibilityValue(value.isEmpty ? placeholder : value)
         }
     }
 
-    private var modelPickerField: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            fieldLabel("Model", required: true)
-            let disabled = selectedMake.isEmpty
-            let models = lookupManager.models.isEmpty
-                ? (VehicleDatabase.models[selectedMake] ?? [])
-                : lookupManager.models
-            if isTypingModel {
-                manualModelField
-            } else {
-                Menu {
-                    if lookupManager.isLoadingModels {
-                        Label("Loading…", systemImage: "clock").disabled(true)
-                    } else {
-                        if models.isEmpty {
-                            Text("No models found for \(selectedMake)")
-                        }
-                        ForEach(models, id: \.self) { model in
-                            Button(model) {
-                                selectedModel = model
-                                selectedTrim = ""
-                                lookupManager.trims = []
-                                if let y = selectedYear {
-                                    Task { await lookupManager.loadTrims(make: selectedMake, model: model, year: y) }
-                                }
-                            }
-                        }
-                        Divider()
-                        Button {
-                            selectedModel = ""; selectedTrim = ""
-                            isTypingModel = true
-                        } label: {
-                            Label("Not listed? Type it in", systemImage: "keyboard")
-                        }
-                    }
-                } label: {
-                    menuLabel(selectedModel.isEmpty ? nil : selectedModel, disabled: disabled)
-                }
-                .disabled(disabled)
-            }
-        }
-        .task(id: selectedMake) {
-            if !selectedMake.isEmpty, let y = selectedYear, lookupManager.models.isEmpty {
-                await lookupManager.loadModels(make: selectedMake, year: y)
-            }
-        }
+    private var makeOptions: [String] {
+        lookupManager.makes.isEmpty ? VehicleDatabase.makes : lookupManager.makes
     }
+
+    private var modelOptions: [String] {
+        lookupManager.models.isEmpty ? (VehicleDatabase.models[selectedMake] ?? []) : lookupManager.models
+    }
+
+    // Picking goes through these, not onChange, so a VIN lookup can fill every field at once
+    // without clearing the ones that follow.
+    private func chooseYear(_ year: Int) {
+        guard String(year) != yearInput else { return }
+        yearInput = String(year)
+        selectedTrim = ""
+        clearFactoryColors()
+        lookupManager.makes = []; lookupManager.models = []; lookupManager.trims = []
+        Task { await lookupManager.loadMakes(year: year) }
+        loadModels()
+        loadTrims()
+        loadColors()
+    }
+
+    private func chooseMake(_ name: String) {
+        guard name != selectedMake else { return }
+        selectedMake = name
+        selectedModel = ""; selectedTrim = ""
+        clearFactoryColors()
+        lookupManager.models = []; lookupManager.trims = []
+        loadModels()
+    }
+
+    private func chooseModel(_ name: String) {
+        guard name != selectedModel else { return }
+        selectedModel = name
+        selectedTrim = ""
+        clearFactoryColors()
+        lookupManager.trims = []
+        loadTrims()
+        loadColors()
+    }
+
+    private func loadModels() {
+        guard let year = selectedYear, !selectedMake.isEmpty else { return }
+        let make = selectedMake
+        Task { await lookupManager.loadModels(make: make, year: year) }
+    }
+
+    private func loadTrims() {
+        guard let year = selectedYear, !selectedMake.isEmpty, !selectedModel.isEmpty else { return }
+        let make = selectedMake, model = selectedModel
+        Task { await lookupManager.loadTrims(make: make, model: model, year: year) }
+    }
+
+    private func loadColors() {
+        guard let year = selectedYear, !selectedMake.isEmpty, !selectedModel.isEmpty else { return }
+        let make = selectedMake, model = selectedModel
+        Task { await lookupManager.loadColors(make: make, model: model, year: year) }
+    }
+
+    /// The car changed, so its factory colors no longer apply. A basic color ("Black") still does.
+    private func clearFactoryColors() {
+        lookupManager.clearColors()
+        if !VehicleDatabase.colorOptions.contains(selectedColor) { selectedColor = "" }
+    }
+
+    /// The colors sold on the chosen trim, or all of the car's colors if we can't tell.
+    private var factoryColors: [FactoryColor] {
+        let forTrim = lookupManager.colors.filter { $0.trims.contains(selectedTrim) }
+        return forTrim.isEmpty ? lookupManager.colors : forTrim
+    }
+
+    /// The white rounded box around a typed field.
+    private func inputBox(@ViewBuilder _ content: () -> some View) -> some View {
+        content()
+            .font(.quicksand(.regular, size: 14))
+            .foregroundStyle(Color.agForeground)
+            .padding(.horizontal, 12)
+            .frame(height: 41)
+            .background(Color.agCard)
+            .clipShape(RoundedRectangle(cornerRadius: 14))
+            .overlay(
+                RoundedRectangle(cornerRadius: 14)
+                    .strokeBorder(Color.agBorder, lineWidth: 1)
+            )
+    }
+
+    // MARK: - Trim / Body Style / Color menus
 
     private var trimPickerField: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -335,11 +368,6 @@ struct AddVehicleFlowView: View {
                 menuLabel(selectedTrim.isEmpty ? nil : selectedTrim, disabled: disabled)
             }
             .disabled(disabled)
-            .task(id: selectedModel) {
-                if !selectedModel.isEmpty, let y = selectedYear, lookupManager.trims.isEmpty {
-                    await lookupManager.loadTrims(make: selectedMake, model: selectedModel, year: y)
-                }
-            }
         }
     }
 
@@ -357,47 +385,47 @@ struct AddVehicleFlowView: View {
         }
     }
 
-    /// Free-text model entry for cars missing from the API / bundled lists.
-    private var manualModelField: some View {
-        HStack(spacing: 8) {
-            TextField("Type your model", text: $selectedModel)
-                .font(Font.custom("Quicksand", size: 14))
-                .foregroundStyle(Color.agForeground)
-                .textInputAutocapitalization(.words)
-                .autocorrectionDisabled()
-                .submitLabel(.done)
-                .onSubmit {
-                    let model = selectedModel.trimmingCharacters(in: .whitespaces)
-                    selectedModel = model
-                    lookupManager.trims = []
-                    if !model.isEmpty, let y = selectedYear {
-                        Task { await lookupManager.loadTrims(make: selectedMake, model: model, year: y) }
+    private var colorPickerField: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            fieldLabel("Color", required: false)
+            Menu {
+                Button("Skip") { selectedColor = "" }
+                if factoryColors.isEmpty {
+                    ForEach(VehicleDatabase.colorOptions, id: \.self) { color in
+                        Button(color) { selectedColor = color }
+                    }
+                } else {
+                    ForEach(factoryColors, id: \.name) { color in
+                        Button { selectedColor = color.name } label: {
+                            Label {
+                                Text(color.name)
+                            } icon: {
+                                if let rgb = color.rgb { Image(uiImage: swatch(rgb)) }
+                            }
+                        }
                     }
                 }
-            Button {
-                selectedModel = ""; selectedTrim = ""
-                isTypingModel = false
             } label: {
-                Image(systemName: "list.bullet")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(Color.agMutedForeground)
+                menuLabel(selectedColor.isEmpty ? nil : selectedColor, disabled: false)
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Choose model from list")
         }
-        .padding(.horizontal, 12)
-        .frame(height: 41)
-        .background(Color.agCard)
-        .clipShape(RoundedRectangle(cornerRadius: 14))
-        .overlay(
-            RoundedRectangle(cornerRadius: 14)
-                .strokeBorder(Color.agBorder, lineWidth: 1)
-        )
     }
 
-    private func menuLabel(_ value: String?, disabled: Bool) -> some View {
+    /// A dot of the paint color. Menus only show images, so it's drawn as one.
+    private func swatch(_ rgb: [Int]) -> UIImage {
+        let size = CGSize(width: 22, height: 22)
+        return UIGraphicsImageRenderer(size: size).image { _ in
+            let dot = UIBezierPath(ovalIn: CGRect(origin: .zero, size: size).insetBy(dx: 1, dy: 1))
+            UIColor(red: CGFloat(rgb[0]) / 255, green: CGFloat(rgb[1]) / 255, blue: CGFloat(rgb[2]) / 255, alpha: 1).setFill()
+            dot.fill()
+            UIColor.systemGray3.setStroke() // keeps white visible
+            dot.stroke()
+        }.withRenderingMode(.alwaysOriginal)
+    }
+
+    private func menuLabel(_ value: String?, placeholder: String = "Select", disabled: Bool) -> some View {
         HStack {
-            Text(value ?? "Select")
+            Text(value ?? placeholder)
                 .font(Font.custom("Quicksand", size: 14))
                 .foregroundStyle(value == nil ? Color.agMutedForeground : Color.agForeground)
                 .lineLimit(1)
@@ -421,162 +449,74 @@ struct AddVehicleFlowView: View {
     private var mileageField: some View {
         VStack(alignment: .leading, spacing: 4) {
             fieldLabel("Current Mileage", required: true)
-            HStack {
+            inputBox {
                 TextField("e.g. 47,230", text: $mileageInput)
                     .mileageCommas($mileageInput)
-                    .font(Font.custom("Quicksand", size: 14))
                     .keyboardType(.numberPad)
-                Text("mi")
-                    .font(Font.custom("Quicksand", size: 12))
-                    .foregroundStyle(Color.agMutedForeground)
+                    .focused($focus, equals: .mileage)
+                    .accessibilityLabel("Current mileage")
             }
-            .padding(.horizontal, 12)
-            .frame(height: 41)
-            .background(Color.agCard)
-            .clipShape(RoundedRectangle(cornerRadius: 14))
-            .overlay(
-                RoundedRectangle(cornerRadius: 14)
-                    .strokeBorder(Color.agBorder, lineWidth: 1)
-            )
         }
     }
 
-    // MARK: - Driving profile
+    // MARK: - Annual miles
 
-    private var drivingProfileDivider: some View {
+    private func sectionDivider(_ title: String) -> some View {
         HStack(spacing: 12) {
             Rectangle().fill(Color.agBorder).frame(height: 1)
-            Text("Driving Profile")
-                .font(Font.custom("Quicksand", size: 11))
-                .tracking(0.5)
+            Text(title)
+                .font(.quicksand(.regular, size: 14))
                 .foregroundStyle(Color.agMutedForeground)
+                .fixedSize()
             Rectangle().fill(Color.agBorder).frame(height: 1)
         }
         .padding(.top, 4)
     }
 
-    private var usageChips: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            fieldLabel("How you use this car", required: true)
+    private var annualMilesOptions: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            fieldLabel("Annual miles", required: true, font: .quicksand(.semibold, size: 14))
             ChipFlowLayout(spacing: 8, rowSpacing: 8) {
-                ForEach(VehicleDatabase.usageOptions) { opt in
-                    chip(label: opt.label, emoji: usageEmoji(opt.id),
-                         selected: selectedUsage.contains(opt.id)) {
-                        if selectedUsage.contains(opt.id) { selectedUsage.remove(opt.id) }
-                        else { selectedUsage.insert(opt.id) }
+                ForEach(VehicleDatabase.annualMileageOptions) { opt in
+                    let selected = selectedAnnualMileage == opt.id
+                    Button {
+                        selectedAnnualMileage = opt.id
+                    } label: {
+                        Text(opt.label)
+                            .font(.quicksand(.medium, size: 13))
+                            .foregroundStyle(selected ? .white : Color.agForeground)
+                            .padding(.horizontal, 14)
+                            .frame(height: 33)
+                            .background(selected ? Color.agPrimary : Color.agCard)
+                            .clipShape(RoundedRectangle(cornerRadius: 14))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 14)
+                                    .strokeBorder(selected ? Color.clear : Color.theme.borderStrong, lineWidth: 1)
+                            )
                     }
+                    .buttonStyle(ScaleButtonStyle())
+                    .accessibilityAddTraits(selected ? .isSelected : [])
                 }
             }
         }
     }
 
-    private var conditionChips: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            fieldLabel("Driving conditions", required: true)
-            ChipFlowLayout(spacing: 8, rowSpacing: 8) {
-                ForEach(VehicleDatabase.conditionOptions) { opt in
-                    chip(label: opt.label, emoji: conditionEmoji(opt.id),
-                         selected: selectedConditions.contains(opt.id)) {
-                        if selectedConditions.contains(opt.id) { selectedConditions.remove(opt.id) }
-                        else { selectedConditions.insert(opt.id) }
-                    }
-                }
-            }
-        }
-    }
+    // MARK: - Label helper
 
-    private var annualMilesSegment: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            fieldLabel("Annual miles", required: true)
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    ForEach(VehicleDatabase.annualMileageOptions) { opt in
-                        let selected = selectedAnnualMileage == opt.id
-                        Button {
-                            selectedAnnualMileage = opt.id
-                        } label: {
-                            Text(opt.label)
-                                .font(Font.custom("Quicksand", size: 12).weight(.medium))
-                                .foregroundStyle(selected ? .white : Color.agForeground)
-                                .padding(.horizontal, 14)
-                                .frame(height: 33)
-                                .background(selected ? Color.agPrimary : Color.agCard)
-                                .clipShape(RoundedRectangle(cornerRadius: 14))
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 14)
-                                        .strokeBorder(selected ? Color.clear : Color.agPrimary.opacity(0.5), lineWidth: 1)
-                                )
-                        }
-                        .buttonStyle(ScaleButtonStyle())
-                    }
-                }
-                .padding(.vertical, 2)
-            }
-        }
-    }
-
-    // MARK: - Chip / Label helpers
-
-    private func chip(label: String, emoji: String, selected: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: 6) {
-                Text(emoji).font(Font.custom("Quicksand", size: 14))
-                Text(label)
-                    .font(Font.custom("Quicksand", size: 12).weight(.medium))
-                    .foregroundStyle(selected ? .white : Color.agForeground)
-            }
-            .padding(.horizontal, 14)
-            .frame(height: 29)
-            .background(selected ? Color.agPrimary : Color.agCard)
-            .clipShape(Capsule())
-            .overlay(
-                Capsule()
-                    .strokeBorder(selected ? Color.clear : Color.agPrimary.opacity(0.5), lineWidth: 1)
-            )
-        }
-        .buttonStyle(ScaleButtonStyle())
-    }
-
-    private func fieldLabel(_ text: String, required: Bool) -> some View {
-        HStack(spacing: 0) {
+    private func fieldLabel(
+        _ text: String, required: Bool, font: Font = .quicksand(.regular, size: 15)
+    ) -> some View {
+        HStack(alignment: .top, spacing: 0) {
             Text(text)
-                .font(Font.custom("Quicksand", size: 12).weight(.bold))
+                .font(font)
                 .foregroundStyle(Color.agForeground)
             if required {
                 Text("*")
-                    .font(Font.custom("Quicksand", size: 12).weight(.bold))
+                    .font(.quicksand(.semibold, size: 18))
                     .foregroundStyle(Color.agPrimary)
             }
         }
-    }
-
-    // Usage/condition emoji lookup. Falls back to a neutral glyph when the
-    // option doesn't have a dedicated emoji in its id.
-    private func usageEmoji(_ id: String) -> String {
-        switch id {
-        case "commute", "daily-commute": return "🏢"
-        case "weekend", "weekend-trips": return "🌄"
-        case "family", "family-hauler": return "👨‍👩‍👧‍👦"
-        case "road-trip", "road-trips": return "🗺️"
-        case "performance", "performance-driving": return "🏁"
-        case "work", "work-truck": return "🔧"
-        case "rideshare": return "🚕"
-        default: return "🚗"
-        }
-    }
-
-    private func conditionEmoji(_ id: String) -> String {
-        switch id {
-        case "city", "city-traffic": return "🏙️"
-        case "highway": return "🛣️"
-        case "hills", "hills-mountains", "mountains": return "⛰️"
-        case "dusty", "dusty-roads": return "🌫️"
-        case "hot", "hot-climate": return "☀️"
-        case "cold", "cold-snow", "snow": return "❄️"
-        case "rain", "wet": return "🌧️"
-        case "stop-go": return "🚦"
-        default: return "📍"
-        }
+        .lineLimit(1)
     }
 
     // MARK: - Bottom CTA
@@ -599,7 +539,7 @@ struct AddVehicleFlowView: View {
         .padding(.horizontal, 16)
         .padding(.top, 16)
         .frame(maxWidth: .infinity)
-        .background(Color.white.opacity(0.95))
+        .background(Color.agBackground)
         .overlay(
             Rectangle()
                 .strokeBorder(Color.theme.surfaceAlt, lineWidth: 0.5)
@@ -621,11 +561,17 @@ struct AddVehicleFlowView: View {
     private func decodeVIN() async {
         await lookupManager.decodeVIN(vinInput)
         if let result = lookupManager.vinResult {
-            selectedYear = result.year
+            if String(result.year) != yearInput || result.make != selectedMake || result.model != selectedModel {
+                clearFactoryColors()
+            }
+            yearInput = String(result.year)
             selectedMake = result.make
             selectedModel = result.model
             selectedTrim = result.trim ?? ""
             if let style = Vehicle.bodyStyle(fromNHTSA: result.bodyClass) { selectedBodyStyle = style }
+            loadModels()
+            loadTrims()
+            loadColors()
         }
     }
 
@@ -638,29 +584,22 @@ struct AddVehicleFlowView: View {
     }
 
     private func saveVehicle() {
-        let usageLabels = VehicleDatabase.usageOptions
-            .filter { selectedUsage.contains($0.id) }
-            .map(\.label)
-        let conditionLabels = VehicleDatabase.conditionOptions
-            .filter { selectedConditions.contains($0.id) }
-            .map(\.label)
-
         let vehicle = Vehicle(
             id: UUID(),
             year: selectedYear ?? 2024,
-            make: selectedMake,
-            model: selectedModel,
+            make: CarNameSearch.listed(selectedMake, in: makeOptions) ?? selectedMake,
+            model: CarNameSearch.listed(selectedModel, in: modelOptions) ?? selectedModel,
             trim: selectedTrim.isEmpty ? nil : selectedTrim,
             mileage: mileageValue,
-            color: "Unknown",
+            color: selectedColor.isEmpty ? "Unknown" : selectedColor,
             vin: vinInput.count == 17 ? vinInput : nil,
             healthScore: 100,
             lastService: nil,
             nextService: nil,
             maintenanceCurrent: 0,
             maintenanceTotal: 0,
-            usage: usageLabels,
-            conditions: conditionLabels,
+            usage: [],
+            conditions: [],
             annualMileage: selectedAnnualMileage.isEmpty ? nil : selectedAnnualMileage,
             bodyStyle: selectedBodyStyle.isEmpty ? nil : selectedBodyStyle,
             engine: engineFromVIN

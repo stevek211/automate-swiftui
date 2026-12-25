@@ -9,6 +9,8 @@ class VehicleLookupManager {
     var makes: [String] = []
     var models: [String] = []
     var trims: [String] = []
+    /// The car's factory colors; empty until they load, or if CarAPI has none for it.
+    var colors: [FactoryColor] = []
     var vinResult: CarAPIService.VINDecodeResult?
 
     // MARK: - Loading States
@@ -32,11 +34,13 @@ class VehicleLookupManager {
     // In-memory caches
     private var modelsCache: [String: [String]] = [:] // "make-year" → models
     private var trimsCache: [String: [String]] = [:]  // "make-model-year" → trims
+    private var colorsCache: [String: [FactoryColor]] = [:] // "make-model-year" → colors
 
     // The most recent request. Switching make/model quickly starts overlapping
     // fetches; a slower, older reply must not overwrite the current list.
     private var latestModelsKey: String?
     private var latestTrimsKey: String?
+    private var latestColorsKey: String?
 
     // MARK: - Popular Makes (shown first)
 
@@ -147,6 +151,45 @@ class VehicleLookupManager {
             guard latestTrimsKey == cacheKey else { return }
             trims = VehicleDatabase.trimsFor(make: make, model: model)
         }
+    }
+
+    // MARK: - Load Colors
+
+    /// There's no bundled list to fall back on: `colors` stays empty and the form offers basic colors.
+    func loadColors(make: String, model: String, year: Int) async {
+        let cacheKey = "\(make)-\(model)-\(year)"
+        guard latestColorsKey != cacheKey else { return } // loaded, or on its way
+        latestColorsKey = cacheKey
+        colors = colorsCache[cacheKey] ?? []
+        guard colors.isEmpty else { return }
+
+        do {
+            var fetched = try await CarAPIService.fetchColors(make: make, model: model, year: year)
+            if fetched.isEmpty, let fullName = await fullModelName(for: model, make: make, year: year) {
+                fetched = try await CarAPIService.fetchColors(make: make, model: fullName, year: year)
+            }
+            if !fetched.isEmpty { colorsCache[cacheKey] = fetched }
+            if latestColorsKey == cacheKey { colors = fetched }
+        } catch {
+            print("🚗 [Lookup] Colors fetch failed: \(error.localizedDescription)")
+            if latestColorsKey == cacheKey { latestColorsKey = nil } // so it can be tried again
+        }
+    }
+
+    /// The car is being changed: drop its colors, and ignore a reply still on its way.
+    func clearColors() {
+        latestColorsKey = nil
+        colors = []
+    }
+
+    /// CarAPI's longer name for a model, e.g. "MX-5 Miata" for the "MX-5" a VIN gives us.
+    /// Nil if none, or more than one, would fit.
+    private func fullModelName(for model: String, make: String, year: Int) async -> String? {
+        let key = "\(make)-\(year)"
+        var names = modelsCache[key] ?? []
+        if names.isEmpty { names = (try? await CarAPIService.fetchModels(make: make, year: year)) ?? [] }
+        let longer = names.filter { $0.lowercased().hasPrefix(model.lowercased() + " ") }
+        return longer.count == 1 ? longer[0] : nil
     }
 
     // MARK: - VIN Decode
