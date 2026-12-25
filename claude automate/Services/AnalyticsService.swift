@@ -57,13 +57,15 @@ enum AnalyticsEvent {
 final class AnalyticsService {
     static let shared = AnalyticsService()
 
-    // Set to true when ready to start tracking (e.g. before launch or testing)
-    private let isEnabled = false
+    /// Set to true at launch to turn on Amplitude, including session replay (recordings of the screen).
+    /// While false, Amplitude is never created, so nothing is collected or sent.
+    /// See docs/legal/before-publishing.md before turning it on.
+    private static let isEnabled = false
 
     private let amplitude: Amplitude?
 
     private init() {
-        if PreviewSupport.isRunningForPreviews {
+        guard Self.isEnabled, !PreviewSupport.isRunningForPreviews else {
             amplitude = nil
             return
         }
@@ -73,22 +75,19 @@ final class AnalyticsService {
         let amplitude = Amplitude(configuration: config)
         amplitude.add(plugin: AmplitudeSwiftSessionReplayPlugin(sampleRate: 1.0))
         self.amplitude = amplitude
-        print("📊 [Analytics] Amplitude + Session Replay initialized (enabled: \(isEnabled))")
+        print("📊 [Analytics] Amplitude + Session Replay initialized")
     }
 
     func track(_ event: AnalyticsEvent) {
-        guard isEnabled else { return }
         let props = event.properties.isEmpty ? nil : event.properties
         amplitude?.track(eventType: event.name, eventProperties: props)
     }
 
     func identify(userId: String) {
-        guard isEnabled else { return }
         amplitude?.setUserId(userId: userId)
     }
 
     func reset() {
-        guard isEnabled else { return }
         amplitude?.reset()
     }
 }
