@@ -22,3 +22,6 @@ maestro/results/
 # Schedule eval outputs
 evals/results/
 evals/.build/
+
+# Copies of licensed car photos, made by supabase/car-photos/prepare.py
+supabase/car-photos/files/

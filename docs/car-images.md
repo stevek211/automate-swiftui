@@ -1,6 +1,7 @@
 # Car pictures: OpenAI instead of IMAGIN.studio
 
-Status (2026-12-25): built on the `openai-car-images` branch and deployed to **dev** only. Four real pictures were made with the
+Status (2026-12-26): built on the `openai-car-images` branch and deployed to **dev** only. The photo library (section 10) is on the
+branch but **not on dev yet**. Four real pictures were made with the
 same code run on a Mac: 2020 M2 CS, 2025 Camry LE, 2018 F-150 XLT, 2019 Civic Sport hatchback. All had the right body, generation
 and factory paint. Small badges and wheel-center logos are slightly garbled up close. Prices are from OpenAI's site.
 
@@ -91,12 +92,32 @@ write the tables. Deleting an account removes that person's usage counts; the pi
 
 | Risk | What helps | What's left |
 |---|---|---|
-| Wrong wheels, badges or facelift | Generation, the model years with the same front end, and a pickup's cab are in the prompt; doubts flagged | The main risk. In a test of 15 Toyotas, a 2025 Corolla got the pre-2023 grille in most tries whatever the wording, and the checking model passed one. Reference photos may be the real fix (not tried) |
+| Wrong wheels, badges or facelift | Generation, the model years with the same front end, and a pickup's cab are in the prompt; doubts flagged | The main risk. In a test of 15 Toyotas, a 2025 Corolla got the pre-2023 grille in most tries whatever the wording, and the checking model passed one. Reference photos fixed it, for the 55 cars we have photos of (section 10) |
 | Checking model misses a fault | Transparency, cropping and size are checked by code | View, doors and generation are a model's opinion |
 | Color a bit off | RGB value in the prompt when known | Metallic paint varies with light |
 | Runaway cost | $5 a day, 12 new pictures (6 cars) per person per day, 2 tries each, off switch | Set a budget in OpenAI too |
 | Supabase stops a slow job | Taken over after 5 minutes, up to 2 tries | The free plan's time limit is close to OpenAI's 2 minutes |
 | Trademarks | None in code | Ask a lawyer about showing generated pictures of branded cars |
+
+## 10. Photo library
+
+For 55 cars (nearly all of the 50 best sellers, plus a few), two photos of the real car go to OpenAI with the prompt, and it copies
+the shape from them. Any other car is drawn from the model's memory, as before. Photos help only the car they show; nothing is trained.
+
+- **Matching** (`references.ts`): make, model, body and model years must fit. The same trim is best. Another trim borrows the body and
+  front end but not the wheels. Cars marked `only_this_trim` (Elantra N, Tucson XRT, Outback Wilderness...) are never lent to other trims.
+- **Years**: `from` and `to` in `cars.json` are the model years that look the same. Claude filled them in from general knowledge, so check them.
+- **Cost**: 4 to 5 cents a picture instead of 3, so about 9 cents a car. No slower (21 to 30 seconds in 17 test pictures).
+- **Licenses**: `car_image_settings.reference_licenses` says which photos may be used. It starts as public domain (CC0) only, which is
+  2 of the 55 cars. Nearly all the rest are CC BY-SA, whose share-alike terms may reach the generated pictures: ask a lawyer before using
+  them in production. `car_images.reference_id` records which photos made each picture, so they can be credited or found again.
+- **Private**: the photos are in the `car-references` bucket, which the app can't read, and are not in git.
+- If a car's photos can't be loaded, the picture is made without them and marked `needs_review`.
+
+Adding a car: put it in `supabase/car-photos/cars.json`, with a photo folder that has a `SOURCE-CREDITS.csv`, then run `prepare.py` with a
+**new** migration name. Rows already in the database are skipped, so change those by hand. Upload the photos before allowing their license.
+
+Pictures made before the library stay as they are. `select car_image_remake('<cache_key>')` makes one again, this time with photos.
 
 ## Trying it on dev
 

@@ -13,6 +13,7 @@ import { adminClient, json, requireUser } from "../_shared/auth.ts";
 import { carApiGet } from "../_shared/carapi.ts";
 import { ask, hasKey, IMAGE_MODEL, makeImage, OpenAIError, RESERVE } from "./openai.ts";
 import { ANGLES, CHECK_SCHEMA, checkPrompt, type Checks, imagePrompt, verdict } from "./prompt.ts";
+import { pickReference, type Reference, referencePrompt, type ReferenceSet } from "./references.ts";
 import { decodePNG, encodePNG, findCar, onGray, placeCar } from "./png.ts";
 import {
   type Answer, ANSWER_INSTRUCTIONS, ANSWER_SCHEMA, buildSpec, cacheKey, type CatalogColor, catalogColors, parseRequest,
@@ -22,6 +23,7 @@ import {
 declare const EdgeRuntime: { waitUntil(work: Promise<unknown>): void };
 
 const BUCKET = "car-images";
+const PHOTOS = "car-references";
 
 type Admin = ReturnType<typeof adminClient>;
 
@@ -81,15 +83,40 @@ async function resolve(admin: Admin, car: CarRequest, userId: string): Promise<S
   }
 }
 
+/// Photos of this car from the library, if it has any we may use.
+async function referencePhotos(admin: Admin, spec: Spec, licenses: string[]): Promise<{ reference: Reference; photos: Blob[] } | null> {
+  const { data: sets, error } = await admin.from("car_reference_sets").select().ilike("make", spec.make).in("license", licenses);
+  if (error) throw new Error(`car_reference_sets: ${error.message}`);
+  const reference = pickReference(spec, sets as ReferenceSet[]);
+  if (!reference) return null;
+  const { data: rows, error: failed } = await admin.from("car_reference_photos").select("path").eq("set_id", reference.set.id).order("position");
+  if (failed) throw new Error(`car_reference_photos: ${failed.message}`);
+  if (!rows.length) throw new Error(`${reference.set.id} has no photos`);
+  const photos = await Promise.all(rows.map(async ({ path }) => {
+    const { data, error } = await admin.storage.from(PHOTOS).download(path);
+    if (error) throw new Error(`${path}: ${error.message}`);
+    return data;
+  }));
+  return { reference, photos };
+}
+
 /// One paid try at a picture. Always reports back, so the row is never left "working".
-async function make(admin: Admin, key: string, spec: Spec, angle: number, attempt: number) {
+async function make(admin: Admin, key: string, spec: Spec, angle: number, attempt: number, licenses: string[]) {
   const began = Date.now();
   const result = {
     outcome: "error" as "ready" | "rejected" | "error",
     path: null as string | null, review: false, checks: null as unknown, error: null as string | null, free: false, dollars: 0,
   };
+  let photosFailed: string | null = null;
   try {
-    const image = await makeImage(imagePrompt(spec, angle));
+    // Without its photos a car still gets a picture, marked for a person to look at.
+    const found = await referencePhotos(admin, spec, licenses).catch((e) => {
+      photosFailed = `made without its photos: ${e instanceof Error ? e.message : e}`;
+      return null;
+    });
+    const image = await makeImage(imagePrompt(spec, angle) + (found ? referencePrompt(spec, found.reference) : ""), found?.photos);
+    const { error: unsaved } = await admin.from("car_images").update({ reference_id: found?.reference.set.id ?? null }).eq("cache_key", key);
+    if (unsaved) console.error(`${key}: saving which photos were used: ${unsaved.message}`);
     result.dollars += image.dollars;
     let file = image.png;
     result.outcome = "rejected";
@@ -128,6 +155,10 @@ async function make(admin: Admin, key: string, spec: Spec, angle: number, attemp
     result.free = e instanceof OpenAIError && e.free;
     if (e instanceof OpenAIError && !e.free && !result.dollars) result.dollars = RESERVE.image; // assume the worst
   }
+  if (photosFailed) {
+    result.review = true;
+    result.error = [photosFailed, result.error].filter(Boolean).join("; ");
+  }
   if (result.error) console.error(`${key} try ${attempt}: ${result.outcome}: ${result.error}`);
   await rpc(admin, "car_image_finish", {
     p_key: key, p_attempt: attempt, p_outcome: result.outcome, p_path: result.path, p_review: result.review, p_checks: result.checks,
@@ -152,7 +183,7 @@ Deno.serve(async (req) => {
     if (typeof spec === "string") return json({ status: "unavailable", reason: spec });
     if (!spec.real_car) return json({ status: "unavailable", reason: "not_a_car" });
 
-    const { data: settings, error } = await admin.from("car_image_settings").select("image_version").single();
+    const { data: settings, error } = await admin.from("car_image_settings").select("image_version, reference_licenses").single();
     if (error) throw new Error(`car_image_settings: ${error.message}`);
     const key = cacheKey(spec, angle, settings.image_version);
     const claim = await rpc<{ state: string; path?: string; attempt?: number; reason?: string }>(admin, "car_image_claim", {
@@ -163,7 +194,7 @@ Deno.serve(async (req) => {
       case "ready":
         return json({ status: "ready", url: admin.storage.from(BUCKET).getPublicUrl(claim.path!).data.publicUrl, shades });
       case "claimed":
-        EdgeRuntime.waitUntil(make(admin, key, spec, angle, claim.attempt!).catch((e) => console.error(key, e)));
+        EdgeRuntime.waitUntil(make(admin, key, spec, angle, claim.attempt!, settings.reference_licenses).catch((e) => console.error(key, e)));
         return json({ status: "working", shades });
       case "working":
         return json({ status: "working", shades });

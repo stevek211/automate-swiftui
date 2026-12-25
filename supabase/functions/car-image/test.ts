@@ -5,6 +5,7 @@ import { assert, assertEquals } from "jsr:@std/assert@1";
 import { PGlite } from "npm:@electric-sql/pglite@0.3";
 import { CANVAS, decodePNG, encodePNG, findCar, type Pixels } from "./png.ts";
 import { imagePrompt, verdict } from "./prompt.ts";
+import { pickReference, referencePrompt, type ReferenceSet } from "./references.ts";
 import { type Answer, buildSpec, cacheKey, parseRequest, pickColor, type Spec, specKey } from "./spec.ts";
 
 const M2 = { year: 2020, make: "BMW", model: "M2", trim: "CS", bodyStyle: "Coupe", cab: "", color: "Blue" };
@@ -63,6 +64,35 @@ Deno.test("prompt and key", () => {
   assertEquals([verdict(GOOD), verdict({ ...GOOD, right_car: "no" }), verdict({ ...GOOD, view: "no" })], ["pass", "review", "reject"]);
 });
 
+Deno.test("reference photos: the right car, year, trim and cab", async () => {
+  const cars = JSON.parse(await Deno.readTextFile(new URL("../../car-photos/cars.json", import.meta.url)));
+  const sets: ReferenceSet[] = cars.map((c: Record<string, unknown>) => ({ cab: "", only_this_trim: false, extras: "", license: "", ...c,
+    body_style: c.body, year_from: c.from, year_to: c.to }));
+  const spec = (year: number, make: string, model: string, trim: string, body_style: string, cab = "") => ({ year, make, model, trim, body_style, cab }) as Spec;
+  const pick = (...a: Parameters<typeof spec>) => pickReference(spec(...a), sets);
+  // Every car in the list finds its own photos, in every year it covers and under every name.
+  for (const s of sets) {
+    for (const model of s.models) for (const trim of s.trims.length ? s.trims : [""]) for (const year of [s.year_from, s.year_to]) {
+      assertEquals(pick(year, s.make.toUpperCase(), model, trim, s.body_style, s.cab)?.set.id, s.id, `${year} ${model} ${trim}`);
+    }
+  }
+  assertEquals(new Set(sets.map((s) => s.id)).size, sets.length);
+  // Before and after a facelift are different photos, and a year nobody has photos of gets none.
+  assertEquals([2022, 2023].map((y) => pick(y, "Toyota", "Corolla", "LE", "Sedan")?.set.id), ["2021-toyota-corolla-le", "2025-toyota-corolla-le"]);
+  assertEquals([pick(2019, "Toyota", "Corolla", "LE", "Sedan"), pick(2025, "Toyota", "Corolla", "SE", "Hatchback"), pick(2025, "BMW", "M2", "", "Coupe")], [null, null, null]);
+  // Another trim borrows the body; a trim that looks nothing like the rest is never lent out.
+  const other = pick(2025, "Toyota", "Camry Hybrid", "XSE AWD", "Sedan")!;
+  assertEquals([other.set.id, other.sameTrim], ["2025-toyota-camry-le", false]);
+  assertEquals([pick(2025, "Hyundai", "Elantra", "SEL", "Sedan"), pick(2025, "Hyundai", "Elantra", "N Line", "Sedan"), pick(2025, "Hyundai", "Elantra", "", "Sedan")], [null, null, null]);
+  assertEquals(pick(2024, "Honda", "CR-V", "EX-L AWD", "SUV")?.sameTrim, true);
+
+  const text = (...a: Parameters<typeof spec>) => referencePrompt(spec(...a), pick(...a)!);
+  assert(text(2025, "Toyota", "Camry", "XSE", "Sedan").includes("different trim"));
+  assert(!/different trim|options most|The photos show the/.test(text(2025, "Toyota", "Camry", "LE", "Sedan")));
+  assert(text(2025, "Toyota", "Tacoma", "SR", "Truck", "Crew Cab").includes("The photos show the Extended Cab"));
+  assert(text(2024, "Ford", "Mustang", "GT", "Coupe").includes("Nite Pony package"));
+});
+
 Deno.test("pictures: survive a round trip, and faults are caught", async () => {
   const noise = { width: 37, height: 21, data: crypto.getRandomValues(new Uint8Array(37 * 21 * 4)) };
   assertEquals((await decodePNG(await encodePNG(noise))).data, noise.data);
@@ -81,13 +111,14 @@ Deno.test("the whole function", async (t) => {
     create schema storage; create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
     alter default privileges in schema public grant all on tables to anon, authenticated;
     alter default privileges in schema public grant execute on functions to anon, authenticated;`);
-  for (const file of ["20261225090000_car_images", "20261225100000_car_image_two_angles", "20261225120000_car_image_cab_and_look"]) {
+  for (const file of ["20261225090000_car_images", "20261225100000_car_image_two_angles", "20261225120000_car_image_cab_and_look",
+    "20261226090000_car_references", "20261226100000_car_photos"]) {
     await db.exec(await Deno.readTextFile(new URL(`../../migrations/${file}.sql`, import.meta.url)));
   }
   const people = [crypto.randomUUID(), crypto.randomUUID()];
   for (const p of people) await db.query("insert into auth.users values ($1)", [p]);
 
-  let images = 0, storageDown = false, prompts: string[] = [], picture = block(1536, 768, 140, 200, 1250, 400);
+  let images = 0, storageDown = false, prompts: string[] = [], sent: number[] = [], photosDown = false, picture = block(1536, 768, 140, 200, 1250, 400);
   let checks: Record<string, string> = { ...GOOD }, imageStatus = 200, answer: Answer = ANSWER;
   const files = new Map<string, Uint8Array>();
   let background: Promise<unknown>[] = [];
@@ -98,15 +129,18 @@ Deno.test("the whole function", async (t) => {
     const req = new Request(input, init), url = new URL(req.url), path = url.pathname;
     if (url.host === "carapi.app") return path.endsWith("login") ? new Response("jwt") : reply({ data: [] });
     if (url.host === "api.openai.com") {
-      const body = await req.json();
-      if (path.endsWith("generations")) {
+      const form = path.endsWith("edits") ? await req.formData() : null;
+      const body = form ? Object.fromEntries(form) : await req.json();
+      if (form || path.endsWith("generations")) {
         images++;
         prompts.push(body.prompt);
+        sent.push(form?.getAll("image[]").length ?? 0);
+        assertEquals([body.background, body.size, String(body.n)], ["transparent", "1536x768", "1"]);
         if (imageStatus !== 200) return reply({ error: { code: "x", message: "no" } }, imageStatus);
         const png = await encodePNG(picture);
         let binary = "";
         for (const b of png) binary += String.fromCharCode(b);
-        return reply({ data: [{ b64_json: btoa(binary) }], usage: { input_tokens: 600, output_tokens: 916 } });
+        return reply({ data: [{ b64_json: btoa(binary) }], usage: { input_tokens: 600 + (form ? 1500 : 0), output_tokens: 916, input_tokens_details: { image_tokens: form ? 1500 : 0 } } });
       }
       const out = body.text.format.name === "car" ? answer : checks;
       return reply({ output: [{ content: [{ type: "output_text", text: JSON.stringify(out) }] }], usage: { input_tokens: 1000, output_tokens: 200 } });
@@ -114,6 +148,9 @@ Deno.test("the whole function", async (t) => {
     if (path === "/auth/v1/user") {
       const id = people[Number(req.headers.get("Authorization")!.slice(-1))];
       return id ? reply({ id, aud: "authenticated" }) : reply({ code: "bad_jwt" }, 401);
+    }
+    if (path.startsWith("/storage/v1/object/") && req.method === "GET") {
+      return photosDown ? reply({ message: "Object not found" }, 400) : new Response(new Uint8Array([255, 216]), { headers: { "Content-Type": "image/jpeg" } });
     }
     if (path.startsWith("/storage/v1/object/")) {
       if (storageDown) throw new TypeError("connection reset");
@@ -133,8 +170,20 @@ Deno.test("the whole function", async (t) => {
         names.map((n) => n === "shades" ? JSON.stringify(row[n]) : row[n]));
       return new Response(null, { status: 201 });
     }
-    const key = url.searchParams.get("spec_key")?.replace(/^eq\./, "");
-    const { rows } = await db.query(`select * from public.${table}` + (key ? " where spec_key = $1" : ""), key ? [key] : []);
+    const values: unknown[] = [], tests: string[] = [];
+    for (const [column, filter] of url.searchParams) {
+      const [, op, value] = /^(eq|ilike|in)\.(.*)$/.exec(filter) ?? [];
+      if (!op) continue; // select and order
+      values.push(op === "in" ? value.slice(1, -1).split(",").map((v) => v.replace(/^"|"$/g, "")) : value);
+      tests.push(op === "in" ? `${column} = any($${values.length})` : `${column} ${op === "eq" ? "=" : "ilike"} $${values.length}`);
+    }
+    const where = tests.length ? ` where ${tests.join(" and ")}` : "";
+    if (req.method === "PATCH") {
+      const [[column, value]] = Object.entries(await req.json());
+      await db.query(`update public.${table} set ${column} = $${values.length + 1}${where}`, [...values, value]);
+      return new Response(null, { status: 204 });
+    }
+    const { rows } = await db.query(`select * from public.${table}${where}`, values);
     return req.headers.get("Accept")?.includes("vnd.pgrst.object") && rows.length === 1 ? reply(rows[0]) : reply(rows);
   };
 
@@ -232,9 +281,36 @@ Deno.test("the whole function", async (t) => {
     assertEquals([(await get(M2)).status, images], ["ready", before]);
     await db.exec("update car_image_settings set enabled = true");
   });
+  await t.step("a car in the photo library is drawn from its photos, when their license is allowed", async () => {
+    await db.exec("update car_image_settings set images_per_person = 50");
+    const draw = async (car: object) => { await get(car); await settle(); return one("select * from car_images order by created_at desc, updated_at desc limit 1"); };
+    const accord = { year: 2024, make: "Honda", model: "Accord", trim: "EX", bodyStyle: "Sedan", color: "Blue" };
+    const camry = { year: 2025, make: "Toyota", model: "Camry", trim: "LE", bodyStyle: "Sedan", color: "Blue" };
+    const as = (c: typeof accord) => { answer = { ...ANSWER, make: c.make, model: c.model, trim: c.trim, body_style: "Sedan", look_from: null, look_to: null }; };
+    as(accord);
+    let row = await draw(accord);
+    assertEquals([row.status, row.reference_id, sent.at(-1), row.needs_review], ["ready", "2023-honda-accord-ex", 2, false]);
+    assert(prompts.at(-1)!.includes("REFERENCE PHOTOS"));
+    assert(Math.abs(Number(row.dollars) - (600 * 5 + 1500 * 8 + 916 * 30 + 1000 * 0.1 + 200 * 0.5) / 1e6) < 1e-9, String(row.dollars));
+    // Share-alike photos stay unused until someone allows them.
+    as(camry);
+    row = await draw(camry);
+    assertEquals([row.status, row.reference_id, sent.at(-1), prompts.at(-1)!.includes("REFERENCE")], ["ready", null, 0, false]);
+    await db.exec("update car_image_settings set reference_licenses = array['CC0', 'CC BY-SA 4.0']");
+    row = await draw({ ...camry, year: 2026 });
+    assertEquals([row.reference_id, sent.at(-1)], ["2025-toyota-camry-le", 2]);
+    // Missing photos: still a picture, but one for a person to look at.
+    photosDown = true;
+    as(accord);
+    row = await draw({ ...accord, year: 2025 });
+    assertEquals([row.status, row.reference_id, row.needs_review, sent.at(-1)], ["ready", null, true, 0]);
+    assert(String(row.error).startsWith("made without its photos"), String(row.error));
+    photosDown = false;
+    answer = ANSWER;
+  });
   await t.step("the app's own keys can't reach any of it", async () => {
     for (const role of ["anon", "authenticated"]) {
-      for (const sql of ["select * from car_images", "select * from car_image_settings", "select car_image_remake('x')", "select car_image_settle(0, -5)"]) {
+      for (const sql of ["select * from car_images", "select * from car_image_settings", "select * from car_reference_sets", "select * from car_reference_photos", "select car_image_remake('x')", "select car_image_settle(0, -5)"]) {
         await db.exec(`set role ${role}`);
         const denied = await db.query(sql).then(() => false, (e) => /permission denied/.test(e.message));
         await db.exec("reset role");
