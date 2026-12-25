@@ -576,11 +576,13 @@ struct AddVehicleFlowView: View {
     }
 
     /// The VIN's engine, unless the car was changed by hand after the VIN lookup.
-    private var engineFromVIN: String? {
+    private var engineFromVIN: String? { unchangedVINResult?.engine }
+
+    private var unchangedVINResult: CarAPIService.VINDecodeResult? {
         guard vinInput.count == 17, let result = lookupManager.vinResult,
               result.year == selectedYear, result.make == selectedMake, result.model == selectedModel
         else { return nil }
-        return result.engine
+        return result
     }
 
     private func saveVehicle() {
@@ -602,6 +604,7 @@ struct AddVehicleFlowView: View {
             conditions: [],
             annualMileage: selectedAnnualMileage.isEmpty ? nil : selectedAnnualMileage,
             bodyStyle: selectedBodyStyle.isEmpty ? nil : selectedBodyStyle,
+            cab: unchangedVINResult.map { $0.cab ?? "" },
             engine: engineFromVIN
         )
         appState.addVehicle(vehicle)

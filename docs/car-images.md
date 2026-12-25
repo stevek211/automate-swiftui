@@ -29,7 +29,7 @@ and factory paint. Small badges and wheel-center logos are slightly garbled up c
   side, nose left) in Garage. They are made at the same time, but separately, so small details can differ: the test M2 CS got
   gold wheels in one and gray in the other.
 - The key is `2020_bmw_m2_cs_coupe_c1d_45_us_v1`. I added the body style, because a Civic sedan and hatchback would
-  otherwise share a picture. Without a verified paint code, the color's name takes its place.
+  otherwise share a picture, and a pickup's cab for the same reason (it comes from the VIN). Without a verified paint code, the color's name takes its place.
 
 | Part | Where |
 |---|---|
@@ -91,7 +91,7 @@ write the tables. Deleting an account removes that person's usage counts; the pi
 
 | Risk | What helps | What's left |
 |---|---|---|
-| Wrong wheels, badges or facelift | Generation in the prompt; doubts flagged | The main risk. Rare trims will be approximate |
+| Wrong wheels, badges or facelift | Generation, the model years with the same front end, and a pickup's cab are in the prompt; doubts flagged | The main risk. In a test of 15 Toyotas, a 2025 Corolla got the pre-2023 grille in most tries whatever the wording, and the checking model passed one. Reference photos may be the real fix (not tried) |
 | Checking model misses a fault | Transparency, cropping and size are checked by code | View, doors and generation are a model's opinion |
 | Color a bit off | RGB value in the prompt when known | Metallic paint varies with light |
 | Runaway cost | $5 a day, 12 new pictures (6 cars) per person per day, 2 tries each, off switch | Set a budget in OpenAI too |

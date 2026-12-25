@@ -1,13 +1,19 @@
 // Turns what the app sends into one exact car and one factory color. No network calls here.
 
 export const BODY_STYLES = ["Sedan", "Coupe", "Convertible", "Hatchback", "Wagon", "SUV", "Truck", "Van"] as const;
+/// Pickups only. The words after each go into the image prompt.
+export const CABS: Record<string, string> = {
+  "Regular Cab": "two doors and one row of seats",
+  "Extended Cab": "the shorter extended cab: full front doors, and rear doors and side windows clearly smaller than the front ones",
+  "Crew Cab": "the full crew cab with four full-size doors",
+};
 /// The app's basic colors (VehicleDatabase.colorOptions).
 export const BASIC_COLORS = [
   "Black", "White", "Silver", "Gray", "Red", "Blue", "Green", "Brown", "Beige", "Gold", "Orange", "Yellow", "Purple",
 ] as const;
 export const MARKET = "US";
 
-export interface Request { year: number; make: string; model: string; trim: string; bodyStyle: string; color: string }
+export interface Request { year: number; make: string; model: string; trim: string; bodyStyle: string; cab: string; color: string }
 export interface Color { name: string; rgb: number[] | null }
 export interface CatalogColor extends Color { trims: string[] }
 
@@ -15,6 +21,9 @@ export interface CatalogColor extends Color { trims: string[] }
 export interface Spec {
   real_car: boolean;
   year: number; make: string; model: string; trim: string; body_style: string; generation: string;
+  cab: string;
+  /// The model years that share this car's exterior, so a refresh in the middle of a generation isn't missed.
+  look_from: number | null; look_to: number | null;
   color_name: string; color_rgb: number[] | null; paint_code: string | null;
   color_source: "verified" | "catalog" | "model" | "generic";
   shades: Color[];
@@ -23,6 +32,7 @@ export interface Spec {
 /// What the text model answers, in the shape ANSWER_SCHEMA forces.
 export interface Answer {
   real_car: boolean; make: string; model: string; trim: string; body_style: string; generation: string;
+  look_from: number | null; look_to: number | null;
   color_family: string; color_match: string | null; confident: boolean; shades: { name: string; hex: string }[];
 }
 
@@ -44,9 +54,11 @@ export function parseRequest(body: unknown): Request | null {
   const make = name(b.make, 40), model = name(b.model, 60), trim = name(b.trim, 60), color = name(b.color, 60);
   const bodyStyle = name(b.bodyStyle, 20);
   if (!make || !model || trim === null || color === null || bodyStyle === null) return null;
+  const style = (BODY_STYLES as readonly string[]).includes(bodyStyle) ? bodyStyle : "";
   return {
     year, make, model, trim,
-    bodyStyle: (BODY_STYLES as readonly string[]).includes(bodyStyle) ? bodyStyle : "",
+    bodyStyle: style,
+    cab: style === "Truck" && typeof b.cab === "string" && Object.hasOwn(CABS, b.cab) ? b.cab : "",
     color: /^(unknown|other)$/i.test(color) ? "" : color,
   };
 }
@@ -54,11 +66,12 @@ export function parseRequest(body: unknown): Request | null {
 export const slug = (text: string) =>
   text.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
 
-export const specKey = (r: Request) => [r.year, r.make, r.model, r.trim, r.bodyStyle, r.color].map((p) => slug(String(p))).join("|");
+/// The cab is left out when there is none, so cars remembered before it was added keep their key.
+export const specKey = (r: Request) => [r.year, r.make, r.model, r.trim, r.bodyStyle, ...(r.cab ? [r.cab] : []), r.color].map((p) => slug(String(p))).join("|");
 
 /// "2020_bmw_m2_cs_coupe_c1d_45_us_v1". The body style is in there because one model can come in several.
 export const cacheKey = (s: Spec, angle: number, version: number) =>
-  [s.year, s.make, s.model, s.trim, s.body_style, s.paint_code ?? s.color_name, angle, MARKET, `v${version}`]
+  [s.year, s.make, s.model, s.trim, s.body_style, s.cab, s.paint_code ?? s.color_name, angle, MARKET, `v${version}`]
     .map((p) => slug(String(p))).filter(Boolean).join("_");
 
 const same = (a: string, b: string) => slug(a) === slug(b);
@@ -119,6 +132,9 @@ export function pickColor(requested: string, catalog: CatalogColor[], answer: An
 }
 
 export function buildSpec(request: Request, catalog: CatalogColor[], answer: Answer): Spec {
+  const { look_from: from, look_to: to } = answer;
+  // An answer that doesn't include the car's own year is wrong, so it isn't used.
+  const look = from !== null && to !== null && from <= request.year && request.year <= to && to - from < 20;
   // The names go into the image prompt, so an answer that isn't a plain name falls back to the checked request.
   const clean = (value: string, fallback: string, max = 60) => name(value, max) || fallback;
   return {
@@ -129,6 +145,9 @@ export function buildSpec(request: Request, catalog: CatalogColor[], answer: Ans
     trim: name(answer.trim, 60) ?? "",
     body_style: request.bodyStyle || (BODY_STYLES as readonly string[]).find((b) => b === answer.body_style) || "Sedan",
     generation: name(answer.generation, 80) ?? "",
+    cab: request.cab,
+    look_from: look ? from : null,
+    look_to: look ? to : null,
     paint_code: null,
     ...pickColor(request.color, catalog, answer),
   };
@@ -136,12 +155,13 @@ export function buildSpec(request: Request, catalog: CatalogColor[], answer: Ans
 
 export const ANSWER_SCHEMA = {
   type: "object", additionalProperties: false,
-  required: ["real_car", "make", "model", "trim", "body_style", "generation", "color_family", "color_match", "confident", "shades"],
+  required: ["real_car", "make", "model", "trim", "body_style", "generation", "look_from", "look_to", "color_family", "color_match", "confident", "shades"],
   properties: {
     real_car: { type: "boolean" },
     make: { type: "string" }, model: { type: "string" }, trim: { type: "string" },
     body_style: { type: "string", enum: [...BODY_STYLES] },
     generation: { type: "string" },
+    look_from: { type: ["integer", "null"] }, look_to: { type: ["integer", "null"] },
     color_family: { type: "string", enum: [...BASIC_COLORS] },
     color_match: { type: ["string", "null"] },
     confident: { type: "boolean" },
@@ -160,6 +180,7 @@ export const ANSWER_INSTRUCTIONS = `You identify cars sold in the US market. The
 - make, model, trim: the usual US names. trim is "" if the given trim is not a real trim of this car.
 - body_style: the given one if there is one, otherwise the most common for this model and trim.
 - generation: the generation and whether it is before or after the facelift, for that model year, e.g. "F87, LCI facelift". "" if unsure.
+- look_from, look_to: the first and last US model years sold with the same front end as this car (grille, headlights, bumper). Generations are often refreshed part-way, some more than once, so this is usually shorter than the whole generation. Null if unsure.
 - color_family: the basic color closest to the requested color.
 - color_match: the factory exterior color offered on this year, model and trim that best fits the requested color. If factory_colors is not empty, copy one of its names exactly. If none fits or you don't know, null.
 - confident: true only if you are sure color_match was offered on this exact year, model and trim.

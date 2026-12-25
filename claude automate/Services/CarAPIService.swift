@@ -36,6 +36,8 @@ enum CarAPIService {
         let driveType: String?
         /// NHTSA body class, e.g. "Sedan/Saloon", "Coupe", "Convertible/Cabriolet".
         var bodyClass: String? = nil
+        /// "Regular Cab", "Extended Cab" or "Crew Cab" for a pickup, when the VIN says.
+        var cab: String? = nil
     }
 
     private struct PaginatedResponse<T: Decodable>: Decodable {
@@ -243,7 +245,8 @@ enum CarAPIService {
             // Chassis codes typically contain slashes or are long alphanumeric codes
             if t.contains("/") { return nil }
             // Chassis codes like "ASV50L" — mix of letters and digits, 5+ chars, no spaces
-            if t.count >= 5, !t.contains(" "), t.range(of: "^[A-Z0-9]+$", options: .regularExpression) != nil {
+            if t.count >= 5, !t.contains(" "), t.contains(where: \.isNumber),
+               t.range(of: "^[A-Z0-9]+$", options: .regularExpression) != nil {
                 return nil
             }
             return t

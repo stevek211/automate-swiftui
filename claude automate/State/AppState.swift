@@ -322,7 +322,7 @@ class AppState {
     }
 
     /// Cars saved before body style was stored get it from their VIN, so the
-    /// car picture shows the right body (a C-Class sedan, not the convertible).
+    /// car picture shows the right body (a C-Class sedan, not the convertible). Pickups get their cab the same way.
     private func backfillBodyStyles() {
         // Normalize raw NHTSA classes ("Sedan/Saloon") saved by an earlier build.
         for index in vehicles.indices {
@@ -330,16 +330,18 @@ class AppState {
                 vehicles[index].bodyStyle = Vehicle.bodyStyle(fromNHTSA: style)
             }
         }
-        let missing = vehicles.filter { $0.bodyStyle == nil && ($0.vin?.count ?? 0) == 17 }
+        let missing = vehicles.filter {
+            ($0.bodyStyle == nil || ($0.bodyStyle == "Truck" && $0.cab == nil)) && ($0.vin?.count ?? 0) == 17
+        }
         guard !missing.isEmpty else { return }
         Task {
             for vehicle in missing {
                 guard let vin = vehicle.vin,
                       let decoded = try? await NHTSAVINService.decodeVIN(vin),
-                      let body = Vehicle.bodyStyle(fromNHTSA: decoded.bodyClass),
                       let index = vehicles.firstIndex(where: { $0.id == vehicle.id })
                 else { continue }
-                vehicles[index].bodyStyle = body
+                if vehicles[index].bodyStyle == nil { vehicles[index].bodyStyle = Vehicle.bodyStyle(fromNHTSA: decoded.bodyClass) }
+                vehicles[index].cab = decoded.cab ?? ""
             }
         }
     }

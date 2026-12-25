@@ -1,4 +1,4 @@
-import { MARKET, type Spec } from "./spec.ts";
+import { CABS, MARKET, type Spec } from "./spec.ts";
 
 /// One entry per camera angle, the same two IMAGIN gave us. To add one: describe it here, and add it to the app's CarAngle.
 /// 0 front, 45 front three-quarter, 90 driver side, 135 rear three-quarter, 180 rear,
@@ -36,6 +36,9 @@ export const ANGLES: Record<number, { camera: string[]; check: string }> = {
 
 const bullets = (lines: (string | false)[]) => lines.filter(Boolean).map((l) => `- ${l}`).join("\n");
 
+/// "2018 to 2021", or "" when we don't know.
+const years = (s: Spec) => s.look_from === null || s.look_to === null ? "" : s.look_from === s.look_to ? `${s.look_from}` : `${s.look_from} to ${s.look_to}`;
+
 /// Built only from a resolved Spec, never from text a person typed. Changed it? Raise image_version in car_image_settings.
 export function imagePrompt(s: Spec, angle: number): string {
   const car = [s.year, s.make, s.model, s.trim, s.body_style].filter(Boolean).join(" ");
@@ -48,6 +51,8 @@ ${bullets([
     `Exterior color: ${s.color_name}${rgb}`,
     s.paint_code !== null && `Manufacturer paint code: ${s.paint_code}`,
     s.generation !== "" && `Generation: ${s.generation}`,
+    years(s) !== "" && `Front end exactly as sold in model years ${years(s)} (grille, headlights and bumper), not the look from before or after those years`,
+    s.cab !== "" && `Cab: ${s.cab}, ${CABS[s.cab]}`,
     "Factory-stock configuration",
     "Correct model year and vehicle generation",
     "Correct trim-specific exterior styling",
@@ -116,7 +121,7 @@ export const CHECK_SCHEMA = {
 export const checkPrompt = (s: Spec, angle: number) =>
   `This picture should show a ${[s.year, s.make, s.model, s.trim, s.body_style].filter(Boolean).join(" ")}${
     s.generation && ` (${s.generation})`
-  } in ${s.color_name}, on a plain background. Answer for what you can see; use "unsure" when you can't tell.
+  }${years(s) && `, with the front end of model years ${years(s)},`}${s.cab && ` with the ${s.cab} (${CABS[s.cab]})`  } in ${s.color_name}, on a plain background. Answer for what you can see; use "unsure" when you can't tell.
 - right_car: does it look like that make, model and generation?
 - body_style: is it a ${s.body_style}?
 - door_count: is the number of doors on this side right for that car?

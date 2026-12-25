@@ -151,14 +151,14 @@ final class CarImageStore {
     private func ask(for vehicle: Vehicle, _ angle: CarAngle) async throws -> Reply {
         // Only what the picture depends on. Never the VIN.
         struct Body: Encodable {
-            let year: Int, make: String, model: String, trim: String?, bodyStyle: String?, color: String, angle: Int
+            let year: Int, make: String, model: String, trim: String?, bodyStyle: String?, cab: String?, color: String, angle: Int
         }
         var request = try await EdgeFunctions.authorizedRequest(url: EdgeFunctions.baseURL.appendingPathComponent("car-image"), method: "POST")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.timeoutInterval = 45
         request.httpBody = try JSONEncoder().encode(Body(
             year: vehicle.year, make: vehicle.make, model: vehicle.model, trim: vehicle.trim,
-            bodyStyle: vehicle.bodyStyle, color: vehicle.color, angle: angle.rawValue
+            bodyStyle: vehicle.bodyStyle, cab: vehicle.cab, color: vehicle.color, angle: angle.rawValue
         ))
         let (data, response) = try await URLSession.shared.data(for: request)
         guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
@@ -188,7 +188,9 @@ final class CarImageStore {
     private static func key(_ vehicle: Vehicle, _ angle: CarAngle) -> String { "\(carKey(vehicle))|\(angle.rawValue)" }
 
     private static func carKey(_ vehicle: Vehicle) -> String {
-        [String(vehicle.year), vehicle.make, vehicle.model, vehicle.trim ?? "", vehicle.bodyStyle ?? "", vehicle.color]
+        // The cab is added only when there is one, so pictures saved before it existed are still found.
+        let cab = vehicle.cab.map { $0.isEmpty ? [] : [$0] } ?? []
+        return ([String(vehicle.year), vehicle.make, vehicle.model, vehicle.trim ?? "", vehicle.bodyStyle ?? "", vehicle.color] + cab)
             .map { $0.trimmingCharacters(in: .whitespaces).lowercased() }
             .joined(separator: "|")
     }

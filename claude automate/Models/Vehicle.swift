@@ -23,6 +23,9 @@ struct Vehicle: Identifiable, Hashable, Codable {
     /// One of `bodyStyleOptions`, from the VIN lookup or the picker. Picks the
     /// right body in the car picture; nil when unknown.
     var bodyStyle: String? = nil
+    /// Pickups only: "Regular Cab", "Extended Cab" or "Crew Cab", from the VIN, for the car picture.
+    /// nil when never looked up, "" when the VIN doesn't say.
+    var cab: String? = nil
     /// e.g. "1.5L 4-cylinder turbo", from the VIN or the setup questions. nil when unknown.
     var engine: String? = nil
 
@@ -42,6 +45,15 @@ struct Vehicle: Identifiable, Hashable, Codable {
         if body.contains("sport utility") || body.contains("suv") || body.contains("crossover") { return "SUV" }
         if body.contains("pickup") || body.contains("truck") { return "Truck" }
         if body.contains("van") || body.contains("minivan") { return "Van" }
+        return nil
+    }
+
+    /// Maps an NHTSA cab type ("Crew/Super Crew/Crew Max", "Extra/Super/Quad/Double/King/Extended") to one of ours.
+    static func cab(fromNHTSA cabType: String?) -> String? {
+        guard let cab = cabType?.lowercased() else { return nil }
+        if cab.contains("crew") || cab.contains("mega") { return "Crew Cab" }
+        if cab.contains("extra") || cab.contains("extended") { return "Extended Cab" }
+        if cab.contains("regular") || cab.contains("standard") { return "Regular Cab" }
         return nil
     }
 

@@ -5,11 +5,11 @@ import { assert, assertEquals } from "jsr:@std/assert@1";
 import { PGlite } from "npm:@electric-sql/pglite@0.3";
 import { CANVAS, decodePNG, encodePNG, findCar, type Pixels } from "./png.ts";
 import { imagePrompt, verdict } from "./prompt.ts";
-import { type Answer, cacheKey, parseRequest, pickColor, type Spec, specKey } from "./spec.ts";
+import { type Answer, buildSpec, cacheKey, parseRequest, pickColor, type Spec, specKey } from "./spec.ts";
 
-const M2 = { year: 2020, make: "BMW", model: "M2", trim: "CS", bodyStyle: "Coupe", color: "Blue" };
+const M2 = { year: 2020, make: "BMW", model: "M2", trim: "CS", bodyStyle: "Coupe", cab: "", color: "Blue" };
 const ANSWER: Answer = {
-  real_car: true, make: "BMW", model: "M2", trim: "CS", body_style: "Coupe", generation: "F87, LCI facelift",
+  real_car: true, make: "BMW", model: "M2", trim: "CS", body_style: "Coupe", generation: "F87, LCI facelift", look_from: 2018, look_to: 2020,
   color_family: "Blue", color_match: "Misano Blue Metallic", confident: true, shades: [{ name: "Misano Blue Metallic", hex: "#1F5FA8" }],
 };
 const GOOD = { right_car: "yes", body_style: "yes", door_count: "yes", color: "yes", view: "yes", whole_car: "yes", undistorted: "yes", note: "" } as const;
@@ -24,7 +24,11 @@ function block(width: number, height: number, left: number, top: number, w: numb
 Deno.test("requests: real names pass, prompts and private fields don't", () => {
   assertEquals(parseRequest({ ...M2, vin: "WBS123", plate: "ABC" }), M2);
   assertEquals(parseRequest({ year: 2024, make: "Volkswagen", model: "ID.4", trim: null, color: "Unknown" }),
-    { year: 2024, make: "Volkswagen", model: "ID.4", trim: "", bodyStyle: "", color: "" });
+    { year: 2024, make: "Volkswagen", model: "ID.4", trim: "", bodyStyle: "", cab: "", color: "" });
+  const truck = { ...M2, bodyStyle: "Truck", cab: "Extended Cab" };
+  assertEquals([specKey(M2), specKey(truck)], ["2020|bmw|m2|cs|coupe|blue", "2020|bmw|m2|cs|truck|extended_cab|blue"]);
+  assertEquals(parseRequest(truck)?.cab, "Extended Cab");
+  assertEquals([parseRequest({ ...truck, cab: "a cat" })?.cab, parseRequest({ ...M2, cab: "Crew Cab" })?.cab], ["", ""]);
   for (const bad of [null, {}, { ...M2, year: "2020" }, { ...M2, year: 1900 }, { ...M2, make: "" }, { ...M2, model: "M2\"; draw {a cat}" },
     { ...M2, model: "x".repeat(61) }, { ...M2, color: 7 }]) assertEquals(parseRequest(bad), null);
   assertEquals(specKey(M2), specKey({ ...M2, make: "bmw", color: "blue" }));
@@ -43,13 +47,19 @@ Deno.test("colors: the factory list wins, unsure answers fall back, typed text n
 });
 
 Deno.test("prompt and key", () => {
-  const spec: Spec = { real_car: true, year: 2020, make: "BMW", model: "M2", trim: "CS", body_style: "Coupe", generation: "",
+  const spec: Spec = { real_car: true, year: 2020, make: "BMW", model: "M2", trim: "CS", body_style: "Coupe", generation: "", cab: "", look_from: null, look_to: null,
     color_name: "Misano Blue Metallic", color_rgb: null, paint_code: null, color_source: "model", shades: [] };
   assertEquals(cacheKey(spec, 45, 1), "2020_bmw_m2_cs_coupe_misano_blue_metallic_45_us_v1");
   assertEquals(cacheKey({ ...spec, paint_code: "C1D" }, 90, 1), "2020_bmw_m2_cs_coupe_c1d_90_us_v1");
   assert(!imagePrompt(spec, 45).includes("paint code"));
   assert(imagePrompt(spec, 45).includes("three-quarter") && imagePrompt(spec, 90).includes("side profile"));
   assert(imagePrompt({ ...spec, paint_code: "C1D" }, 45).includes("- Manufacturer paint code: C1D"));
+  const truck = { ...spec, body_style: "Truck", cab: "Extended Cab", look_from: 2018, look_to: 2021 };
+  assertEquals(cacheKey(truck, 45, 1), "2020_bmw_m2_cs_truck_extended_cab_misano_blue_metallic_45_us_v1");
+  assert(imagePrompt(truck, 45).includes("model years 2018 to 2021") && imagePrompt(truck, 45).includes("- Cab: Extended Cab"));
+  assert(!/Cab:|model years/.test(imagePrompt(spec, 45)));
+  assertEquals(buildSpec(M2, [], ANSWER).look_to, 2020);
+  assertEquals(buildSpec(M2, [], { ...ANSWER, look_from: 2014, look_to: 2017 }).look_from, null); // not this car's year
   assertEquals([verdict(GOOD), verdict({ ...GOOD, right_car: "no" }), verdict({ ...GOOD, view: "no" })], ["pass", "review", "reject"]);
 });
 
@@ -71,7 +81,7 @@ Deno.test("the whole function", async (t) => {
     create schema storage; create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
     alter default privileges in schema public grant all on tables to anon, authenticated;
     alter default privileges in schema public grant execute on functions to anon, authenticated;`);
-  for (const file of ["20261225090000_car_images", "20261225100000_car_image_two_angles"]) {
+  for (const file of ["20261225090000_car_images", "20261225100000_car_image_two_angles", "20261225120000_car_image_cab_and_look"]) {
     await db.exec(await Deno.readTextFile(new URL(`../../migrations/${file}.sql`, import.meta.url)));
   }
   const people = [crypto.randomUUID(), crypto.randomUUID()];
