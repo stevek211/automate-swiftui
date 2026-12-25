@@ -381,12 +381,9 @@ struct QuickLogView: View {
 
             detailField(label: "MILEAGE") {
                 TextField(vehicle.map { $0.mileage.formatted() } ?? "0", text: $mileageText)
+                    .mileageCommas($mileageText)
                     .font(.quicksandScaled(.medium, size: 16))
                     .keyboardType(.numberPad)
-                    .onChange(of: mileageText) { _, newValue in
-                        let formatted = formattedMileageInput(newValue)
-                        if formatted != newValue { mileageText = formatted }
-                    }
                     .focused($focusedField, equals: .mileage)
                     .id(QuickLogField.mileage)
             }

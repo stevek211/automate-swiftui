@@ -1,0 +1,101 @@
+{
+ "car": {
+  "year": 2013,
+  "make": "BMW",
+  "model": "3 Series",
+  "trim": "328i",
+  "engine": "2.0L Turbo Inline-4"
+ },
+ "status": "ok",
+ "guide": {
+  "url": "https://www.bmwusa.com/content/dam/bmw/marketUS/common/warranty-books/2013/2013-BMW-1Series-3Series-5Series-6Series-Z4-Service-Warranty-Information .pdf",
+  "pages": 52,
+  "file_date": "20121205",
+  "file_id": "e1c0ffc5f3924ac9"
+ },
+ "read_on": "2026-12-23",
+ "services": {
+  "engine_oil": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": null,
+   "page": 17,
+   "quote": "Engine oil As specified by CBS"
+  },
+  "tire_rotation": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "cabin_filter": {
+   "status": "from_guide",
+   "due": "months",
+   "every_months": 24,
+   "only_for": null,
+   "page": 16,
+   "quote": "Replace ventilation microfilter every 2 years based on the vehicle production date, or in connection with scheduled brake fluid change."
+  },
+  "engine_air_filter": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": null,
+   "page": 17,
+   "quote": "Air filter Replace at every 3rd Engine Oil Service"
+  },
+  "spark_plugs": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 60000,
+   "every_miles": 60000,
+   "every_months": null,
+   "only_for": "128i, 135i, 328i, 328i xDrive, 335i, 528i, 528i xDrive, 535i, 535i xDrive, 535i Gran Turismo, 535i xDrive Gran Turismo, 550i, 550i xDrive, 550i Gran Turismo, 550i xDrive Gran Turismo, 650i, 650i xDrive, Z4 sDrive28i",
+   "page": 17,
+   "quote": "Spark plugs (128i, 135i, 328i, 328i xDrive, 335i, 528i, 528i xDrive, 535i, 535i xDrive, 535i Gran Turismo, 535i xDrive Gran Turismo, 550i, 550i xDrive, 550i Gran Turismo, 550i xDrive Gran Turismo, 650i, 650i xDrive, Z4 sDrive28i) At every 4th Engine Oil Service (approximately 60,000 miles)"
+  },
+  "coolant": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "brake_fluid": {
+   "status": "from_guide",
+   "due": "months",
+   "every_months": 24,
+   "only_for": null,
+   "page": 15,
+   "quote": "Brake Fluid Service: Change brake fluid every two years, or when specified by CBS."
+  },
+  "transmission_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "transfer_case_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "differential_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "drive_belt": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "brake_inspection": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": null,
+   "page": 16,
+   "quote": "Brake discs: Check surface and thickness, replace as necessary."
+  },
+  "fuel_filter": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "timing_belt": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  }
+ }
+}

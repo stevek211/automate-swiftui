@@ -73,6 +73,10 @@ struct ServicePlanItem: Identifiable, Hashable {
     let name: String
     let action: ServiceAction
     let category: String // oil, tires, brakes, filters, etc. — drives icon choice
+    /// A condition or tip from the manufacturer's guide, shown under the name.
+    var note: String? = nil
+    /// Only needed when `note` applies, so it isn't counted or logged as due.
+    var isConditional = false
 }
 
 struct ServicePlanMilestone: Identifiable, Hashable {
@@ -81,12 +85,18 @@ struct ServicePlanMilestone: Identifiable, Hashable {
     let items: [ServicePlanItem]
 
     var replacements: [ServicePlanItem] {
-        items.filter { $0.action.group == .replacements }
+        items.filter { $0.action.group == .replacements && !$0.isConditional }
     }
 
     var inspections: [ServicePlanItem] {
-        items.filter { $0.action.group == .inspections }
+        items.filter { $0.action.group == .inspections && !$0.isConditional }
     }
+
+    /// Items needed only if their note applies ("only if your last oil change didn't use 0W-20").
+    var conditionals: [ServicePlanItem] { items.filter(\.isConditional) }
+
+    /// Items that are due whatever the owner's situation.
+    var dueItems: [ServicePlanItem] { items.filter { !$0.isConditional } }
 
     var replaceCount: Int { replacements.count }
 }
@@ -129,6 +139,8 @@ struct OEMScheduleSource: Codable, Hashable, Identifiable {
     let type: String   // "official" | "dealer" | "specialist" | "forum"
     let name: String
     let url: String?
+    /// Shown above the plan when the mileages aren't from this exact car's own guide.
+    var label: String? = nil
 
     var id: String { name + (url ?? "") }
 
@@ -146,6 +158,12 @@ struct OEMScheduleItemInput: Codable, Hashable {
         case recurringAfterFirst = "recurring_after_first"
     }
 
+    /// Why a service has no mileage or time of its own. Such a service is never given a typical one.
+    enum Timing: String, Codable {
+        case dashboard // the car's own reminder decides
+        case unknown   // we looked and couldn't settle it
+    }
+
     let name: String
     let action: ServiceAction
     let category: String
@@ -154,8 +172,18 @@ struct OEMScheduleItemInput: Codable, Hashable {
     let firstDueMiles: Int?
     let subsequentIntervalMiles: Int?
     let severeOnly: Bool
+    /// A condition or tip from the manufacturer's guide. Optional so older saved schedules still load.
+    var note: String? = nil
+    /// True when the service is only needed if `note` applies.
+    var conditional: Bool? = nil
+    /// Set only when the guide gives a time and no mileage ("every 3 years"). Shown apart
+    /// from the mileage timeline.
+    var intervalMonths: Int? = nil
+    /// The first time it's due, when that differs from the repeat ("at 3 years, then every 2").
+    var firstDueMonths: Int? = nil
+    var timing: Timing? = nil
 
-    /// Convenience factory from the raw JSON-ish strings the Perplexity schema uses.
+    /// Convenience factory from the raw strings our schedules use.
     static func make(
         name: String,
         action: String,
@@ -164,7 +192,12 @@ struct OEMScheduleItemInput: Codable, Hashable {
         intervalMiles: Int?,
         firstDueMiles: Int?,
         subsequentIntervalMiles: Int?,
-        severeOnly: Bool = false
+        severeOnly: Bool = false,
+        note: String? = nil,
+        conditional: Bool? = nil,
+        intervalMonths: Int? = nil,
+        firstDueMonths: Int? = nil,
+        timing: Timing? = nil
     ) -> OEMScheduleItemInput {
         OEMScheduleItemInput(
             name: name,
@@ -174,7 +207,12 @@ struct OEMScheduleItemInput: Codable, Hashable {
             intervalMiles: intervalMiles,
             firstDueMiles: firstDueMiles,
             subsequentIntervalMiles: subsequentIntervalMiles,
-            severeOnly: severeOnly
+            severeOnly: severeOnly,
+            note: note,
+            conditional: conditional,
+            intervalMonths: intervalMonths,
+            firstDueMonths: firstDueMonths,
+            timing: timing
         )
     }
 }

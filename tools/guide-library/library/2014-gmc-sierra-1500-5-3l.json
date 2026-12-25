@@ -1,0 +1,140 @@
+{
+ "car": {
+  "year": 2014,
+  "make": "GMC",
+  "model": "Sierra 1500",
+  "trim": "",
+  "engine": "5.3L V8"
+ },
+ "status": "ok",
+ "guide": {
+  "url": "https://contentdelivery.ext.gm.com/content/dam/cope/en_us/public/pdf_assets/active/owners_manuals_browse/2014/2k14sierra_23188200C-2.pdf",
+  "pages": 544,
+  "file_date": "20140606",
+  "file_id": "10253cd43707827f"
+ },
+ "read_on": "2026-12-23",
+ "services": {
+  "engine_oil": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": 12,
+   "only_for": null,
+   "page": 483,
+   "quote": "The engine oil and filter must be changed at least once a year and the oil life system must be reset."
+  },
+  "tire_rotation": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 7500,
+   "every_miles": 7500,
+   "every_months": null,
+   "only_for": null,
+   "page": 483,
+   "quote": "Rotate the tires, if recommended for the vehicle, and perform the following services."
+  },
+  "cabin_filter": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 22500,
+   "every_miles": 22500,
+   "every_months": 24,
+   "only_for": null,
+   "page": 485,
+   "quote": "Replace passenger compartment air filter. (1)"
+  },
+  "engine_air_filter": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 45000,
+   "every_miles": 45000,
+   "every_months": 48,
+   "only_for": null,
+   "page": 485,
+   "quote": "Replace engine air cleaner filter. (3)"
+  },
+  "spark_plugs": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 97500,
+   "every_miles": 97500,
+   "every_months": null,
+   "only_for": null,
+   "page": 485,
+   "quote": "Replace spark plugs. Inspect spark plug wires."
+  },
+  "coolant": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 150000,
+   "every_miles": 150000,
+   "every_months": 60,
+   "only_for": null,
+   "page": 485,
+   "quote": "Drain and fill engine cooling system. (5)"
+  },
+  "brake_fluid": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 150000,
+   "every_miles": 150000,
+   "every_months": 120,
+   "only_for": null,
+   "page": 485,
+   "quote": "Replace brake fluid. (7)"
+  },
+  "transmission_fluid": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 97500,
+   "every_miles": 97500,
+   "every_months": null,
+   "only_for": "automatic transmission",
+   "page": 485,
+   "quote": "Change automatic transmission fluid. Change"
+  },
+  "transfer_case_fluid": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 97500,
+   "every_miles": 97500,
+   "every_months": null,
+   "only_if_equipped": "four-wheel drive",
+   "only_for": "if equipped with 4WD",
+   "page": 485,
+   "quote": "Change transfer case fluid, if equipped with"
+  },
+  "differential_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "drive_belt": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 150000,
+   "every_miles": 150000,
+   "every_months": 120,
+   "only_for": null,
+   "page": 485,
+   "quote": "Visually inspect accessory drive belts. (6)"
+  },
+  "brake_inspection": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 7500,
+   "every_miles": 7500,
+   "every_months": null,
+   "only_for": null,
+   "page": 484,
+   "quote": "Inspect brake system."
+  },
+  "fuel_filter": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "timing_belt": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  }
+ }
+}

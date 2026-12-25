@@ -1,0 +1,155 @@
+{
+ "Acura": [
+  "acura.com",
+  "honda.com"
+ ],
+ "Audi": [
+  "audiusa.com",
+  "audi.com",
+  "vw.com"
+ ],
+ "BMW": [
+  "bmwusa.com",
+  "bmw.com"
+ ],
+ "Buick": [
+  "buick.com",
+  "gm.com"
+ ],
+ "Cadillac": [
+  "cadillac.com",
+  "gm.com"
+ ],
+ "Chevrolet": [
+  "chevrolet.com",
+  "gm.com"
+ ],
+ "Chrysler": [
+  "chrysler.com",
+  "mopar.com"
+ ],
+ "Dodge": [
+  "dodge.com",
+  "mopar.com"
+ ],
+ "Ford": [
+  "ford.com",
+  "fordservicecontent.com",
+  "motorcraftservice.com"
+ ],
+ "Genesis": [
+  "genesis.com"
+ ],
+ "GMC": [
+  "gmc.com",
+  "gm.com"
+ ],
+ "Honda": [
+  "honda.com"
+ ],
+ "Hyundai": [
+  "hyundaiusa.com",
+  "hyundai.com"
+ ],
+ "Infiniti": [
+  "infinitiusa.com"
+ ],
+ "Jeep": [
+  "jeep.com",
+  "mopar.com"
+ ],
+ "Kia": [
+  "kia.com"
+ ],
+ "Lexus": [
+  "lexus.com",
+  "toyota.com"
+ ],
+ "Lincoln": [
+  "lincoln.com",
+  "fordservicecontent.com"
+ ],
+ "Mazda": [
+  "mazdausa.com"
+ ],
+ "Mercedes-Benz": [
+  "mbusa.com",
+  "mercedes-benz.com"
+ ],
+ "Mitsubishi": [
+  "mitsubishicars.com"
+ ],
+ "Nissan": [
+  "nissanusa.com"
+ ],
+ "Porsche": [
+  "porsche.com"
+ ],
+ "Ram": [
+  "ramtrucks.com",
+  "mopar.com"
+ ],
+ "Subaru": [
+  "subaru.com"
+ ],
+ "Tesla": [
+  "tesla.com"
+ ],
+ "Toyota": [
+  "toyota.com"
+ ],
+ "Volkswagen": [
+  "vw.com",
+  "volkswagen.com"
+ ],
+ "Volvo": [
+  "volvocars.com"
+ ],
+ "MINI": [
+  "miniusa.com",
+  "mini.com"
+ ],
+ "Land Rover": [
+  "landrover.com",
+  "landroverusa.com"
+ ],
+ "Jaguar": [
+  "jaguar.com",
+  "jaguarusa.com"
+ ],
+ "Pontiac": [
+  "gm.com"
+ ],
+ "Saturn": [
+  "gm.com"
+ ],
+ "Alfa Romeo": [
+  "alfaromeousa.com",
+  "mopar.com"
+ ],
+ "Fiat": [
+  "fiatusa.com",
+  "mopar.com"
+ ],
+ "Maserati": [
+  "maserati.com",
+  "maseratiusa.com"
+ ],
+ "Mercury": [
+  "ford.com",
+  "fordservicecontent.com",
+  "motorcraftservice.com"
+ ],
+ "Suzuki": [
+  "suzukiauto.com",
+  "suzuki.com"
+ ],
+ "Scion": [
+  "scion.com",
+  "toyota.com"
+ ],
+ "Saab": [
+  "saabusa.com",
+  "gm.com"
+ ]
+}

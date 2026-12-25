@@ -1,0 +1,11 @@
+{
+ "car": {
+  "year": 2014,
+  "make": "Porsche",
+  "model": "911",
+  "trim": "Carrera",
+  "engine": "3.4L Boxer-6"
+ },
+ "status": "no_guide",
+ "guide": null
+}

@@ -1,0 +1,72 @@
+[
+ {
+  "year": 2014,
+  "make": "Dodge",
+  "model": "Grand Caravan",
+  "trim": "",
+  "engine": "3.6L V6"
+ },
+ {
+  "year": 2015,
+  "make": "Jeep",
+  "model": "Wrangler",
+  "trim": "",
+  "engine": "3.6L V6"
+ },
+ {
+  "year": 2018,
+  "make": "Volkswagen",
+  "model": "Tiguan",
+  "trim": "",
+  "engine": "2.0L Turbo Inline-4"
+ },
+ {
+  "year": 2019,
+  "make": "Mitsubishi",
+  "model": "Outlander",
+  "trim": "",
+  "engine": "2.4L Inline-4"
+ },
+ {
+  "year": 2019,
+  "make": "Ram",
+  "model": "1500",
+  "trim": "",
+  "engine": "5.7L HEMI V8"
+ },
+ {
+  "year": 2020,
+  "make": "Chevrolet",
+  "model": "Equinox",
+  "trim": "",
+  "engine": "1.5L Turbo Inline-4"
+ },
+ {
+  "year": 2022,
+  "make": "Audi",
+  "model": "Q5",
+  "trim": "",
+  "engine": "2.0L Turbo Inline-4"
+ },
+ {
+  "year": 2022,
+  "make": "Subaru",
+  "model": "Outback",
+  "trim": "",
+  "engine": "2.5L Boxer-4"
+ },
+ {
+  "year": 2023,
+  "make": "Ford",
+  "model": "F-150",
+  "trim": "",
+  "engine": "2.7L Twin-Turbo V6"
+ },
+ {
+  "year": 2024,
+  "make": "Nissan",
+  "model": "Rogue",
+  "trim": "",
+  "engine": "1.5L Turbo Inline-3"
+ }
+]

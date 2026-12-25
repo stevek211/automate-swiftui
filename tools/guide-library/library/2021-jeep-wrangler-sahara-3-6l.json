@@ -1,0 +1,118 @@
+{
+ "car": {
+  "year": 2021,
+  "make": "Jeep",
+  "model": "Wrangler",
+  "trim": "Sahara",
+  "engine": "3.6L V6",
+  "drive": "automatic, four-wheel drive"
+ },
+ "status": "ok",
+ "guide": {
+  "url": "https://vehicleinfo.mopar.com/assets/publications/en-us/Jeep/2021/Wrangler/5690670_21_JL_OM_EN_USC_DIGITAL_E5.pdf",
+  "pages": 380,
+  "file_date": "",
+  "file_id": "327691234c6a544a"
+ },
+ "read_on": "2026-12-23",
+ "services": {
+  "engine_oil": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 10000,
+   "every_miles": 10000,
+   "every_months": 12,
+   "only_for": "GASOLINE ENGINE",
+   "page": 298,
+   "quote": "Under no circumstances should oil change intervals exceed 10,000 miles (16,000 km), 12 months or 350 hours of engine run time, whichever comes first."
+  },
+  "tire_rotation": {
+   "status": "estimate",
+   "due": "miles",
+   "first_miles": 10000,
+   "every_miles": 10000,
+   "every_months": 12,
+   "only_for": "GASOLINE ENGINE",
+   "page": 298,
+   "quote": "Rotate at the first sign of irregular wear, even if it occurs before the oil indicator system turns on."
+  },
+  "cabin_filter": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 20000,
+   "every_miles": 20000,
+   "every_months": 24,
+   "only_for": "GASOLINE ENGINE",
+   "page": 299,
+   "quote": "Replace cabin air filter."
+  },
+  "engine_air_filter": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 30000,
+   "every_miles": 30000,
+   "every_months": 36,
+   "only_for": "GASOLINE ENGINE",
+   "page": 299,
+   "quote": "Replace engine air cleaner filter."
+  },
+  "spark_plugs": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 100000,
+   "every_miles": 100000,
+   "every_months": null,
+   "only_for": "3.6L Engine",
+   "page": 300,
+   "quote": "Replace spark plugs \u2013 3.6L Engine**"
+  },
+  "coolant": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 150000,
+   "every_miles": 150000,
+   "every_months": 120,
+   "only_for": "GASOLINE ENGINE",
+   "page": 300,
+   "quote": "Flush and replace the engine, intercooler\n(if equipped) coolant at 10 years or\n150,000 miles (240,000 km) whichever\ncomes first."
+  },
+  "brake_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "transmission_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "transfer_case_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "differential_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "drive_belt": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "brake_inspection": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 10000,
+   "every_miles": 10000,
+   "every_months": 12,
+   "only_for": null,
+   "page": 298,
+   "quote": "Inspect brake pads, shoes, rotors, drums, hoses and parking brake."
+  },
+  "fuel_filter": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "timing_belt": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  }
+ }
+}

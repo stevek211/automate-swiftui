@@ -1,0 +1,129 @@
+{
+ "car": {
+  "year": 2025,
+  "make": "Nissan",
+  "model": "Sentra",
+  "trim": "",
+  "engine": "2.0L Inline-4"
+ },
+ "status": "ok",
+ "guide": {
+  "url": "https://www.nissanusa.com/content/dam/Nissan/us/manuals-and-guides/sentra/2025/2025-nissan-sentra-owner-manual.pdf",
+  "pages": 566,
+  "file_date": "20250203",
+  "file_id": "23edfc80a5c74605"
+ },
+ "read_on": "2026-12-23",
+ "services": {
+  "engine_oil": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 10000,
+   "every_miles": 10000,
+   "every_months": 12,
+   "only_for": "2.0L 4 CYLINDER (MR20DD engine model)",
+   "page": 511,
+   "quote": "Replace engine oil & filter (1)"
+  },
+  "tire_rotation": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 5000,
+   "every_miles": 5000,
+   "every_months": 6,
+   "only_for": "2.0L 4 CYLINDER (MR20DD engine model)",
+   "page": 511,
+   "quote": "Tire rotation"
+  },
+  "cabin_filter": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 15000,
+   "every_miles": 15000,
+   "every_months": 18,
+   "only_for": "2.0L 4 CYLINDER (MR20DD engine model)",
+   "page": 512,
+   "quote": "Replace in-cabin microfilter"
+  },
+  "engine_air_filter": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 30000,
+   "every_miles": 30000,
+   "every_months": 36,
+   "only_for": "2.0L 4 CYLINDER (MR20DD engine model)",
+   "page": 514,
+   "quote": "Replace air cleaner filter (1)"
+  },
+  "spark_plugs": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 105000,
+   "every_miles": 105000,
+   "every_months": 126,
+   "only_for": "2.0L 4 CYLINDER (MR20DD engine model)",
+   "page": 523,
+   "quote": "Replace spark plugs"
+  },
+  "coolant": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 105000,
+   "every_miles": 75000,
+   "every_months": 84,
+   "only_for": "2.0L 4 CYLINDER (MR20DD engine model)",
+   "page": 523,
+   "quote": "Replace engine coolant * (1)"
+  },
+  "brake_fluid": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 20000,
+   "every_miles": 20000,
+   "every_months": 24,
+   "only_for": "2.0L 4 CYLINDER (MR20DD engine model)",
+   "page": 513,
+   "quote": "Replace brake fluid"
+  },
+  "transmission_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "transfer_case_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "differential_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "drive_belt": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 40000,
+   "every_miles": 10000,
+   "every_months": 48,
+   "only_for": "2.0L 4 CYLINDER (MR20DD engine model)",
+   "page": 515,
+   "quote": "Engine drive belts*"
+  },
+  "brake_inspection": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 10000,
+   "every_miles": 10000,
+   "every_months": 12,
+   "only_for": "2.0L 4 CYLINDER (MR20DD engine model)",
+   "page": 511,
+   "quote": "Brake pads & rotors"
+  },
+  "fuel_filter": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "timing_belt": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  }
+ }
+}

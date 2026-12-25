@@ -8,30 +8,33 @@ every change to Supabase through `Services/CloudSync.swift`.
 | Table | Holds | From |
 |---|---|---|
 | `vehicles` | cars | `Vehicle` |
-| `service_logs` | logged services and "AutoGuard Baseline" estimates (`is_baseline`) | `ServiceLog` |
+| `service_logs` | logged services and "AutoGuard Baseline" estimates | `ServiceLog` |
 | `maintenance_items` | upcoming / overdue items | `MaintenanceItem` |
 | `vehicle_documents` | receipts, insurance, registration; file in Storage bucket `vehicle-documents` at `<user id>/<file name>` | `VehicleDocument` |
 | `vehicle_oem_schedules` | manufacturer schedule and its sources, as JSON, one row per car | `OEMScheduleItemInput`, `OEMScheduleSource` |
 
 Every table has `user_id`, `created_at`, `updated_at` and `deleted_at` (rows are
-soft-deleted), and row level security that lets a user reach only their own
-rows. Child rows must point at a car of the same user.
+soft-deleted; deleted files are removed for good), and row level security that
+lets a user reach only their own rows.
 
 ## Applying the migration
 
-Run `migrations/20261213000000_user_data.sql` once, either with the Supabase CLI
-(`supabase db push`) or by pasting it into the dashboard's SQL editor. It is safe
-to run again. It assumes nothing about the existing `vehicles` table beyond its
-name; check its column types against the file first.
+`migrations/20261224110000_user_backup.sql` only adds columns, two tables and a
+private bucket, and is safe to run twice. Dev gets it with `supabase db push`.
+For prod, take a backup (`prod/backup_app_data.sql`), then paste it into the SQL
+editor. **Do this before releasing a build with CloudSync**: without the new
+columns the server refuses every car the app sends.
+
+`prod/check_car_lookups.sql` expects 21 access rules in prod. This adds two.
 
 ## What the app does
 
 - Every add, edit and delete is sent right away, in order.
-- On sign-in, a phone with no saved cars downloads the user's data (document
-  files included) and skips onboarding.
-- On the first launch of the build with CloudSync, and after any failed send,
-  the app uploads everything saved on the phone. That is the one-time move of
-  data saved before this existed.
-- Not yet: merging edits from two phones (last write wins, and a phone that has
-  data never pulls), and deleting the user's rows and files on account deletion
-  (`on delete cascade` removes rows once the auth user is deleted server-side).
+- On sign-in, a phone with no saved cars downloads the user's data and skips
+  onboarding; receipts and other files follow in the background. If that fails,
+  it is tried again and merged with anything added meanwhile.
+- The first launch of the build with CloudSync uploads everything saved on the
+  phone. So does any launch or return to the app after a failed or interrupted send.
+- Not yet: merging edits from two phones (last write wins, and a phone that had
+  data before this never pulls), setup answers for a schedule still being looked
+  up, and deleting the user's rows and files on account deletion.

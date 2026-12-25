@@ -1,0 +1,124 @@
+{
+ "car": {
+  "year": 2012,
+  "make": "Chrysler",
+  "model": "300",
+  "trim": "",
+  "engine": "3.6L V6"
+ },
+ "status": "ok",
+ "guide": {
+  "url": "https://vehicleinfo.mopar.com/assets/publications/en-us/Chrysler/2012/300/319.pdf",
+  "pages": 576,
+  "file_date": "20130104",
+  "file_id": "b9741b38e490e9b9"
+ },
+ "read_on": "2026-12-23",
+ "services": {
+  "engine_oil": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 8000,
+   "every_miles": 8000,
+   "every_months": 6,
+   "only_for": null,
+   "page": 529,
+   "quote": "Under no circumstances should oil change intervals exceed 8,000 miles (13 000 km) or six months, whichever comes first."
+  },
+  "tire_rotation": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 8000,
+   "every_miles": 8000,
+   "every_months": 6,
+   "only_for": null,
+   "page": 531,
+   "quote": "Rotate the tires, rotate at the first sign of irregular wear, even if it occurs before 8,000 miles (13 000 km)."
+  },
+  "cabin_filter": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 16000,
+   "every_miles": 16000,
+   "every_months": 12,
+   "only_for": null,
+   "page": 531,
+   "quote": "Replace the air conditioning filter."
+  },
+  "engine_air_filter": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 32000,
+   "every_miles": 32000,
+   "every_months": 24,
+   "only_for": null,
+   "page": 532,
+   "quote": "Replace the engine air cleaner filter."
+  },
+  "spark_plugs": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 96000,
+   "every_miles": 96000,
+   "every_months": 72,
+   "only_for": "3.6L Engine",
+   "page": 538,
+   "quote": "Replace the spark plugs (3.6L Engine)."
+  },
+  "coolant": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 104000,
+   "every_miles": 104000,
+   "every_months": 60,
+   "only_for": null,
+   "page": 536,
+   "quote": "Flush and replace the engine coolant at 60 months or 104,000 miles (169 000 km) whichever comes first."
+  },
+  "brake_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "transmission_fluid": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 120000,
+   "every_miles": 120000,
+   "every_months": 90,
+   "only_if_equipped": "five-speed transmission",
+   "only_for": "five-speed transmission only",
+   "page": 540,
+   "quote": "Change the automatic transmission fluid and filter (five-speed transmission only)."
+  },
+  "transfer_case_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "differential_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "drive_belt": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "brake_inspection": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 16000,
+   "every_miles": 16000,
+   "every_months": 12,
+   "only_for": null,
+   "page": 531,
+   "quote": "Inspect the brake linings, replace if necessary."
+  },
+  "fuel_filter": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "timing_belt": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  }
+ }
+}

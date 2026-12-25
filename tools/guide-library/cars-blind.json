@@ -1,0 +1,142 @@
+[
+{
+"year": 2018,
+"make": "Honda",
+"model": "Accord",
+"trim": "EX",
+"engine": "1.5L Turbo Inline-4"
+},
+{
+"year": 2016,
+"make": "Honda",
+"model": "Pilot",
+"trim": "EX-L",
+"engine": "3.5L V6"
+},
+{
+"year": 2019,
+"make": "Nissan",
+"model": "Rogue",
+"trim": "SV",
+"engine": "2.5L Inline-4"
+},
+{
+"year": 2017,
+"make": "Ford",
+"model": "Escape",
+"trim": "SE",
+"engine": "1.5L Turbo Inline-4"
+},
+{
+"year": 2020,
+"make": "Ford",
+"model": "Explorer",
+"trim": "XLT",
+"engine": "2.3L Turbo Inline-4"
+},
+{
+"year": 2016,
+"make": "Chevrolet",
+"model": "Malibu",
+"trim": "LT",
+"engine": "1.5L Turbo Inline-4"
+},
+{
+"year": 2018,
+"make": "Chevrolet",
+"model": "Equinox",
+"trim": "LT",
+"engine": "1.5L Turbo Inline-4"
+},
+{
+"year": 2019,
+"make": "Hyundai",
+"model": "Santa Fe",
+"trim": "SEL",
+"engine": "2.4L Inline-4"
+},
+{
+"year": 2017,
+"make": "Kia",
+"model": "Sorento",
+"trim": "LX",
+"engine": "2.4L Inline-4"
+},
+{
+"year": 2019,
+"make": "Subaru",
+"model": "Forester",
+"trim": "Premium",
+"engine": "2.5L Boxer-4"
+},
+{
+"year": 2018,
+"make": "Mazda",
+"model": "CX-5",
+"trim": "Touring",
+"engine": "2.5L Inline-4"
+},
+{
+"year": 2017,
+"make": "Jeep",
+"model": "Grand Cherokee",
+"trim": "Laredo",
+"engine": "3.6L V6"
+},
+{
+"year": 2019,
+"make": "Ram",
+"model": "1500",
+"trim": "Big Horn",
+"engine": "5.7L V8"
+},
+{
+"year": 2020,
+"make": "Volkswagen",
+"model": "Tiguan",
+"trim": "SE",
+"engine": "2.0L Turbo Inline-4"
+},
+{
+"year": 2019,
+"make": "BMW",
+"model": "X3",
+"trim": "xDrive30i",
+"engine": "2.0L Turbo Inline-4"
+},
+{
+"year": 2018,
+"make": "Audi",
+"model": "Q5",
+"trim": "Premium Plus",
+"engine": "2.0L Turbo Inline-4"
+},
+{
+"year": 2017,
+"make": "Mercedes-Benz",
+"model": "GLC300",
+"trim": "",
+"engine": "2.0L Turbo Inline-4"
+},
+{
+"year": 2016,
+"make": "Acura",
+"model": "MDX",
+"trim": "",
+"engine": "3.5L V6"
+},
+{
+"year": 2020,
+"make": "GMC",
+"model": "Acadia",
+"trim": "SLT",
+"engine": "3.6L V6"
+},
+{
+"year": 2018,
+"make": "Lexus",
+"model": "RX 350",
+"trim": "",
+"engine": "3.5L V6"
+}
+]

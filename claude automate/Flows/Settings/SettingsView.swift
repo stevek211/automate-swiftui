@@ -13,7 +13,6 @@ struct SettingsView: View {
     @AppStorage("settings.tipsAndExplainers") private var tipsAndExplainers = true
 
     @State private var showLogoutConfirmation = false
-    @State private var cacheClearedMessage: String?
 
     private var ink: Color { Color.garageInk }
     private var muted: Color { Color.settingsMuted }
@@ -308,18 +307,6 @@ struct SettingsView: View {
                     .toggleStyle(SettingsSwitchStyle())
                 }
                 .frame(minHeight: 48)
-
-                linkRow("Clear OEM schedule cache", icon: "settings-icon-help", showsChevron: false) {
-                    let count = AIMaintenanceAnalyzer.clearCache()
-                    cacheClearedMessage = count == 0
-                        ? "No cached schedules to clear."
-                        : "Cleared \(count) cached schedule\(count == 1 ? "" : "s")."
-                }
-                if let msg = cacheClearedMessage {
-                    Text(msg)
-                        .font(.quicksand(.regular, size: 13))
-                        .foregroundStyle(muted)
-                }
 
                 paletteRow
             }

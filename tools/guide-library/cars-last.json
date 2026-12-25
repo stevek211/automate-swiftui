@@ -1,0 +1,142 @@
+[
+ {
+  "year": 2021,
+  "make": "Genesis",
+  "model": "G70",
+  "trim": "",
+  "engine": "3.3L Twin-Turbo V6"
+ },
+ {
+  "year": 2018,
+  "make": "Alfa Romeo",
+  "model": "Giulia",
+  "trim": "",
+  "engine": "2.0L Turbo Inline-4"
+ },
+ {
+  "year": 2015,
+  "make": "Fiat",
+  "model": "500",
+  "trim": "",
+  "engine": "1.4L Inline-4"
+ },
+ {
+  "year": 2017,
+  "make": "Maserati",
+  "model": "Ghibli",
+  "trim": "",
+  "engine": "3.0L Twin-Turbo V6"
+ },
+ {
+  "year": 2009,
+  "make": "Mercury",
+  "model": "Milan",
+  "trim": "",
+  "engine": "2.3L Inline-4"
+ },
+ {
+  "year": 2012,
+  "make": "Suzuki",
+  "model": "Kizashi",
+  "trim": "",
+  "engine": "2.4L Inline-4"
+ },
+ {
+  "year": 2014,
+  "make": "Scion",
+  "model": "tC",
+  "trim": "",
+  "engine": "2.5L Inline-4"
+ },
+ {
+  "year": 2010,
+  "make": "Saab",
+  "model": "9-3",
+  "trim": "",
+  "engine": "2.0L Turbo Inline-4"
+ },
+ {
+  "year": 2019,
+  "make": "Cadillac",
+  "model": "XT5",
+  "trim": "",
+  "engine": "3.6L V6"
+ },
+ {
+  "year": 2020,
+  "make": "Infiniti",
+  "model": "QX60",
+  "trim": "",
+  "engine": "3.5L V6"
+ },
+ {
+  "year": 2017,
+  "make": "Lincoln",
+  "model": "MKC",
+  "trim": "",
+  "engine": "2.0L Turbo Inline-4"
+ },
+ {
+  "year": 2019,
+  "make": "Volvo",
+  "model": "XC60",
+  "trim": "",
+  "engine": "2.0L Turbo Inline-4"
+ },
+ {
+  "year": 2020,
+  "make": "Kia",
+  "model": "Soul",
+  "trim": "",
+  "engine": "2.0L Inline-4"
+ },
+ {
+  "year": 2018,
+  "make": "Hyundai",
+  "model": "Kona",
+  "trim": "",
+  "engine": "2.0L Inline-4"
+ },
+ {
+  "year": 2022,
+  "make": "Jeep",
+  "model": "Gladiator",
+  "trim": "",
+  "engine": "3.6L V6"
+ },
+ {
+  "year": 2021,
+  "make": "Nissan",
+  "model": "Murano",
+  "trim": "",
+  "engine": "3.5L V6"
+ },
+ {
+  "year": 2016,
+  "make": "Honda",
+  "model": "Fit",
+  "trim": "",
+  "engine": "1.5L Inline-4"
+ },
+ {
+  "year": 2022,
+  "make": "Volkswagen",
+  "model": "Taos",
+  "trim": "",
+  "engine": "1.5L Turbo Inline-4"
+ },
+ {
+  "year": 2020,
+  "make": "BMW",
+  "model": "X1",
+  "trim": "",
+  "engine": "2.0L Turbo Inline-4"
+ },
+ {
+  "year": 2019,
+  "make": "Lexus",
+  "model": "NX 300",
+  "trim": "",
+  "engine": "2.0L Turbo Inline-4"
+ }
+]

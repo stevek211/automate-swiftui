@@ -1,0 +1,129 @@
+{
+ "car": {
+  "year": 2012,
+  "make": "Audi",
+  "model": "A4",
+  "trim": "",
+  "engine": "2.0L Turbo Inline-4"
+ },
+ "status": "ok",
+ "guide": {
+  "url": "https://ownersliterature.vw.com/owners-literature-service/v1/document/d3189446-f50e-41b5-ac73-9320c7c2a5a6",
+  "pages": 28,
+  "file_date": "20110330",
+  "file_id": "756c71d7909f4faa"
+ },
+ "read_on": "2026-12-23",
+ "services": {
+  "engine_oil": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 5000,
+   "every_miles": 10000,
+   "every_months": 12,
+   "only_for": null,
+   "page": 22,
+   "quote": "Engine oil / Oil filter - Change oil and replace filter."
+  },
+  "tire_rotation": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 5000,
+   "every_miles": null,
+   "every_months": 12,
+   "one_time": true,
+   "only_for": null,
+   "page": 23,
+   "quote": "Rotate tires. Reset TPMS."
+  },
+  "cabin_filter": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 15000,
+   "every_miles": 20000,
+   "every_months": 24,
+   "only_for": null,
+   "page": 23,
+   "quote": "Dust and pollen filter - Replace filter."
+  },
+  "engine_air_filter": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 55000,
+   "every_miles": 60000,
+   "every_months": null,
+   "only_for": "except TTS and TT RS",
+   "page": 24,
+   "quote": "Air cleaner - Clean the housing and replace the filter element (except TTS and TT RS)."
+  },
+  "spark_plugs": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 35000,
+   "every_miles": 40000,
+   "every_months": 72,
+   "only_for": "A4, A5, TT, TTS, A6, Q5, and Q5 hybrid vehicles with 2.0L TFSI engine and the A8 W12 only",
+   "page": 24,
+   "quote": "Spark plugs - Replace (A4, A5, TT, TTS, A6, Q5, and Q5 hybrid vehicles with 2.0L TFSI engine and the A8 W12 only)."
+  },
+  "coolant": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "brake_fluid": {
+   "status": "from_guide",
+   "due": "months",
+   "every_months": 24,
+   "only_for": "all vehicles",
+   "page": 22,
+   "quote": "Replace brake fluid (all vehicles)"
+  },
+  "transmission_fluid": {
+   "status": "estimate",
+   "due": "miles",
+   "first_miles": 35000,
+   "every_miles": 40000,
+   "every_months": null,
+   "only_if_equipped": "Continuously variable transmission",
+   "only_for": "Continuously variable transmission (multitronic\u2122)",
+   "page": 23,
+   "quote": "Continuously variable transmission (multi-\ntronic\u2122) - Change ATF."
+  },
+  "transfer_case_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "differential_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "drive_belt": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 75000,
+   "every_miles": 80000,
+   "every_months": null,
+   "only_for": "TT RS, 2.0l TFSI, V6 FSI, 3.0L V6 TFSI",
+   "page": 24,
+   "quote": "Ribbed V-belt - Check condition and replace if necessary. Check tension of belt drive with a manual tensioner and retension if necessary (TT RS, 2.0l TFSI, V6 FSI, 3.0L V6 TFSI"
+  },
+  "brake_inspection": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 5000,
+   "every_miles": 10000,
+   "every_months": 12,
+   "only_for": null,
+   "page": 22,
+   "quote": "Brake system - Check for damage and leaks, thickness of pads, and brake fluid level."
+  },
+  "fuel_filter": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "timing_belt": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  }
+ }
+}

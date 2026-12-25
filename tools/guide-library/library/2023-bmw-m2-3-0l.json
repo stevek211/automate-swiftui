@@ -1,0 +1,112 @@
+{
+ "car": {
+  "year": 2023,
+  "make": "BMW",
+  "model": "M2",
+  "trim": "",
+  "engine": "3.0L Twin-Turbo Inline-6",
+  "drive": "automatic, rear-wheel drive"
+ },
+ "status": "ok",
+ "guide": {
+  "url": "https://www.bmwusa.com/content/dam/bmw/marketUS/common/warranty-books/2023/BMW-MY-2023-All-Models-Maintenance-(On-line).pdf",
+  "pages": 24,
+  "file_date": "",
+  "file_id": "48eeb06f3a20e433"
+ },
+ "read_on": "2026-12-23",
+ "services": {
+  "engine_oil": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": null,
+   "page": 12,
+   "quote": "Change engine oil and oil filter."
+  },
+  "tire_rotation": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "cabin_filter": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 20000,
+   "every_miles": 20000,
+   "every_months": null,
+   "only_for": null,
+   "page": 12,
+   "quote": "Every 2nd engine oil service (approx. 20,000 mi)\nReplace ventilation microfilter."
+  },
+  "engine_air_filter": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 30000,
+   "every_miles": 30000,
+   "every_months": null,
+   "only_for": "M2, M3, M4, M5, M8",
+   "page": 13,
+   "quote": "Every 3rd engine oil service (approx. 30,000 mi)\nReplace air filter element (more often in dusty conditions)."
+  },
+  "spark_plugs": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 30000,
+   "every_miles": 30000,
+   "every_months": null,
+   "only_for": "M2, M3, M4, M5, M8",
+   "page": 13,
+   "quote": "Every 3rd engine oil service (approx. 30,000 mi)\nReplace spark plugs."
+  },
+  "coolant": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "brake_fluid": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": null,
+   "page": 14,
+   "quote": "Maintenance services that display in CBS\nBrake fluid\nReplace brake fluid."
+  },
+  "transmission_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "transfer_case_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "differential_fluid": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 1200,
+   "every_miles": 50000,
+   "every_months": null,
+   "only_for": "M2, M3, M4, M5, M8 (rear axle differential)",
+   "page": 13,
+   "quote": "Change fluid in the rear axle differential."
+  },
+  "drive_belt": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "brake_inspection": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": null,
+   "page": 14,
+   "quote": "Brake discs: Check surface and thickness; replace as necessary."
+  },
+  "fuel_filter": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "timing_belt": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  }
+ }
+}

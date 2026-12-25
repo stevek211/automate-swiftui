@@ -1,0 +1,11 @@
+{
+ "car": {
+  "year": 2012,
+  "make": "Volvo",
+  "model": "S60",
+  "trim": "T5",
+  "engine": "2.5L Turbo Inline-5"
+ },
+ "status": "no_guide",
+ "guide": null
+}

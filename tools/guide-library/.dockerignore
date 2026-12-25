@@ -1,0 +1,12 @@
+# Send only what the service needs. Keys, downloads and test results stay out.
+*
+!requirements.txt
+!brands.json
+!common.py
+!columns.py
+!build_guides.py
+!find_guide.py
+!find_schedule.py
+!find_unofficial.py
+!read_guide.py
+!lookup_service.py

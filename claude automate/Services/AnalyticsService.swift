@@ -15,15 +15,8 @@ enum AnalyticsEvent {
     case logInCompleted(method: String)         // "apple", "google", "email"
     case onboardingVehicleAdded
     case onboardingCompleted
-    case perplexityCallSucceeded(durationMs: Int)
-    case perplexityCallFailed(reason: String)
-    case oemScheduleDecodeFailed(
-        errorType: String,        // "keyNotFound" | "typeMismatch" | "valueNotFound" | "dataCorrupted" | "unknown"
-        path: String,             // e.g. "maintenance_items.0.interval_miles"
-        details: String,          // human-readable debug description
-        vehicleKey: String,       // e.g. "2020_jeep_wrangler_unlimited-sport"
-        jsonSample: String        // first 500 chars of the raw JSON
-    )
+    case lessonViewed(lessonId: String)
+    case lessonFigureInteracted(lessonId: String, figure: String)
 
     var name: String {
         switch self {
@@ -36,9 +29,8 @@ enum AnalyticsEvent {
         case .logInCompleted:           return "Log In Completed"
         case .onboardingVehicleAdded:       return "Onboarding Vehicle Added"
         case .onboardingCompleted:          return "Onboarding Completed"
-        case .perplexityCallSucceeded:      return "Perplexity Call Succeeded"
-        case .perplexityCallFailed:         return "Perplexity Call Failed"
-        case .oemScheduleDecodeFailed:      return "OEM Schedule Decode Failed"
+        case .lessonViewed:                 return "Lesson Viewed"
+        case .lessonFigureInteracted:       return "Lesson Figure Interacted"
         }
     }
 
@@ -50,18 +42,10 @@ enum AnalyticsEvent {
             return ["reason": reason]
         case .logInCompleted(let method):
             return ["method": method]
-        case .perplexityCallSucceeded(let durationMs):
-            return ["duration_ms": durationMs]
-        case .perplexityCallFailed(let reason):
-            return ["reason": reason]
-        case .oemScheduleDecodeFailed(let errorType, let path, let details, let vehicleKey, let jsonSample):
-            return [
-                "error_type": errorType,
-                "path": path,
-                "details": details,
-                "vehicle_key": vehicleKey,
-                "json_sample": jsonSample
-            ]
+        case .lessonViewed(let lessonId):
+            return ["lesson_id": lessonId]
+        case .lessonFigureInteracted(let lessonId, let figure):
+            return ["lesson_id": lessonId, "figure": figure]
         default:
             return [:]
         }

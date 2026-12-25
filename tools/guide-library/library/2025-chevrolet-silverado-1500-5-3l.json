@@ -1,0 +1,130 @@
+{
+ "car": {
+  "year": 2025,
+  "make": "Chevrolet",
+  "model": "Silverado 1500",
+  "trim": "",
+  "engine": "5.3L V8"
+ },
+ "status": "ok",
+ "guide": {
+  "url": "https://contentdelivery.ext.gm.com/content/dam/cope/en_us/public/pdf_assets/active/owners_manuals_browse/2025/chevrolet/silverado_1500/25_CHEV_Silverado_1500_OM_en_US_U_87855274B_2024OCT31_2P.pdf",
+  "pages": 470,
+  "file_date": "20241018",
+  "file_id": "98e67994406859b7"
+ },
+ "read_on": "2026-12-23",
+ "services": {
+  "engine_oil": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": 12,
+   "only_for": null,
+   "page": 428,
+   "quote": "Check engine oil level and oil life percentage. If needed, change engine oil and filter, and reset oil life system. Or when the CHANGE ENGINE OIL SOON message displays, have the engine oil and filter changed within the next 1 000 km/600 mi. If driven under the best conditions, the engine oil life system may not indicate the need for vehicle service for up to a year. The engine oil and filter must be changed at least once a year"
+  },
+  "tire_rotation": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 7500,
+   "every_miles": 7500,
+   "every_months": null,
+   "only_for": null,
+   "page": 427,
+   "quote": "Tire Rotation and Required Services Every 12 000 km (7,500 mi) Tires are rotated to achieve a more uniform wear for all tires."
+  },
+  "cabin_filter": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 22500,
+   "every_miles": 22500,
+   "every_months": 24,
+   "only_for": null,
+   "page": 428,
+   "quote": "Every 36 000 km (22,500 mi) Replace passenger compartment air filter. Or every 24 months, whichever comes first."
+  },
+  "engine_air_filter": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": null,
+   "page": 428,
+   "quote": "When the REPLACE AT NEXT OIL CHANGE message displays, the engine air filter should be replaced at the next engine oil change. When the REPLACE ENGINE AIR FILTER SOON message displays, the engine air filter should be replaced at the earliest convenience."
+  },
+  "spark_plugs": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 97500,
+   "every_miles": 97500,
+   "every_months": null,
+   "only_for": "5.3L and 6.2L V8 Engines Only",
+   "page": 428,
+   "quote": "Every 156 000 km (97,500 mi) Replace spark plugs. Inspect spark plug wires and/or boots. (5.3L and 6.2L V8 Engines Only)"
+  },
+  "coolant": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 150000,
+   "every_miles": 150000,
+   "every_months": 72,
+   "only_for": null,
+   "page": 428,
+   "quote": "Every 240 000 km (150,000 mi) Drain and fill engine cooling system. Or every six years, whichever comes first."
+  },
+  "brake_fluid": {
+   "status": "from_guide",
+   "due": "months",
+   "every_months": 60,
+   "only_for": null,
+   "page": 429,
+   "quote": "Every Five Years Replace brake fluid."
+  },
+  "transmission_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "transfer_case_fluid": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 100000,
+   "every_miles": 100000,
+   "every_months": null,
+   "only_if_equipped": "4WD",
+   "only_for": "equipped with 4WD",
+   "page": 428,
+   "quote": "Every 161 000 km (100,000 mi) Change transfer case fluid, if equipped with 4WD."
+  },
+  "differential_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "drive_belt": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 7500,
+   "every_miles": 7500,
+   "every_months": null,
+   "only_for": null,
+   "page": 430,
+   "quote": "Belts"
+  },
+  "brake_inspection": {
+   "status": "estimate",
+   "due": "miles",
+   "first_miles": 7500,
+   "every_miles": 7500,
+   "every_months": null,
+   "only_for": null,
+   "page": 430,
+   "quote": "Check brake system"
+  },
+  "fuel_filter": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "timing_belt": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  }
+ }
+}

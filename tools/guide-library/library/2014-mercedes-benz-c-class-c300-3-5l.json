@@ -1,0 +1,149 @@
+{
+ "car": {
+  "year": 2014,
+  "make": "Mercedes-Benz",
+  "model": "C-Class",
+  "trim": "C300",
+  "engine": "3.5L V6"
+ },
+ "status": "ok",
+ "guide": {
+  "url": "https://www.mbusa.com/vcm/MB/DigitalAssets/pdfmb/maintenancebooklets/MY14_Maintenance_Booklet.pdf",
+  "pages": 82,
+  "file_date": "20130220",
+  "file_id": "e7e0d8cb807b8be3"
+ },
+ "read_on": "2026-12-23",
+ "services": {
+  "engine_oil": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 10000,
+   "every_miles": 10000,
+   "every_months": 12,
+   "only_for": null,
+   "page": 14,
+   "quote": "Change the engine oil and oil filter every 10,000 miles or 1 year."
+  },
+  "tire_rotation": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 5000,
+   "every_miles": 5000,
+   "every_months": null,
+   "only_if_equipped": "non-staggered tires",
+   "only_for": null,
+   "page": 15,
+   "quote": "A 5,000-mile recommended tire rotation interval will likely necessitate tire rotation at least once in between each 10,000-mile maintenance service and at every 10,000-mile maintenance service."
+  },
+  "cabin_filter": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 10000,
+   "every_miles": 10000,
+   "every_months": 12,
+   "only_for": "C-Class",
+   "page": 17,
+   "quote": "Replace combination filter"
+  },
+  "engine_air_filter": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 40000,
+   "every_miles": 40000,
+   "every_months": 48,
+   "only_for": "except engine 275",
+   "page": 25,
+   "quote": "Replace air filter (except engine 275)"
+  },
+  "spark_plugs": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 60000,
+   "every_miles": 60000,
+   "every_months": 72,
+   "only_for": "except engine 642, 651",
+   "page": 30,
+   "quote": "Replace spark plugs (except engine 642, 651)"
+  },
+  "coolant": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 150000,
+   "every_miles": 150000,
+   "every_months": 180,
+   "only_for": "except engine 275",
+   "page": 56,
+   "quote": "Replace coolant (except engine 275)"
+  },
+  "brake_fluid": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 20000,
+   "every_miles": 20000,
+   "every_months": 24,
+   "only_for": null,
+   "page": 18,
+   "quote": "Replace brake fluid"
+  },
+  "transmission_fluid": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 70000,
+   "every_miles": 70000,
+   "every_months": 84,
+   "only_for": "except for E 400 HYBRID (engine 152,271, 276, 278, 279, 642, 651)",
+   "page": 33,
+   "quote": "Automatic transmission \u2013oil and filter\nchange, except for E 400 HYBRID\n(engine 152,271, 276, 278, 279, 642, 651)"
+  },
+  "transfer_case_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "differential_fluid": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 2000,
+   "every_miles": 40000,
+   "every_months": null,
+   "only_if_equipped": "limited slip differential",
+   "only_for": "limited slip differential only",
+   "page": 15,
+   "quote": "Replace rear axle differential fluid (limited slip differential only)"
+  },
+  "drive_belt": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 20000,
+   "every_miles": 20000,
+   "every_months": 24,
+   "only_for": null,
+   "page": 18,
+   "quote": "Check condition of poly-V-belt"
+  },
+  "brake_inspection": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 10000,
+   "every_miles": 10000,
+   "every_months": 12,
+   "only_for": null,
+   "page": 16,
+   "quote": "Check thickness of brake pads, front and rear"
+  },
+  "fuel_filter": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 150000,
+   "every_miles": 150000,
+   "every_months": 180,
+   "only_for": "Except SL-Class, CLA-Class",
+   "page": 14,
+   "quote": "Except SL-Class, CLA-Class: Replace the fuel filter every 150,000 miles or 15 years."
+  },
+  "timing_belt": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  }
+ }
+}

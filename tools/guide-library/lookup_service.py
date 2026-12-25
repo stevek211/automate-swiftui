@@ -1,0 +1,146 @@
+#!/usr/bin/env python3
+"""Looks up new cars the app asks for and saves them in the database. Runs until stopped (Ctrl-C).
+
+  On a Mac: start-lookups.command, with the settings in service.env (not committed).
+  On a server: the Dockerfile, with the same settings as environment variables. See RAILWAY.md.
+
+Never spends more than the daily limit: a new car is only started while at least $1 of today's limit is left, and every paid
+question checks the limit first. Cars asked for after that wait until tomorrow.
+"""
+import datetime, fcntl, json, os, re, shutil, signal, sys, threading, time, traceback, urllib.error, urllib.request
+import common
+import build_guides as B
+import find_guide as G
+import find_schedule as F
+
+HERE = common.HERE
+BASE = os.path.join(common.WORK, "service"); os.makedirs(BASE, exist_ok=True)
+SETTINGS, FILE = ("SUPABASE_URL", "SUPABASE_PUBLIC_KEY", "SERVICE_TOKEN", "DAILY_LIMIT_DOLLARS"), os.path.join(HERE, "service.env")
+CFG = dict(l.strip().split("=", 1) for l in open(FILE) if "=" in l and not l.startswith("#")) if os.path.exists(FILE) else {}
+CFG.update({k: os.environ[k].strip() for k in SETTINGS if os.environ.get(k, "").strip()})
+SERVER = os.environ.get("ON_SERVER") == "1"          # set by the Dockerfile: downloads are thrown away after each car, errors go to the log
+if gone := [k for k in SETTINGS if not CFG.get(k)] + ["PERPLEXITY_API_KEY"] * (SERVER and not os.environ.get("PERPLEXITY_API_KEY", "").strip()):
+    raise SystemExit("Missing settings: " + ", ".join(gone))
+LIMIT, ROOM = float(CFG["DAILY_LIMIT_DOLLARS"]), 1.0
+MAKES = {re.sub(r"\W", "", m).lower(): m for m in common.DOM} | {"vw": "Volkswagen", "mercedes": "Mercedes-Benz", "chevy": "Chevrolet"}
+stop = threading.Event()
+SYNC, unsent, now_on = threading.Lock(), [0.0], [None]   # now_on: the car being looked up
+say = lambda *a: print(datetime.datetime.now().strftime("%H:%M:%S"), *a, flush=True)
+
+
+def db(name, wait=30, **args):
+    q = urllib.request.Request(f"{CFG['SUPABASE_URL']}/rest/v1/rpc/{name}", json.dumps({"p_token": CFG["SERVICE_TOKEN"], **args}).encode(),
+                               {"apikey": CFG["SUPABASE_PUBLIC_KEY"], "Content-Type": "application/json", "User-Agent": "guide-library"})
+    with urllib.request.urlopen(q, timeout=wait) as r:
+        t = r.read(); return json.loads(t) if t else None
+
+
+def sync(x=0.0):
+    """Adds what was spent to today's total in the database and sets how much more may be spent. If the database can't be
+    reached the amount is sent later, and the last known limit stays in force."""
+    with SYNC:
+        unsent[0] += x
+        total = float(db("service_spend", wait=10, p_dollars=round(unsent[0], 6))); unsent[0] = 0.0
+        common.cap[0] = common.spend() + LIMIT - total
+
+
+def spent(x):
+    try: sync(x)
+    except Exception as e: say(f"spending not recorded yet: {e!r}"[:200])
+
+
+def left(): return common.cap[0] - common.spend()
+
+
+def paused(): return "daily_limit" if left() < ROOM else None
+
+
+def label(o):
+    """One engine, always written the same way: the text is part of what makes a saved car unique."""
+    if o.get("fuel") == "electric": return "Electric"
+    l, c = float(o["litres"]), int(o["cylinders"])
+    if not (.6 <= l <= 9 and c in (2, 3, 4, 5, 6, 8, 10, 12, 16)): raise ValueError(o)
+    return " ".join(x for x in (f"{l:.1f}L {c}-cylinder", "turbo" if o.get("turbo") else "", {"gas": "", "flex": "", "hybrid": "hybrid", "plug_in_hybrid": "plug-in hybrid", "diesel": "diesel"}[o["fuel"]]) if x)
+
+
+def engines(j):
+    q = f"""List every engine offered in the U.S. market {j['year']} {j['make']} {j['model']}, all trims. Treat a separately sold performance or hybrid version as this model only if its name is part of the name given.
+Reply {{"engines":[{{"litres":2.0,"cylinders":4,"turbo":true,"fuel":"gas|flex|hybrid|plug_in_hybrid|diesel|electric"}}]}}. "turbo" is true for turbocharged or supercharged. A mild hybrid is "gas". Flex fuel versions of a gas engine are the same engine. If this model was not sold that year, reply {{"engines":[]}}."""
+    out = []
+    for o in common.ask(common.THIRD, q, "Reply with JSON only.", 2500)["engines"]:
+        if (t := label(o)) not in out: out.append(t)
+    db("service_save_engines", p_key=j["model_key"], p_options=out); say(f"engines: {j['year']} {j['make']} {j['model']}: {', '.join(out) or 'none found'}")
+
+
+def car(j):
+    k = j["car_key"]; make = MAKES.get(re.sub(r"\W", "", j["make"]).lower())
+    if not make: say(f"{k}: we don't know {j['make']}'s website"); return db("service_not_saved", p_key=k, p_reason="make_not_covered", p_again=False)
+    say(f"{k}: looking it up"); t, before, lost = time.time(), common.spend(), common.unanswered[0]
+    common.WORK = os.path.join(BASE, k); common.LIBRARY = os.path.join(common.WORK, "library"); os.makedirs(common.LIBRARY, exist_ok=True)
+    try:
+        r = F.check(F.schedule({"year": j["year"], "make": make, "model": j["model"], "trim": "", "engine": j["engine"]}))
+        if common.unanswered[0] != lost: raise RuntimeError("the AI service stopped answering during this lookup")
+        if not j["engine"] and r["source"] == "carmaker": r["label"] = "Engine not confirmed, so some mileages may differ"
+        json.dump(r, open(os.path.join(common.WORK, "result.json"), "w"), indent=1)
+    except Exception as e:
+        limit = left() <= 0; again = limit or j["attempts"] < 2
+        open(os.path.join(common.WORK, "error.txt"), "a").write(traceback.format_exc())
+        if SERVER: print(traceback.format_exc(), flush=True)
+        say(f"{k}: not saved, {'will try again' if again else 'giving up'}: {e!r}"[:300])
+        db("service_not_saved", p_key=k, p_reason="daily_limit" if limit else "lookup_failed", p_again=again)
+        return None if limit else stop.wait(15)
+    db("service_save", p_key=k, p_source=r["source"], p_label=r["label"], p_guides=r.get("guides") or {}, p_services=r["services"])
+    say(f"{k}: saved, {r['source']}, {sum(x['due'] == 'miles' for x in r['services'].values())} mileages, {time.time() - t:.0f}s, ${common.spend() - before:.2f}. Left today: ${max(0, left()):.2f}")
+
+
+def one_car(j):
+    now_on[0] = j["car_key"]
+    try: car(j)
+    finally:
+        now_on[0] = None
+        if SERVER:      # small disk: start the next car clean
+            shutil.rmtree(common.FILES, ignore_errors=True); os.makedirs(common.FILES, exist_ok=True)
+            shutil.rmtree(os.path.join(HERE, "work", "web"), ignore_errors=True); G.LK.clear(); G._kia.cache_clear()
+
+
+def finish(*_):
+    """Asked to stop: hand back the car being looked up so it starts again right away, not after 30 minutes."""
+    stop.set(); k = now_on[0]
+    try:
+        if k: db("service_not_saved", wait=5, p_key=k, p_reason="restarting", p_again=True); say(f"{k}: put back in the queue")
+        if unsent[0]: sync()
+    except Exception as e: say(f"while stopping: {e!r}"[:200])
+    say("Stopped."); os._exit(0)
+
+
+def forever(kind, work, pause):
+    while not stop.is_set():
+        try:
+            j = None if paused() else db("service_next", p_kind=kind)
+            if j: work(j)
+            else: stop.wait(pause)
+        except Exception as e:
+            say(f"{kind}: {e!r}"[:300]); stop.wait(10)
+
+
+def beat():
+    while not stop.is_set():
+        try: sync(); db("service_beat", p_paused=paused())
+        except Exception as e: say(f"can't reach the database: {e!r}"[:200])
+        stop.wait(25)
+
+
+if __name__ == "__main__":
+    lock = open(os.path.join(BASE, "running.lock"), "w")
+    try: fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError: raise SystemExit("The lookup service is already running.")
+    for s in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP): signal.signal(s, finish)
+    while True:
+        try: sync(); break
+        except Exception as e:
+            if getattr(e, "code", 0) in (400, 401, 403, 404): raise SystemExit(f"The database refused the settings: {e.code} {e.read()[:200]}")
+            say(f"can't reach the database, trying again: {e!r}"[:200]); time.sleep(10)
+    common.on_spend[0] = spent
+    say(f"Ready. Left to spend today: ${max(0, left()):.2f} of ${LIMIT:.2f}. Press Ctrl-C to stop.")
+    for a in ((beat,), (forever, "engines", engines, 2), (forever, "schedule", one_car, 3)): threading.Thread(target=a[0], args=a[1:], daemon=True).start()
+    while True: time.sleep(1)

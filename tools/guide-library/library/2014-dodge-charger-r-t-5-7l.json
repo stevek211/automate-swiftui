@@ -1,0 +1,124 @@
+{
+ "car": {
+  "year": 2014,
+  "make": "Dodge",
+  "model": "Charger",
+  "trim": "R/T",
+  "engine": "5.7L HEMI V8"
+ },
+ "status": "ok",
+ "guide": {
+  "url": "https://vehicleinfo.mopar.com/assets/publications/en-us/Dodge/2014/Charger/263.pdf",
+  "pages": 637,
+  "file_date": "20160516",
+  "file_id": "44deeae358ff0c13"
+ },
+ "read_on": "2026-12-23",
+ "services": {
+  "engine_oil": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 10000,
+   "every_miles": 10000,
+   "every_months": 12,
+   "only_for": null,
+   "page": 596,
+   "quote": "NOTE: Under no circumstances should oil change intervals exceed 10,000 miles (16,000 km) or twelve months, whichever comes first."
+  },
+  "tire_rotation": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 10000,
+   "every_miles": 10000,
+   "every_months": 12,
+   "only_for": null,
+   "page": 597,
+   "quote": "Rotate the tires. Rotate at the first sign of irregular wear, even if it occurs before your next scheduled service"
+  },
+  "cabin_filter": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 20000,
+   "every_miles": 20000,
+   "every_months": 24,
+   "only_for": null,
+   "page": 599,
+   "quote": "Replace cabin/air conditioning filter."
+  },
+  "engine_air_filter": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 30000,
+   "every_miles": 30000,
+   "every_months": 36,
+   "only_for": null,
+   "page": 599,
+   "quote": "Replace engine air filter."
+  },
+  "spark_plugs": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 100000,
+   "every_miles": 100000,
+   "every_months": null,
+   "only_for": "5.7L engine",
+   "page": 599,
+   "quote": "Replace spark plugs (5.7L engine).**"
+  },
+  "coolant": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 150000,
+   "every_miles": 150000,
+   "every_months": 120,
+   "only_for": null,
+   "page": 599,
+   "quote": "Flush and replace the engine coolant at 10 years or 150,000 miles (240,000 km) whichever comes first."
+  },
+  "brake_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "transmission_fluid": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 120000,
+   "every_miles": 120000,
+   "every_months": 144,
+   "only_if_equipped": "five-speed",
+   "only_for": "five-speed only",
+   "page": 600,
+   "quote": "Change automatic transmission fluid and filter\n (five-speed only)."
+  },
+  "transfer_case_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "differential_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "drive_belt": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "brake_inspection": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 10000,
+   "every_miles": 10000,
+   "every_months": 12,
+   "only_for": null,
+   "page": 597,
+   "quote": "Inspect brake pads, shoes, rotors, drums, hoses and park brake"
+  },
+  "fuel_filter": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "timing_belt": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  }
+ }
+}

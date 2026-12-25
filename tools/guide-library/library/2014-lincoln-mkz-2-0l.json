@@ -1,0 +1,129 @@
+{
+ "car": {
+  "year": 2014,
+  "make": "Lincoln",
+  "model": "MKZ",
+  "trim": "",
+  "engine": "2.0L Turbo Inline-4"
+ },
+ "status": "ok",
+ "guide": {
+  "url": "https://www.fordservicecontent.com/Ford_Content/Catalog/owner_information/2014-Lincoln-MKZ-Owner-Manual-version-2_OM_EN-US_01_2014.pdf",
+  "pages": 448,
+  "file_date": "20131217",
+  "file_id": "0e4ba7e6a2047b0f"
+ },
+ "read_on": "2026-12-23",
+ "services": {
+  "engine_oil": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 10000,
+   "every_miles": 10000,
+   "every_months": 12,
+   "only_for": null,
+   "page": 421,
+   "quote": "Change engine oil and filter."
+  },
+  "tire_rotation": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 10000,
+   "every_miles": 10000,
+   "every_months": 12,
+   "only_for": null,
+   "page": 421,
+   "quote": "Rotate the tires."
+  },
+  "cabin_filter": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 20000,
+   "every_miles": 20000,
+   "every_months": null,
+   "only_for": null,
+   "page": 422,
+   "quote": "Replace cabin air filter."
+  },
+  "engine_air_filter": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 30000,
+   "every_miles": 30000,
+   "every_months": null,
+   "only_for": null,
+   "page": 422,
+   "quote": "Replace engine air filter."
+  },
+  "spark_plugs": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 100000,
+   "every_miles": 100000,
+   "every_months": null,
+   "only_for": null,
+   "page": 422,
+   "quote": "Replace spark plugs."
+  },
+  "coolant": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 100000,
+   "every_miles": 50000,
+   "every_months": 72,
+   "only_for": null,
+   "page": 422,
+   "quote": "Change engine coolant."
+  },
+  "brake_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "transmission_fluid": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 150000,
+   "every_miles": 150000,
+   "every_months": null,
+   "only_for": null,
+   "page": 422,
+   "quote": "Change automatic transmission fluid."
+  },
+  "transfer_case_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "differential_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "drive_belt": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 100000,
+   "every_miles": 20000,
+   "every_months": null,
+   "only_for": null,
+   "page": 422,
+   "quote": "Inspect accessory drive belt(s)."
+  },
+  "brake_inspection": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 10000,
+   "every_miles": 10000,
+   "every_months": 12,
+   "only_for": null,
+   "page": 421,
+   "quote": "Inspect the brake pads, shoes, rotors, drums, brake linings, hoses and parking brake."
+  },
+  "fuel_filter": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "timing_belt": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  }
+ }
+}

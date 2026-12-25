@@ -1,0 +1,120 @@
+{
+ "car": {
+  "year": 2014,
+  "make": "Honda",
+  "model": "CR-V",
+  "trim": "EX",
+  "engine": "2.4L Inline-4",
+  "drive": "automatic, all-wheel drive"
+ },
+ "status": "ok",
+ "guide": {
+  "url": "https://techinfo.honda.com/rjanisis/pubs/OM/0A1414/0A1414.pdf",
+  "pages": 363,
+  "file_date": "20130710",
+  "file_id": "88084af2350e239e"
+ },
+ "read_on": "2026-12-23",
+ "services": {
+  "engine_oil": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": 12,
+   "only_for": null,
+   "page": 275,
+   "quote": "Replace engine oil*1 and oil filter"
+  },
+  "tire_rotation": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": null,
+   "page": 275,
+   "quote": "Rotate tires"
+  },
+  "cabin_filter": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": null,
+   "page": 275,
+   "quote": "Replace dust and pollen filter*3"
+  },
+  "engine_air_filter": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": null,
+   "page": 275,
+   "quote": "Replace air cleaner element*2"
+  },
+  "spark_plugs": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": null,
+   "page": 275,
+   "quote": "Replace spark plugs"
+  },
+  "coolant": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": null,
+   "page": 275,
+   "quote": "Replace engine coolant"
+  },
+  "brake_fluid": {
+   "status": "from_guide",
+   "due": "months",
+   "every_months": 36,
+   "only_for": null,
+   "page": 275,
+   "quote": "Independent of the Maintenance Minder information, replace the brake fluid every 3 years."
+  },
+  "transmission_fluid": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": null,
+   "page": 275,
+   "quote": "Replace transmission fluid*4"
+  },
+  "transfer_case_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "differential_fluid": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": null,
+   "page": 275,
+   "quote": "Replace rear differential fluid*"
+  },
+  "drive_belt": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": null,
+   "page": 275,
+   "quote": "Inspect drive belt"
+  },
+  "brake_inspection": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": null,
+   "page": 275,
+   "quote": "Inspect front and rear brakes"
+  },
+  "fuel_filter": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "timing_belt": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  }
+ }
+}

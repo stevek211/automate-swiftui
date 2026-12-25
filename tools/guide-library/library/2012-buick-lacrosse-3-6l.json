@@ -1,0 +1,133 @@
+{
+ "car": {
+  "year": 2012,
+  "make": "Buick",
+  "model": "LaCrosse",
+  "trim": "",
+  "engine": "3.6L V6"
+ },
+ "status": "ok",
+ "guide": {
+  "url": "https://www.buick.com/ownercenter/content/dam/gmownercenter/gmna/dynamic/manuals/2012/buick/lacrosse/2012_buick_lacrosse_owners.pdf",
+  "pages": 496,
+  "file_date": "20110426",
+  "file_id": "0ed930aed27e3f33"
+ },
+ "read_on": "2026-12-23",
+ "services": {
+  "engine_oil": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": 12,
+   "only_for": null,
+   "page": 433,
+   "quote": "The engine oil and filter must be changed at least once a year and the oil life system must be reset."
+  },
+  "tire_rotation": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 7500,
+   "every_miles": 7500,
+   "every_months": null,
+   "only_for": null,
+   "page": 434,
+   "quote": "Rotate the tires, if recommended for the vehicle, and perform the following services."
+  },
+  "cabin_filter": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 22500,
+   "every_miles": 22500,
+   "every_months": 24,
+   "only_for": null,
+   "page": 436,
+   "quote": "Replace passenger compartment air filter, if equipped. (a)"
+  },
+  "engine_air_filter": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 45000,
+   "every_miles": 45000,
+   "every_months": 48,
+   "only_for": null,
+   "page": 436,
+   "quote": "Replace engine air cleaner filter. (c)"
+  },
+  "spark_plugs": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 97500,
+   "every_miles": 97500,
+   "every_months": null,
+   "only_for": null,
+   "page": 436,
+   "quote": "Replace spark plugs. Inspect spark plug wires."
+  },
+  "coolant": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 150000,
+   "every_miles": 150000,
+   "every_months": 60,
+   "only_for": null,
+   "page": 436,
+   "quote": "Drain, flush, and fill engine cooling system. (e)"
+  },
+  "brake_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "transmission_fluid": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 97500,
+   "every_miles": 97500,
+   "every_months": null,
+   "only_for": null,
+   "page": 436,
+   "quote": "Change automatic transmission fluid, if equipped. If filter is serviceable, change filter."
+  },
+  "transfer_case_fluid": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 97500,
+   "every_miles": 97500,
+   "every_months": null,
+   "only_for": "AWD",
+   "page": 436,
+   "quote": "Change transfer case fluid, if equipped with AWD. (d)"
+  },
+  "differential_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "drive_belt": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 150000,
+   "every_miles": 150000,
+   "every_months": 120,
+   "only_for": null,
+   "page": 436,
+   "quote": "Visually inspect engine drive belts. (f)"
+  },
+  "brake_inspection": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 7500,
+   "every_miles": 7500,
+   "every_months": null,
+   "only_for": null,
+   "page": 434,
+   "quote": "Inspect brake system."
+  },
+  "fuel_filter": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "timing_belt": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  }
+ }
+}

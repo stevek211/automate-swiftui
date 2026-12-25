@@ -1,0 +1,11 @@
+{
+ "car": {
+  "year": 2013,
+  "make": "Kia",
+  "model": "Optima",
+  "trim": "",
+  "engine": "2.4L Inline-4"
+ },
+ "status": "no_guide",
+ "guide": null
+}

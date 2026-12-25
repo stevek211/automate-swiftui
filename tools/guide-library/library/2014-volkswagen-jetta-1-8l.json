@@ -1,0 +1,129 @@
+{
+ "car": {
+  "year": 2014,
+  "make": "Volkswagen",
+  "model": "Jetta",
+  "trim": "",
+  "engine": "1.8L Turbo Inline-4"
+ },
+ "status": "ok",
+ "guide": {
+  "url": "https://ownersliterature.vw.com/owners-literature-service/v1/document/033ff2d5-58e3-4663-97cf-1bbdb864258d",
+  "pages": 10,
+  "file_date": "20251124",
+  "file_id": "fc0f5530ca572367"
+ },
+ "read_on": "2026-12-23",
+ "services": {
+  "engine_oil": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 10000,
+   "every_miles": 10000,
+   "every_months": 12,
+   "only_for": "All Vehicles",
+   "page": 1,
+   "quote": "Engine Oil, Change and Replace Oil Filter"
+  },
+  "tire_rotation": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 10000,
+   "every_miles": 10000,
+   "every_months": 12,
+   "only_for": "All Vehicles",
+   "page": 2,
+   "quote": "Tires \u2013 Rotate front to rear"
+  },
+  "cabin_filter": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 40000,
+   "every_miles": 40000,
+   "every_months": 24,
+   "only_for": "All Vehicles",
+   "page": 4,
+   "quote": "Dust and Pollen Filter \u2013 Replace"
+  },
+  "engine_air_filter": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 60000,
+   "every_miles": 60000,
+   "every_months": 72,
+   "only_for": "All Vehicles, except Golf R (5K)",
+   "page": 4,
+   "quote": "Air Filter \u2013 Replace and clean screen"
+  },
+  "spark_plugs": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 40000,
+   "every_miles": 40000,
+   "every_months": 48,
+   "only_for": "Jetta (162 - Except CCTA/CBFA/BPY)",
+   "page": 5,
+   "quote": "Every 40,000 miles (60K km), or 4 years, whichever"
+  },
+  "coolant": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "brake_fluid": {
+   "status": "from_guide",
+   "due": "months",
+   "every_months": 24,
+   "first_months": 36,
+   "only_for": "All Vehicles",
+   "page": 4,
+   "quote": "Brake and Clutch System, Changing Brake Fluid"
+  },
+  "transmission_fluid": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 80000,
+   "every_miles": 80000,
+   "every_months": null,
+   "only_if_equipped": "09S transmission",
+   "only_for": "09S: Jetta",
+   "page": 6,
+   "quote": "Transmission, Automatic - Change"
+  },
+  "transfer_case_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "differential_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "drive_belt": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 40000,
+   "every_miles": 40000,
+   "every_months": null,
+   "only_for": "All Vehicles",
+   "page": 3,
+   "quote": "Ribbed Belt, Check Condition"
+  },
+  "brake_inspection": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 10000,
+   "every_miles": 10000,
+   "every_months": 12,
+   "only_for": "All Vehicles",
+   "page": 1,
+   "quote": "Front and Rear Brake Pad Thickness and Brake Rotor Condition, Check"
+  },
+  "fuel_filter": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "timing_belt": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  }
+ }
+}

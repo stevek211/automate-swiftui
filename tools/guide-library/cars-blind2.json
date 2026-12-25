@@ -1,0 +1,142 @@
+[
+ {
+  "year": 2018,
+  "make": "Porsche",
+  "model": "911",
+  "trim": "GT3 Touring",
+  "engine": "4.0L Naturally Aspirated Flat-6"
+ },
+ {
+  "year": 2023,
+  "make": "Porsche",
+  "model": "Cayenne",
+  "trim": "Turbo",
+  "engine": "4.0L Twin-Turbo V8"
+ },
+ {
+  "year": 2025,
+  "make": "Cadillac",
+  "model": "Escalade",
+  "trim": "",
+  "engine": "6.2L V8"
+ },
+ {
+  "year": 2007,
+  "make": "Honda",
+  "model": "S2000",
+  "trim": "",
+  "engine": "2.2L Inline-4"
+ },
+ {
+  "year": 2019,
+  "make": "BMW",
+  "model": "M4",
+  "trim": "",
+  "engine": "3.0L Twin-Turbo Inline-6"
+ },
+ {
+  "year": 2012,
+  "make": "Ford",
+  "model": "F-150",
+  "trim": "",
+  "engine": "3.5L Twin-Turbo V6"
+ },
+ {
+  "year": 2021,
+  "make": "Audi",
+  "model": "RS6",
+  "trim": "Avant",
+  "engine": "4.0L Twin-Turbo V8"
+ },
+ {
+  "year": 2005,
+  "make": "Nissan",
+  "model": "350Z",
+  "trim": "",
+  "engine": "3.5L V6"
+ },
+ {
+  "year": 2016,
+  "make": "Subaru",
+  "model": "WRX",
+  "trim": "STI",
+  "engine": "2.5L Turbo Boxer-4"
+ },
+ {
+  "year": 2024,
+  "make": "Chevrolet",
+  "model": "Corvette",
+  "trim": "Stingray",
+  "engine": "6.2L V8"
+ },
+ {
+  "year": 2010,
+  "make": "Mercedes-Benz",
+  "model": "C63 AMG",
+  "trim": "",
+  "engine": "6.2L V8"
+ },
+ {
+  "year": 2017,
+  "make": "Mazda",
+  "model": "CX-5",
+  "trim": "",
+  "engine": "2.5L Inline-4"
+ },
+ {
+  "year": 2003,
+  "make": "Jeep",
+  "model": "Wrangler",
+  "trim": "Rubicon",
+  "engine": "4.0L Inline-6"
+ },
+ {
+  "year": 2022,
+  "make": "Hyundai",
+  "model": "Elantra N",
+  "trim": "",
+  "engine": "2.0L Turbo Inline-4"
+ },
+ {
+  "year": 2014,
+  "make": "Dodge",
+  "model": "Challenger",
+  "trim": "R/T",
+  "engine": "5.7L HEMI V8"
+ },
+ {
+  "year": 2009,
+  "make": "Volkswagen",
+  "model": "GTI",
+  "trim": "",
+  "engine": "2.0L Turbo Inline-4"
+ },
+ {
+  "year": 2020,
+  "make": "Volvo",
+  "model": "XC90",
+  "trim": "T6",
+  "engine": "2.0L Turbocharged and Supercharged Inline-4"
+ },
+ {
+  "year": 2015,
+  "make": "Mitsubishi",
+  "model": "Lancer",
+  "trim": "Evolution",
+  "engine": "2.0L Turbo Inline-4"
+ },
+ {
+  "year": 2006,
+  "make": "Acura",
+  "model": "RSX",
+  "trim": "Type-S",
+  "engine": "2.0L Inline-4"
+ },
+ {
+  "year": 2023,
+  "make": "Land Rover",
+  "model": "Defender",
+  "trim": "110 P400",
+  "engine": "3.0L Mild-Hybrid Turbo Inline-6"
+ }
+]

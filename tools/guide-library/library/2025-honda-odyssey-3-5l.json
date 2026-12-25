@@ -1,0 +1,119 @@
+{
+ "car": {
+  "year": 2025,
+  "make": "Honda",
+  "model": "Odyssey",
+  "trim": "",
+  "engine": "3.5L V6"
+ },
+ "status": "ok",
+ "guide": {
+  "url": "https://owners.honda.com/utility/download?path=/static/pdfs/2025/Odyssey/2025_Odyssey_Maintenance_Minder_System.PDF",
+  "pages": 7,
+  "file_date": "20240711",
+  "file_id": "738fc1b0f66f6776"
+ },
+ "read_on": "2026-12-23",
+ "services": {
+  "engine_oil": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": 12,
+   "only_for": "U.S. models",
+   "page": 5,
+   "quote": "Replace engine oil*1 and oil filter"
+  },
+  "tire_rotation": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": "U.S. models",
+   "page": 5,
+   "quote": "Rotate tires"
+  },
+  "cabin_filter": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": "U.S. models",
+   "page": 5,
+   "quote": "Replace dust and pollen filter*3"
+  },
+  "engine_air_filter": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": "U.S. models",
+   "page": 5,
+   "quote": "Replace air cleaner element*2"
+  },
+  "spark_plugs": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": "U.S. models",
+   "page": 5,
+   "quote": "Replace spark plugs"
+  },
+  "coolant": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": "U.S. models",
+   "page": 5,
+   "quote": "Replace engine coolant"
+  },
+  "brake_fluid": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": 36,
+   "only_for": "U.S. models",
+   "page": 5,
+   "quote": "Replace brake fluid*5"
+  },
+  "transmission_fluid": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": "U.S. models",
+   "page": 5,
+   "quote": "Replace transmission fluid"
+  },
+  "transfer_case_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "differential_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "drive_belt": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": "U.S. models",
+   "page": 5,
+   "quote": "Inspect drive belt"
+  },
+  "brake_inspection": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": "U.S. models",
+   "page": 5,
+   "quote": "Inspect front and rear brakes"
+  },
+  "fuel_filter": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "timing_belt": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": null,
+   "only_for": "U.S. models",
+   "page": 5,
+   "quote": "Replace timing belt and inspect water pump*4"
+  }
+ }
+}

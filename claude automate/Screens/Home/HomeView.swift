@@ -1,15 +1,15 @@
 import SwiftUI
 
-// MARK: - Home palette (Figma "Automate" › Main, node 437:335)
+// MARK: - Home palette (Figma "Automate — Screens & Type" › Home, node 3:2)
 
 private extension Color {
     static var homeInk: Color { theme.heading }              // headings, values
     static var homeInkSoft: Color { theme.heading.opacity(0.8) }
     static var homeSubtitle: Color { theme.mutedText }
     static var homeLabel: Color { theme.mutedText }
-    static var homeHairline: Color { theme.heading.opacity(0.08) }
-    static var homeStatsFill: Color { theme.card }
-    static var homeStatsBorder: Color { theme.hairline }
+    static var homeHairline: Color { theme.hairline }
+    static var homeCardFill: Color { theme.card }
+    static var homeCardBorder: Color { theme.border }
 }
 
 struct HomeView: View {
@@ -42,15 +42,7 @@ struct HomeView: View {
         .fullScreenCover(isPresented: $showServicePlan) {
             if let vehicle = appState.selectedVehicle ?? appState.vehicles.first {
                 NavigationStack {
-                    let items = appState.oemSchedule(for: vehicle.id) ?? ServicePlanBuilder.demoItems
-                    let logs = appState.serviceLogs(for: vehicle.id)
-                    ServicePlanView(
-                        vehicle: vehicle,
-                        oemItems: items,
-                        sources: appState.oemSources(for: vehicle.id),
-                        serviceLogs: logs,
-                        serviceLogCount: logs.count
-                    )
+                    ServicePlanScreen(vehicle: vehicle)
                 }
             }
         }
@@ -61,19 +53,20 @@ struct HomeView: View {
     private func content(for vehicle: Vehicle) -> some View {
         let summary = HomeVehicleSummary(vehicle: vehicle, appState: appState)
 
-        return VStack(alignment: .leading, spacing: 10) {
+        return VStack(alignment: .leading, spacing: 0) {
             header(vehicle: vehicle)
 
-            VStack(spacing: 4) {
-                titleBlock(vehicle)
-                HomeHeroCarousel()
-            }
-            .padding(.top, 17)
+            titleBlock(vehicle)
+                .padding(.top, 22)
+
+            HomeHeroCarousel()
+                .padding(.horizontal, -24) // photo runs edge to edge
+                .padding(.top, 12)
 
             statsCard(summary, vehicle: vehicle)
 
             servicesGrid
-                .padding(.top, 12)
+                .padding(.top, 22)
         }
         .padding(.horizontal, 24)
         .padding(.bottom, 32)
@@ -88,37 +81,32 @@ struct HomeView: View {
             Button { appState.showServiceAlerts = true } label: {
                 Image("home-icon-bell")
                     .frame(width: 44, height: 44)
-                    .homeGlassCircle()
+                    .homeFloating(cornerRadius: 22)
             }
             .buttonStyle(ScaleButtonStyle())
             .accessibilityLabel("Notifications")
         }
-        .padding(.top, 8)
+        .padding(.top, 16)
     }
 
     // MARK: - Title
 
     private func titleBlock(_ vehicle: Vehicle) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: 2) {
             Text(vehicle.make)
-                .font(.quicksand(.medium, size: 18))
-                .tracking(-0.234)
+                .font(.quicksand(.semibold, size: 18))
                 .foregroundStyle(Color.homeInkSoft)
-                .frame(height: 22.5)
+                .padding(.trailing, 90) // clear the Edit button
 
             Text(vehicle.model)
-                .font(.quicksand(.bold, size: 42))
-                .tracking(-1.2)
+                .font(.quicksand(.bold, size: 28))
                 .foregroundStyle(Color.homeInk)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
-                .frame(height: 46)
 
             Text(Self.subtitle(for: vehicle))
-                .font(.quicksand(.medium, size: 16))
-                .tracking(0.45)
+                .font(.quicksand(.semibold, size: 16))
                 .foregroundStyle(Color.homeSubtitle)
-                .padding(.top, 7.5)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .overlay(alignment: .topTrailing) {
@@ -131,8 +119,8 @@ struct HomeView: View {
                 }
                 .foregroundStyle(Color.homeInk.opacity(0.7))
                 .padding(.horizontal, 12)
-                .frame(height: 32)
-                .homeGlassCapsule()
+                .padding(.vertical, 7)
+                .homeFloating(cornerRadius: 16)
             }
             .buttonStyle(ScaleButtonStyle())
             .accessibilityLabel("Edit vehicle details")
@@ -153,17 +141,14 @@ struct HomeView: View {
 
             Rectangle()
                 .fill(Color.homeHairline)
-                .frame(height: 0.77)
-                .padding(.horizontal, 12)
+                .frame(height: 1)
 
             mileageFreshnessRow(summary, vehicle: vehicle)
-                .padding(.horizontal, 12)
         }
-        .padding(.horizontal, 4.77)
-        .padding(.top, 20.77)
-        .padding(.bottom, 14)
-        .background(Color.homeStatsFill, in: RoundedRectangle(cornerRadius: 20))
-        .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(Color.homeStatsBorder, lineWidth: 1))
+        .padding(.horizontal, 16)
+        .padding(.top, 18)
+        .padding(.bottom, 16)
+        .homeCard(cornerRadius: 20)
     }
 
     /// Fresh: "Odometer updated 3 weeks ago · Update". After 28 days: a one-tap check-in.
@@ -205,13 +190,13 @@ struct HomeView: View {
             ? "Based on ~\(summary.annualMiles.formatted()) mi a year. Check your dashboard to be exact."
             : "Check your dashboard. Keeping it current keeps your service plan accurate."
 
-        return VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Image(systemName: "gauge.with.needle")
-                    .font(.system(size: 12, weight: .medium))
+        return VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Image(systemName: "timer")
+                    .font(.system(size: 14, weight: .medium))
                     .foregroundStyle(Color.agWarning)
                 Text(question)
-                    .font(.quicksand(.bold, size: 14))
+                    .font(.quicksand(.medium, size: 15))
                     .foregroundStyle(Color.homeInk)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -224,8 +209,9 @@ struct HomeView: View {
                         .font(.quicksand(.semibold, size: 13))
                         .foregroundStyle(.white)
                         .frame(maxWidth: .infinity)
-                        .frame(height: 36)
-                        .background(Color.homeInk, in: RoundedRectangle(cornerRadius: 12))
+                        .frame(height: 38)
+                        .background(Color.theme.secondary, in: RoundedRectangle(cornerRadius: 10))
+                        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.black.opacity(0.3), lineWidth: 1))
                 }
                 .buttonStyle(ScaleButtonStyle())
 
@@ -234,15 +220,15 @@ struct HomeView: View {
                         .font(.quicksand(.semibold, size: 13))
                         .foregroundStyle(Color.homeInk)
                         .frame(maxWidth: .infinity)
-                        .frame(height: 36)
-                        .background(Color.white, in: RoundedRectangle(cornerRadius: 12))
-                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.homeHairline, lineWidth: 1))
+                        .frame(height: 38)
+                        .background(Color.homeCardFill, in: RoundedRectangle(cornerRadius: 10))
+                        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.homeCardBorder, lineWidth: 1))
                 }
                 .buttonStyle(ScaleButtonStyle())
             }
 
             Text(hint)
-                .font(.quicksand(.medium, size: 11))
+                .font(.quicksand(.regular, size: 11))
                 .foregroundStyle(Color.homeLabel)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -273,12 +259,14 @@ struct HomeView: View {
 
             divider
 
-            Button { appState.showServiceAlerts = true } label: {
+            Button {
+                if summary.opensLogbook { showServicePlan = true } else { appState.showServiceAlerts = true }
+            } label: {
                 HomeStatColumn(
                     icon: "home-icon-calendar",
                     value: summary.statusText,
                     unit: nil,
-                    label: "Maintenance status"
+                    label: "Maintenance Status"
                 )
             }
             .buttonStyle(ScaleButtonStyle())
@@ -297,33 +285,30 @@ struct HomeView: View {
     private var divider: some View {
         Rectangle()
             .fill(Color.homeHairline)
-            .frame(width: 0.77)
-            .frame(maxHeight: 79)
+            .frame(width: 1, height: 72)
     }
 
     // MARK: - Services grid
 
     private var servicesGrid: some View {
-        HStack(alignment: .top, spacing: 12) {
-            VStack(spacing: 12) {
+        HStack(alignment: .top, spacing: 14) {
+            VStack(spacing: 14) {
                 serviceHistoryCard
                 carDocumentsCard
             }
             .frame(maxWidth: .infinity)
 
-            VStack(spacing: 12) {
+            VStack(spacing: 14) {
                 HomeServiceTile(
                     image: "home-log-service",
-                    imageSize: CGSize(width: 100, height: 74.43),
-                    imageOffset: CGPoint(x: -20, y: -14),
+                    imageSize: 62,
                     title: "Log service",
                     subtitle: "Record maintenance done"
                 ) { appState.showQuickLog = true }
 
                 HomeServiceTile(
                     image: "home-diagnose",
-                    imageSize: CGSize(width: 84, height: 62.53),
-                    imageOffset: CGPoint(x: -14, y: -5),
+                    imageSize: 49,
                     title: "Diagnose",
                     subtitle: "Dashboard lights and noises"
                 ) {
@@ -333,66 +318,57 @@ struct HomeView: View {
             }
             .frame(maxWidth: .infinity)
         }
+        // Size the row to its tallest column so Car documents can fill to the bottom edge.
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     private var serviceHistoryCard: some View {
         Button { showServicePlan = true } label: {
             VStack(alignment: .leading, spacing: 0) {
                 Text("Service\nhistory")
-                    .font(.quicksand(.bold, size: 21))
-                    .tracking(-0.258)
-                    .lineSpacing(0)
+                    .font(.quicksand(.semibold, size: 16))
                     .foregroundStyle(Color.homeInk)
                     .multilineTextAlignment(.leading)
-                    .fixedSize()
+                    .fixedSize(horizontal: false, vertical: true)
 
                 Image("home-service-history")
                     .resizable()
-                    .frame(width: 105, height: 166.75)
-                    .offset(y: -36)
-                    .frame(width: 105, height: 94, alignment: .top)
-                    .clipped()
-                    .padding(.leading, -1)
+                    .frame(width: 86, height: 86)
 
                 HStack(alignment: .center) {
                     Text("View maintenance\nlog")
-                        .font(.quicksand(.regular, size: 11))
+                        .font(.quicksand(.medium, size: 12))
                         .foregroundStyle(Color.homeLabel)
-                        .lineSpacing(1.5)
                         .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 8)
                     Image("home-icon-chevron-right")
                 }
-                .frame(maxWidth: 128)
-                .padding(.top, -6)
             }
-            .padding(.top, 18)
-            .padding(.leading, 18.77)
-            .padding(.trailing, 14)
-            .padding(.bottom, 18.77)
-            .frame(maxWidth: .infinity, minHeight: 208, alignment: .topLeading)
-            .homeCard(cornerRadius: 24)
+            .homeTilePadding()
+            .homeCard(cornerRadius: 22)
         }
         .buttonStyle(ScaleButtonStyle())
     }
 
     private var carDocumentsCard: some View {
         Button { detailDestination = .documents } label: {
-            HStack(spacing: 0) {
-                Text("Car documents")
-                    .font(.quicksand(.bold, size: 12))
-                    .foregroundStyle(Color.homeInk)
-                    .lineLimit(1)
-                Spacer(minLength: 8)
+            VStack(alignment: .leading, spacing: 1) {
                 Image("home-car-documents")
                     .resizable()
-                    .frame(width: 43, height: 24)
-                    .frame(width: 44, height: 32, alignment: .trailing)
+                    .scaledToFit()
+                    .frame(width: 49, height: 30.38)
+
+                Text("Car documents")
+                    .font(.quicksand(.semibold, size: 16))
+                    .foregroundStyle(Color.homeInk)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
-            .padding(.horizontal, 14.77)
-            .padding(.vertical, 12.77)
-            .frame(maxWidth: .infinity, minHeight: 57.5)
-            .homeCard(cornerRadius: 20)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 11)
+            .frame(maxWidth: .infinity, minHeight: 75, maxHeight: .infinity, alignment: .leading)
+            .homeCard(cornerRadius: 22)
         }
         .buttonStyle(ScaleButtonStyle())
     }
@@ -460,6 +436,8 @@ struct HomeView: View {
 struct HomeVehicleSummary {
     let mileage: Int
     let statusText: String
+    /// No alerts and nothing to judge the car against: the logbook explains why.
+    let opensLogbook: Bool
     let nextServiceMileage: Int?
     let mileageUpdatedText: String
     /// True after MileageReminder.staleAfterDays (28) without an update, or when unknown.
@@ -490,10 +468,18 @@ struct HomeVehicleSummary {
 
         let overdue = appState.overdueItems(for: vehicle.id).count
         let dueSoon = appState.dueSoonItems(for: vehicle.id).count
+        opensLogbook = overdue + dueSoon == 0 && !appState.canTellWhatsDue(for: vehicle.id)
         if overdue > 0 {
             statusText = overdue == 1 ? "1 overdue" : "\(overdue) overdue"
         } else if dueSoon > 0 {
             statusText = "Due soon"
+        } else if !appState.isDemo, (appState.oemSchedule(for: vehicle.id) ?? []).isEmpty {
+            // Nothing to judge the car against yet, so don't say it's fine.
+            let lookup = appState.scheduleLookup(for: vehicle.id)
+            statusText = lookup?.isForTomorrow == true ? "Waiting" : lookup?.isWaiting == true ? "Loading…" : "No schedule"
+        } else if opensLogbook {
+            // Only the car's own dashboard knows what's due.
+            statusText = "See logbook"
         } else {
             statusText = "All good"
         }
@@ -588,7 +574,7 @@ private struct HomeHeroCarousel: View {
     var body: some View {
         let vehicles = appState.vehicles
 
-        VStack(spacing: 10) {
+        VStack(spacing: 6) {
             Group {
                 if vehicles.count > 1 {
                     TabView(selection: selection) {
@@ -603,13 +589,12 @@ private struct HomeHeroCarousel: View {
                     HomeHeroCarImage(vehicle: vehicle)
                 }
             }
-            // Bleed slightly past the 24pt gutters like the design (438pt image in a 390pt column).
-            .padding(.horizontal, -12)
 
             if vehicles.count > 1 {
                 pageDots(vehicles)
             }
         }
+        .padding(.bottom, vehicles.count > 1 ? 10 : 18) // dots carry 8pt of tap padding
     }
 
     /// Mercedes-style dots so a second car is discoverable without opening the switcher menu.
@@ -619,7 +604,7 @@ private struct HomeHeroCarousel: View {
             ForEach(vehicles) { vehicle in
                 let isCurrent = vehicle.id == current
                 Capsule()
-                    .fill(isCurrent ? Color.homeInk : Color.homeInk.opacity(0.18))
+                    .fill(isCurrent ? Color.homeInk : Color.theme.borderStrong)
                     .frame(width: isCurrent ? 18 : 6, height: 6)
                     .padding(.vertical, 8) // larger tap target
                     .contentShape(Rectangle())
@@ -665,14 +650,9 @@ private struct VehicleSwitcherButton: View {
                 Label("Add vehicle", systemImage: "plus")
             }
         } label: {
-            HStack(spacing: 5) {
-                Image("home-icon-car")
-                    .frame(width: 24, height: 24)
-                Image("home-icon-chevron-down")
-                    .frame(width: 10, height: 10)
-            }
-            .frame(width: 62, height: 44)
-            .homeGlassCapsule()
+            Image("home-icon-car-switcher")
+                .frame(width: 53, height: 49)
+                .homeFloating(cornerRadius: 22)
         }
         .accessibilityLabel("Switch car")
     }
@@ -687,37 +667,30 @@ private struct HomeStatColumn: View {
     let label: String
 
     var body: some View {
-        VStack(spacing: 0) {
+        VStack(spacing: 6) {
             Image(icon)
                 .frame(width: 24, height: 24)
-                .padding(.bottom, 7)
 
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text(value)
-                    .font(.quicksand(.bold, size: 18))
-                    .tracking(-0.432)
+                    .font(.quicksand(.semibold, size: 18))
                     .foregroundStyle(Color.homeInk)
                 if let unit {
                     Text(unit)
                         .font(.quicksand(.medium, size: 12))
-                        .tracking(0.117)
                         .foregroundStyle(Color.homeLabel)
                 }
             }
             .lineLimit(1)
             .minimumScaleFactor(0.7)
-            .frame(height: 28)
 
             Text(label)
-                .font(.quicksand(.medium, size: 12))
-                .tracking(0.117)
+                .font(.quicksand(.regular, size: 13))
                 .foregroundStyle(Color.homeLabel)
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
-                .padding(.top, 4)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        // Keep labels off the divider hairlines; long labels shrink instead of touching them.
-        .padding(.horizontal, 8)
+        .padding(.horizontal, 4)
         .frame(maxWidth: .infinity)
         .contentShape(Rectangle())
     }
@@ -727,45 +700,30 @@ private struct HomeStatColumn: View {
 
 private struct HomeServiceTile: View {
     let image: String
-    let imageSize: CGSize
-    let imageOffset: CGPoint
+    let imageSize: CGFloat
     let title: String
     let subtitle: String
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 4) {
                 Image(image)
                     .resizable()
-                    .frame(width: imageSize.width, height: imageSize.height)
-                    .offset(x: imageOffset.x, y: imageOffset.y)
-                    .frame(width: 58, height: 52, alignment: .topLeading)
-                    .clipped()
-                    .padding(.leading, -1)
-
-                Spacer(minLength: 10)
+                    .frame(width: imageSize, height: imageSize)
 
                 Text(title)
-                    .font(.quicksand(.bold, size: 15))
-                    .tracking(-0.234)
+                    .font(.quicksand(.semibold, size: 16))
                     .foregroundStyle(Color.homeInk)
-                    .frame(height: 22.5)
 
                 Text(subtitle)
                     .font(.quicksand(.regular, size: 11))
-                    .tracking(0.065)
                     .foregroundStyle(Color.homeLabel)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.85)
-                    .padding(.top, 4)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(.top, 12.76)
-            .padding(.leading, 16.77)
-            .padding(.trailing, 12)
-            .padding(.bottom, 15.77)
-            .frame(maxWidth: .infinity, minHeight: 133.4, alignment: .topLeading)
-            .homeCard(cornerRadius: 24)
+            .homeTilePadding()
+            .homeCard(cornerRadius: 22)
         }
         .buttonStyle(ScaleButtonStyle())
     }
@@ -774,28 +732,30 @@ private struct HomeServiceTile: View {
 // MARK: - Surfaces
 
 private extension View {
+    /// Shared insets for the picture-over-title tiles.
+    func homeTilePadding() -> some View {
+        self
+            .padding(EdgeInsets(top: 13, leading: 17, bottom: 16, trailing: 14))
+            .frame(maxWidth: .infinity, alignment: .topLeading)
+    }
+
     func homeCard(cornerRadius: CGFloat) -> some View {
-        self
-            .background(Color.white, in: RoundedRectangle(cornerRadius: cornerRadius))
-            .overlay(RoundedRectangle(cornerRadius: cornerRadius).strokeBorder(Color.homeHairline, lineWidth: 1))
-            .shadow(color: Color.homeInk.opacity(0.02), radius: 2, y: 2)
-            .shadow(color: Color.homeInk.opacity(0.02), radius: 9, y: 6)
+        let shape = RoundedRectangle(cornerRadius: cornerRadius)
+        return self
+            .background(Color.homeCardFill, in: shape)
+            .overlay(shape.strokeBorder(Color.homeCardBorder, lineWidth: 1))
     }
 
-    func homeGlassCircle() -> some View {
-        self
-            .background(Color.white.opacity(0.88), in: Circle())
-            .overlay(Circle().strokeBorder(Color.homeInk.opacity(0.035), lineWidth: 1))
-            .shadow(color: .black.opacity(0.1), radius: 1.5, y: 1)
-            .shadow(color: .black.opacity(0.04), radius: 0.5, y: 1)
-    }
-
-    func homeGlassCapsule() -> some View {
-        self
-            .background(Color.white.opacity(0.88), in: Capsule())
-            .overlay(Capsule().strokeBorder(Color.homeInk.opacity(0.04), lineWidth: 1))
-            .shadow(color: .black.opacity(0.1), radius: 1.5, y: 1)
-            .shadow(color: .black.opacity(0.04), radius: 0.5, y: 1)
+    /// White header controls (switcher, bell, Edit) that float on a soft shadow.
+    func homeFloating(cornerRadius: CGFloat) -> some View {
+        let shape = RoundedRectangle(cornerRadius: cornerRadius)
+        return self
+            .contentShape(shape)
+            .background {
+                shape
+                    .fill(Color.homeCardFill)
+                    .shadow(color: .black.opacity(0.08), radius: 4, y: 2)
+            }
     }
 }
 

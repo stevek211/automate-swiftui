@@ -21,6 +21,7 @@ struct AutoGuardApp: App {
         let fontNames = [
             "Poppins-Light", "Poppins-Regular", "Poppins-Medium", "Poppins-SemiBold", "Poppins-Bold",
             "Quicksand-Light", "Quicksand-Regular", "Quicksand-Medium", "Quicksand-SemiBold", "Quicksand-Bold",
+            "Roboto-Regular",
         ]
         for name in fontNames {
             guard let url = Bundle.main.url(forResource: name, withExtension: "ttf") else { continue }
@@ -61,6 +62,7 @@ struct RootView: View {
     @Environment(AuthState.self) private var authState
     @Environment(AppState.self) private var appState
 
+    @Environment(\.scenePhase) private var scenePhase
     @State private var showOnboarding: Bool? = nil
 
     var body: some View {
@@ -88,6 +90,25 @@ struct RootView: View {
                     // Rebuild the screens when the palette changes, in case a view cached a color.
                     .id(ThemeStore.shared.palette.id)
             }
+        }
+        // Laid over the screens rather than replacing them, so onboarding keeps its place.
+        .overlay {
+            if appState.isLookingForSavedData && appState.vehicles.isEmpty {
+                ZStack {
+                    Color.agBackground.ignoresSafeArea()
+                    VStack(spacing: 16) {
+                        ProgressView()
+                            .controlSize(.large)
+                        Text("Looking for your saved cars...")
+                            .font(.quicksandScaled(.medium, size: 14))
+                            .foregroundStyle(Color.agMutedForeground)
+                    }
+                }
+            }
+        }
+        // Catch up on anything that couldn't be sent or fetched earlier.
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { appState.syncNow() }
         }
         .onAppear {
             #if DEBUG

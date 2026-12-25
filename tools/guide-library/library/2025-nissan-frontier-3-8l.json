@@ -1,0 +1,129 @@
+{
+ "car": {
+  "year": 2025,
+  "make": "Nissan",
+  "model": "Frontier",
+  "trim": "",
+  "engine": "3.8L V6"
+ },
+ "status": "ok",
+ "guide": {
+  "url": "https://www.nissanusa.com/content/dam/Nissan/us/manuals-and-guides/frontier/2025/2025-nissan-frontier-owner-manual.pdf",
+  "pages": 572,
+  "file_date": "20241029",
+  "file_id": "62f838aaf93fae68"
+ },
+ "read_on": "2026-12-23",
+ "services": {
+  "engine_oil": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 7500,
+   "every_miles": 7500,
+   "every_months": 6,
+   "only_for": null,
+   "page": 492,
+   "quote": "Replace engine oil & filter"
+  },
+  "tire_rotation": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 7500,
+   "every_miles": 7500,
+   "every_months": 6,
+   "only_for": null,
+   "page": 492,
+   "quote": "Tire rotation"
+  },
+  "cabin_filter": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 15000,
+   "every_miles": 15000,
+   "every_months": 12,
+   "only_for": null,
+   "page": 493,
+   "quote": "Replace in-cabin microfilter"
+  },
+  "engine_air_filter": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 30000,
+   "every_miles": 30000,
+   "every_months": 24,
+   "only_for": null,
+   "page": 495,
+   "quote": "Replace air cleaner filter (2)"
+  },
+  "spark_plugs": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 105000,
+   "every_miles": 105000,
+   "every_months": 84,
+   "only_for": null,
+   "page": 505,
+   "quote": "Replace spark plugs (6)"
+  },
+  "coolant": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 105000,
+   "every_miles": 75000,
+   "every_months": 84,
+   "only_for": null,
+   "page": 505,
+   "quote": "Replace engine coolant* (3)"
+  },
+  "brake_fluid": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 30000,
+   "every_miles": 30000,
+   "every_months": 24,
+   "only_for": null,
+   "page": 495,
+   "quote": "Replace brake fluid"
+  },
+  "transmission_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "transfer_case_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "differential_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "drive_belt": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 60000,
+   "every_miles": 15000,
+   "every_months": 48,
+   "only_for": null,
+   "page": 499,
+   "quote": "Engine drive belts*"
+  },
+  "brake_inspection": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 15000,
+   "every_miles": 15000,
+   "every_months": 12,
+   "only_for": null,
+   "page": 493,
+   "quote": "Brake pads and rotors"
+  },
+  "fuel_filter": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "timing_belt": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  }
+ }
+}

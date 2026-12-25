@@ -208,6 +208,19 @@ func formattedMileageInput(_ text: String) -> String {
     return value.formatted()
 }
 
+extension View {
+    /// Adds commas to a mileage box once typing pauses. Adding them on every key could
+    /// overwrite a digit typed in between (52,000 became 5,200).
+    func mileageCommas(_ text: Binding<String>) -> some View {
+        task(id: text.wrappedValue) {
+            try? await Task.sleep(for: .milliseconds(250))
+            guard !Task.isCancelled else { return }
+            let formatted = formattedMileageInput(text.wrappedValue)
+            if formatted != text.wrappedValue { text.wrappedValue = formatted }
+        }
+    }
+}
+
 /// Adds thousands separators while typing a dollar amount ("1234.5" → "1,234.5").
 /// Keeps a trailing decimal point and at most two decimal places so typing isn't fought.
 func formattedCostInput(_ text: String) -> String {

@@ -1,0 +1,155 @@
+{
+ "car": {
+  "year": 2025,
+  "make": "Kia",
+  "model": "Sportage",
+  "trim": "",
+  "engine": "2.5L Inline-4"
+ },
+ "status": "ok",
+ "guide": {
+  "url": "https://ownersmanual.kia.com/full_webhelp/NQ5/2025/en_US/index.html",
+  "pages": 24,
+  "file_date": "",
+  "file_id": "1f59ab32a3658165",
+  "page_urls": [
+   "https://ownersmanual.kia.com/full_webhelp/NQ5/2025/en_US/topics/chapter8_2.html",
+   "https://ownersmanual.kia.com/full_webhelp/NQ5/2025/en_US/topics/chapter8_4.html",
+   "https://ownersmanual.kia.com/full_webhelp/NQ5/2025/en_US/topics/chapter8_4_1.html",
+   "https://ownersmanual.kia.com/full_webhelp/NQ5/2025/en_US/topics/chapter8_5.html",
+   "https://ownersmanual.kia.com/full_webhelp/NQ5/2025/en_US/topics/chapter8_5_1.html",
+   "https://ownersmanual.kia.com/full_webhelp/NQ5/2025/en_US/topics/chapter8_5_2.html",
+   "https://ownersmanual.kia.com/full_webhelp/NQ5/2025/en_US/topics/chapter8_5_3.html",
+   "https://ownersmanual.kia.com/full_webhelp/NQ5/2025/en_US/topics/chapter8_5_4.html",
+   "https://ownersmanual.kia.com/full_webhelp/NQ5/2025/en_US/topics/chapter8_5_5.html",
+   "https://ownersmanual.kia.com/full_webhelp/NQ5/2025/en_US/topics/chapter8_5_6.html",
+   "https://ownersmanual.kia.com/full_webhelp/NQ5/2025/en_US/topics/chapter8_5_7.html",
+   "https://ownersmanual.kia.com/full_webhelp/NQ5/2025/en_US/topics/chapter8_5_8.html",
+   "https://ownersmanual.kia.com/full_webhelp/NQ5/2025/en_US/topics/chapter8_5_9.html",
+   "https://ownersmanual.kia.com/full_webhelp/NQ5/2025/en_US/topics/chapter8_5_10.html",
+   "https://ownersmanual.kia.com/full_webhelp/NQ5/2025/en_US/topics/chapter8_5_11.html",
+   "https://ownersmanual.kia.com/full_webhelp/NQ5/2025/en_US/topics/chapter8_5_12.html",
+   "https://ownersmanual.kia.com/full_webhelp/NQ5/2025/en_US/topics/chapter8_5_13.html",
+   "https://ownersmanual.kia.com/full_webhelp/NQ5/2025/en_US/topics/chapter8_5_14.html",
+   "https://ownersmanual.kia.com/full_webhelp/NQ5/2025/en_US/topics/chapter8_5_15.html",
+   "https://ownersmanual.kia.com/full_webhelp/NQ5/2025/en_US/topics/chapter8_5_16.html",
+   "https://ownersmanual.kia.com/full_webhelp/NQ5/2025/en_US/topics/chapter8_5_17.html",
+   "https://ownersmanual.kia.com/full_webhelp/NQ5/2025/en_US/topics/chapter8_5_18.html",
+   "https://ownersmanual.kia.com/full_webhelp/NQ5/2025/en_US/topics/chapter8_5_19.html",
+   "https://ownersmanual.kia.com/full_webhelp/NQ5/2025/en_US/topics/chapter8_5_20.html"
+  ]
+ },
+ "read_on": "2026-12-23",
+ "services": {
+  "engine_oil": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 8000,
+   "every_miles": 8000,
+   "every_months": 12,
+   "only_for": "Smartstream G2.5 GDi",
+   "page": 3,
+   "quote": "Engine oil and engine oil filter *2"
+  },
+  "tire_rotation": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 8000,
+   "every_miles": 8000,
+   "every_months": 12,
+   "only_for": null,
+   "page": 3,
+   "quote": "Rotate every 8,000 miles (13,000 km) or 12 months"
+  },
+  "cabin_filter": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 16000,
+   "every_miles": 16000,
+   "every_months": 24,
+   "only_for": null,
+   "page": 3,
+   "quote": "Climate control air filter"
+  },
+  "engine_air_filter": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 24000,
+   "every_miles": 24000,
+   "every_months": 36,
+   "only_for": null,
+   "page": 3,
+   "quote": "Air cleaner filter (Engine)"
+  },
+  "spark_plugs": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 96000,
+   "every_miles": 96000,
+   "every_months": null,
+   "only_for": "Smartstream G2.5 GDi",
+   "page": 3,
+   "quote": "Replace every 96,000 miles (156,000 km)"
+  },
+  "coolant": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 120000,
+   "every_miles": 24000,
+   "every_months": 120,
+   "only_for": null,
+   "page": 3,
+   "quote": "At first, replace at 120,000 miles (195,000 km) or 120 months After that, replace every 24,000 miles (39,000 km) or 24 months"
+  },
+  "brake_fluid": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 48000,
+   "every_miles": 48000,
+   "every_months": 48,
+   "only_for": null,
+   "page": 3,
+   "quote": "Inspect every 8,000 miles (13,000 km) or 12 months, Replace every 48,000 miles (78,000 km) or 48 months"
+  },
+  "transmission_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "transfer_case_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "differential_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "drive_belt": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 48000,
+   "every_miles": 8000,
+   "every_months": 72,
+   "only_for": null,
+   "page": 3,
+   "quote": "Drive belts (Engine) *4"
+  },
+  "brake_inspection": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 8000,
+   "every_miles": 8000,
+   "every_months": 12,
+   "only_for": null,
+   "page": 3,
+   "quote": "Brake discs and pads"
+  },
+  "fuel_filter": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "timing_belt": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  }
+ }
+}

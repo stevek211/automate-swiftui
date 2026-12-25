@@ -181,15 +181,7 @@ struct VehicleDetailView: View {
         }
         .fullScreenCover(isPresented: $showServicePlan) {
             NavigationStack {
-                let items = appState.oemSchedule(for: current.id) ?? ServicePlanBuilder.demoItems
-                let logs = appState.serviceLogs(for: current.id)
-                ServicePlanView(
-                    vehicle: current,
-                    oemItems: items,
-                    sources: appState.oemSources(for: current.id),
-                    serviceLogs: logs,
-                    serviceLogCount: logs.count
-                )
+                ServicePlanScreen(vehicle: current)
             }
         }
     }

@@ -185,6 +185,7 @@ enum LearnPersonalizer {
     // MARK: - Formatting
 
     static func intervalText(_ entry: OEMScheduleItemInput) -> String? {
+        if let time = entry.timeIntervalText { return time }
         switch entry.type {
         case .oneTime:
             guard let first = entry.resolvedFirstDueMiles else { return nil }

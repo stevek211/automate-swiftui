@@ -1,0 +1,133 @@
+{
+ "car": {
+  "year": 2009,
+  "make": "Saturn",
+  "model": "Vue",
+  "trim": "",
+  "engine": "2.4L Inline-4"
+ },
+ "status": "ok",
+ "guide": {
+  "url": "https://contentdelivery.ext.gm.com/content/dam/cope/en_us/public/pdf_assets/active/owners_manuals_browse/2009/2009SaturnVUEOwnersManual.pdf",
+  "pages": 376,
+  "file_date": "20080709",
+  "file_id": "4c8f279d5791529d"
+ },
+ "read_on": "2026-12-23",
+ "services": {
+  "engine_oil": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": 12,
+   "only_for": null,
+   "page": 331,
+   "quote": "However, the engine oil and filter must be changed at least once a year and at this time the system must be reset."
+  },
+  "tire_rotation": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": 12,
+   "only_for": null,
+   "page": 332,
+   "quote": "Rotate tires and check inflation pressures and wear. See Tire Inspection and Rotation on page 5-56 and \u201cTire Wear Inspection\u201d in At Least Once a Month on page 6-10."
+  },
+  "cabin_filter": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": 12,
+   "only_for": null,
+   "page": 333,
+   "quote": "Replace passenger compartment air \ufb01lter. See footnote (k)."
+  },
+  "engine_air_filter": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 50000,
+   "every_miles": 50000,
+   "every_months": null,
+   "only_for": null,
+   "page": 334,
+   "quote": "Replace engine air cleaner \ufb01lter."
+  },
+  "spark_plugs": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 100000,
+   "every_miles": 100000,
+   "every_months": null,
+   "only_for": null,
+   "page": 334,
+   "quote": "Replace spark plugs. An Emission"
+  },
+  "coolant": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 150000,
+   "every_miles": 150000,
+   "every_months": 60,
+   "only_for": null,
+   "page": 335,
+   "quote": "Engine cooling system service (or"
+  },
+  "brake_fluid": {
+   "status": "from_guide",
+   "due": "months",
+   "every_months": 24,
+   "only_if_equipped": "DOT-4 brake fluid",
+   "only_for": "Vehicles with DOT-4 brake fluid only",
+   "page": 335,
+   "quote": "Vehicles with DOT-4 brake fluid only: Change brake hydraulic fluid at a regular maintenance service every two years. See footnote (o)."
+  },
+  "transmission_fluid": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 100000,
+   "every_miles": 100000,
+   "every_months": null,
+   "only_for": "Automatic transmission",
+   "page": 334,
+   "quote": "Change automatic transmission \ufb02uid"
+  },
+  "transfer_case_fluid": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 100000,
+   "every_miles": 50000,
+   "every_months": null,
+   "only_if_equipped": "all-wheel drive",
+   "only_for": null,
+   "page": 337,
+   "quote": "(m) Change the fluid the first time the vehicle is serviced after 100,000 miles (166 000 km) and when the vehicle is serviced after each subsequent 50,000 miles (83 000 km)."
+  },
+  "differential_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "drive_belt": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 150000,
+   "every_miles": 150000,
+   "every_months": null,
+   "only_for": null,
+   "page": 335,
+   "quote": "Inspect engine accessory drive belt."
+  },
+  "brake_inspection": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": 12,
+   "only_for": null,
+   "page": 333,
+   "quote": "Inspect brake system. See footnote (a)."
+  },
+  "fuel_filter": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "timing_belt": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  }
+ }
+}

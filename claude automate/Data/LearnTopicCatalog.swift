@@ -50,6 +50,8 @@ struct LearnTopic: Identifiable, Hashable {
     var articlePrefix: String? = nil
     /// Name of a `CarSystem` this links to, if one exists.
     var carSystemName: String? = nil
+    /// Id of an `InteractiveLesson` this links to; takes precedence over `carSystemName`.
+    var lessonId: String? = nil
 
     var applies: Applies = .universal
     /// Shown on the generic (not personalized) page — the original Figma set.
@@ -80,16 +82,18 @@ enum LearnTopicCatalog {
 
     static let systems: [LearnTopic] = [
         LearnTopic(id: "sys-engine", title: "Engine", icon: "learn-sys-engine",
-                   carSystemName: "Engine", applies: .combustion),
+                   carSystemName: "Engine", lessonId: "engine-basics", applies: .combustion),
         LearnTopic(id: "sys-motor", title: "Electric Motor", systemSymbol: "bolt.car",
                    applies: .electric, inGeneric: false),
-        LearnTopic(id: "sys-brakes", title: "Brakes", icon: "learn-sys-brakes", carSystemName: "Brakes"),
+        LearnTopic(id: "sys-brakes", title: "Brakes", icon: "learn-sys-brakes", carSystemName: "Brakes",
+                   lessonId: "brakes-basics"),
         LearnTopic(id: "sys-tires", title: "Tires & Wheels", icon: "learn-sys-tires", carSystemName: "Tires & Wheels"),
         LearnTopic(id: "sys-battery", title: "Battery", icon: "learn-sys-battery", carSystemName: "Battery"),
         LearnTopic(id: "sys-hybrid", title: "Hybrid System", systemSymbol: "leaf",
                    applies: .hybrid, inGeneric: false),
         LearnTopic(id: "sys-cooling", title: "Cooling System", icon: "learn-sys-cooling"),
-        LearnTopic(id: "sys-suspension", title: "Suspension", icon: "learn-sys-suspension"),
+        LearnTopic(id: "sys-suspension", title: "Suspension", icon: "learn-sys-suspension",
+                   lessonId: "suspension-basics"),
     ]
 
     // MARK: 02 Routine care

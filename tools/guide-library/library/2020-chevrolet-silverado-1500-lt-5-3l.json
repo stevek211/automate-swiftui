@@ -1,0 +1,130 @@
+{
+ "car": {
+  "year": 2020,
+  "make": "Chevrolet",
+  "model": "Silverado 1500",
+  "trim": "LT",
+  "engine": "5.3L V8",
+  "drive": "automatic, four-wheel drive, GVW under 8,600 lb"
+ },
+ "status": "ok",
+ "guide": {
+  "url": "https://www.chevrolet.com/ownercenter/content/dam/gmownercenter/gmna/dynamic/manuals/2020/chevrolet/silverado-1500/2020-chevrolet-silverado-owners-manual.pdf",
+  "pages": 495,
+  "file_date": "",
+  "file_id": "11d7e48e587ba1c8"
+ },
+ "read_on": "2026-12-23",
+ "services": {
+  "engine_oil": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": 12,
+   "only_for": null,
+   "page": 438,
+   "quote": "When the CHANGE ENGINE OIL SOON message displays, have the engine oil and filter changed within the next 1 000 km/600 mi. If driven under the best conditions, the engine oil life system may not indicate the need for vehicle service for up to a year. The engine oil and filter must be changed at least once a year"
+  },
+  "tire_rotation": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 7500,
+   "every_miles": 7500,
+   "every_months": null,
+   "only_for": null,
+   "page": 439,
+   "quote": "Rotate the tires, if recommended for the vehicle, and perform the following services. See Tire Rotation"
+  },
+  "cabin_filter": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 22500,
+   "every_miles": 22500,
+   "every_months": 24,
+   "only_for": null,
+   "page": 441,
+   "quote": "Replace passenger compartment air filter. (1)"
+  },
+  "engine_air_filter": {
+   "status": "from_guide",
+   "due": "dashboard_reminder",
+   "at_least_every_months": 48,
+   "only_for": null,
+   "page": 438,
+   "quote": "When the REPLACE AT NEXT OIL CHANGE message displays, the engine air filter should be replaced at the next engine oil change. When the REPLACE ENGINE AIR FILTER SOON message displays, the engine air filter should be replaced at the earliest convenience."
+  },
+  "spark_plugs": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 97500,
+   "every_miles": 97500,
+   "every_months": null,
+   "only_for": "Except 2.7L L4 Turbo Engine",
+   "page": 441,
+   "quote": "Replace spark plugs. Inspect spark plug wires."
+  },
+  "coolant": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 150000,
+   "every_miles": 150000,
+   "every_months": 60,
+   "only_for": null,
+   "page": 442,
+   "quote": "Drain and fill engine cooling system. (5)"
+  },
+  "brake_fluid": {
+   "status": "from_guide",
+   "due": "months",
+   "every_months": 60,
+   "only_for": null,
+   "page": 443,
+   "quote": "(7) Replace brake fluid every five years. See Brake Fluid"
+  },
+  "transmission_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "transfer_case_fluid": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 97500,
+   "every_miles": 97500,
+   "every_months": null,
+   "only_for": "For GVW under 3 900 kg (8,600 lb), if equipped with 4WD",
+   "page": 441,
+   "quote": "For GVW under 3 900 kg (8,600 lb), change\n   transfer case fluid, if equipped with 4WD. (4)"
+  },
+  "differential_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "drive_belt": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 150000,
+   "every_miles": 150000,
+   "every_months": 120,
+   "only_for": null,
+   "page": 442,
+   "quote": "Visually inspect accessory drive belts. (6)"
+  },
+  "brake_inspection": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 7500,
+   "every_miles": 7500,
+   "every_months": null,
+   "only_for": null,
+   "page": 439,
+   "quote": "Inspect brake system. See Exterior Care"
+  },
+  "fuel_filter": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "timing_belt": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  }
+ }
+}

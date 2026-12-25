@@ -1,0 +1,11 @@
+{
+ "car": {
+  "year": 2010,
+  "make": "Mitsubishi",
+  "model": "Lancer Evolution",
+  "trim": "",
+  "engine": "2.0L Turbo Inline-4"
+ },
+ "status": "no_guide",
+ "guide": null
+}

@@ -6,18 +6,19 @@ import Supabase
 /// The app stays local-first: AppState still writes its JSON files and works
 /// offline. Each time a list changes, AppState hands CloudSync the old and new
 /// values; CloudSync upserts what changed and soft-deletes what was removed.
-/// The tables are in supabase/migrations/20261213000000_user_data.sql.
+/// The tables are described in supabase/README.md.
 ///
-/// Three more jobs, run from `AppState.configure(for:)`:
+/// Two more jobs, run from `AppState.syncNow()` at sign-in and whenever the app
+/// comes to the front:
+/// - **Full push**: uploads everything saved on the phone, if anything may not
+///   have reached the server (data from before this existed, a failed send, or
+///   the app being closed mid-send). Deletes that didn't get through are retried.
 /// - **Restore**: a phone with no saved cars (new install, new phone) pulls the
-///   user's data down from Supabase, document files included.
-/// - **Full push**: uploads everything saved on the phone. Runs once per user
-///   to move data saved before this existed, and again after any failed push
-///   (e.g. offline), so the server catches up.
-/// - **Pending deletes**: deletes that failed are kept and retried.
+///   user's data down. If that fails it stays pending, and is merged in later
+///   even if the user has added a car meanwhile.
 ///
 /// Not handled yet: two phones editing at once. The last write wins, and a
-/// phone that already has data never pulls from the server.
+/// phone that already had data never pulls from the server.
 final class CloudSync {
     let userId: UUID
     private let client = SupabaseManager.client
@@ -26,9 +27,19 @@ final class CloudSync {
     /// service logs (the tables require it).
     private var tail: Task<Void, Never>?
 
+    private var waitingOperations = 0
+    private var fullPushQueued = false
+    /// Something here may not be on the server, and only a full push will fix it.
+    private var needsFullPush = false
+
     init(userId: UUID) {
         self.userId = userId
+        needsFullPush = !isInSync
     }
+
+    /// Requests only make sense while this user is the one signed in. Work left over
+    /// after a log-out counts as failed, and is sent the next time they sign in.
+    private var isSignedIn: Bool { client.auth.currentUser?.id == userId }
 
     // MARK: - Tables
 
@@ -49,7 +60,9 @@ final class CloudSync {
 
     func vehiclesChanged(from old: [Vehicle], to new: [Vehicle]) {
         let diff = Self.diff(old, new)
-        let rows = diff.changed.map { VehicleRow($0, userId: userId) }
+        guard !diff.isEmpty else { return }
+        let rows = diff.changed.map { VehicleRecord($0, userId: userId) }
+        noteDeletes(diff.removedIds, revived: diff.changed.map(\.id), in: .vehicles)
         enqueue { [self] in
             await upsert(rows, into: .vehicles)
             await softDelete(diff.removedIds, from: .vehicles)
@@ -58,7 +71,9 @@ final class CloudSync {
 
     func serviceLogsChanged(from old: [ServiceLog], to new: [ServiceLog]) {
         let diff = Self.diff(old, new)
-        let rows = diff.changed.map { ServiceLogRow($0, userId: userId) }
+        guard !diff.isEmpty else { return }
+        let rows = diff.changed.map { ServiceLogRecord($0, userId: userId) }
+        noteDeletes(diff.removedIds, revived: diff.changed.map(\.id), in: .serviceLogs)
         enqueue { [self] in
             await upsert(rows, into: .serviceLogs)
             await softDelete(diff.removedIds, from: .serviceLogs)
@@ -67,7 +82,9 @@ final class CloudSync {
 
     func maintenanceItemsChanged(from old: [MaintenanceItem], to new: [MaintenanceItem]) {
         let diff = Self.diff(old, new)
-        let rows = diff.changed.map { MaintenanceItemRow($0, userId: userId) }
+        guard !diff.isEmpty else { return }
+        let rows = diff.changed.map { MaintenanceItemRecord($0, userId: userId) }
+        noteDeletes(diff.removedIds, revived: diff.changed.map(\.id), in: .maintenanceItems)
         enqueue { [self] in
             await upsert(rows, into: .maintenanceItems)
             await softDelete(diff.removedIds, from: .maintenanceItems)
@@ -77,13 +94,14 @@ final class CloudSync {
     /// `localFolder` is where AppState keeps this user's document files.
     func documentsChanged(from old: [VehicleDocument], to new: [VehicleDocument], localFolder: URL) {
         let diff = Self.diff(old, new)
+        guard !diff.isEmpty else { return }
         let oldById = Dictionary(old.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         // Only new documents need their file uploaded; an edit changes the title or category.
         let newFiles = diff.changed.filter { oldById[$0.id] == nil }
-        let removedPaths = diff.removedIds.compactMap { oldById[$0] }.map(storagePath(for:))
-        let rows = diff.changed.map { DocumentRow($0, userId: userId, storagePath: storagePath(for: $0)) }
+        let rows = diff.changed.map { DocumentRecord($0, userId: userId, storagePath: storagePath(for: $0)) }
+        noteDeletes(diff.removedIds, revived: diff.changed.map(\.id), in: .documents)
         enqueue { [self] in
-            var uploaded: [DocumentRow] = []
+            var uploaded: [DocumentRecord] = []
             for row in rows {
                 if let document = newFiles.first(where: { $0.id == row.id }) {
                     guard await uploadFile(for: document, from: localFolder) else { continue }
@@ -92,11 +110,6 @@ final class CloudSync {
             }
             await upsert(uploaded, into: .documents)
             await softDelete(diff.removedIds, from: .documents)
-            if !removedPaths.isEmpty {
-                // GUESS: files of deleted documents are removed right away. Keep
-                // them instead if deleted documents should be recoverable.
-                _ = try? await client.storage.from(Self.documentsBucket).remove(paths: removedPaths)
-            }
         }
     }
 
@@ -107,10 +120,12 @@ final class CloudSync {
     ) {
         let allIds = Set(oldSchedules.keys).union(newSchedules.keys).union(oldSources.keys).union(newSources.keys)
         let changed = allIds.filter { newSchedules[$0] != oldSchedules[$0] || newSources[$0] != oldSources[$0] }
+        guard !changed.isEmpty else { return }
         let removed = changed.filter { newSchedules[$0] == nil && newSources[$0] == nil }
         let rows = changed.subtracting(removed).map {
-            OEMScheduleRow(vehicleId: $0, userId: userId, items: newSchedules[$0] ?? [], sources: newSources[$0] ?? [])
+            OEMScheduleRecord(vehicleId: $0, userId: userId, items: newSchedules[$0] ?? [], sources: newSources[$0] ?? [])
         }
+        noteDeletes(Set(removed), revived: rows.map(\.vehicleId), in: .oemSchedules)
         enqueue { [self] in
             await upsert(rows, into: .oemSchedules)
             await softDelete(Set(removed), from: .oemSchedules)
@@ -129,9 +144,10 @@ final class CloudSync {
         var oemSources: [UUID: [OEMScheduleSource]]
     }
 
-    /// True once every local row has reached the server since the last failure.
-    /// Starts false for each user, so the first launch of this build migrates
-    /// the data saved on the phone.
+    /// True while nothing is waiting to be sent and nothing has failed. Starts
+    /// false for each user, so the first launch of this build uploads the data
+    /// already saved on the phone. It is false while sending, so closing the app
+    /// halfway leads to another full push.
     private var isInSync: Bool {
         get { UserDefaults.standard.bool(forKey: "cloudSyncInSync_\(userId.uuidString)") }
         set { UserDefaults.standard.set(newValue, forKey: "cloudSyncInSync_\(userId.uuidString)") }
@@ -140,26 +156,32 @@ final class CloudSync {
     /// Uploads everything in `snapshot` if the server may be behind. Upserts are
     /// idempotent, so running it twice does no harm. It never deletes rows the
     /// phone doesn't have (another phone may have added them), apart from
-    /// retrying deletes that failed here.
+    /// retrying deletes made here.
     func pushAllIfNeeded(_ snapshot: Snapshot, localFolder: URL) {
-        guard !isInSync || !pendingDeletes.isEmpty else { return }
-        isInSync = true // A failure below sets it back to false.
+        guard !fullPushQueued, needsFullPush || (waitingOperations == 0 && !pendingDeletes.isEmpty) else { return }
+        fullPushQueued = true
+        // The server refuses rows whose car it doesn't have, and one refused row fails its whole batch.
+        let cars = Set(snapshot.vehicles.map(\.id))
         enqueue { [self] in
+            fullPushQueued = false
+            needsFullPush = false // A failure below sets it back.
             await retryPendingDeletes()
-            await upsert(snapshot.vehicles.map { VehicleRow($0, userId: userId) }, into: .vehicles)
-            await upsert(snapshot.serviceLogs.map { ServiceLogRow($0, userId: userId) }, into: .serviceLogs)
-            await upsert(snapshot.maintenanceItems.map { MaintenanceItemRow($0, userId: userId) }, into: .maintenanceItems)
+            await upsert(snapshot.vehicles.map { VehicleRecord($0, userId: userId) }, into: .vehicles)
+            await upsert(snapshot.serviceLogs.filter { cars.contains($0.vehicleId) }
+                .map { ServiceLogRecord($0, userId: userId) }, into: .serviceLogs)
+            await upsert(snapshot.maintenanceItems.filter { cars.contains($0.vehicleId) }
+                .map { MaintenanceItemRecord($0, userId: userId) }, into: .maintenanceItems)
 
-            let oemIds = Set(snapshot.oemSchedules.keys).union(snapshot.oemSources.keys)
+            let oemIds = Set(snapshot.oemSchedules.keys).union(snapshot.oemSources.keys).intersection(cars)
             await upsert(oemIds.map {
-                OEMScheduleRow(vehicleId: $0, userId: userId,
+                OEMScheduleRecord(vehicleId: $0, userId: userId,
                                items: snapshot.oemSchedules[$0] ?? [], sources: snapshot.oemSources[$0] ?? [])
             }, into: .oemSchedules)
 
-            var documentRows: [DocumentRow] = []
-            for document in snapshot.documents {
+            var documentRows: [DocumentRecord] = []
+            for document in snapshot.documents where cars.contains(document.vehicleId) {
                 guard await uploadFile(for: document, from: localFolder) else { continue }
-                documentRows.append(DocumentRow(document, userId: userId, storagePath: storagePath(for: document)))
+                documentRows.append(DocumentRecord(document, userId: userId, storagePath: storagePath(for: document)))
             }
             await upsert(documentRows, into: .documents)
         }
@@ -167,85 +189,152 @@ final class CloudSync {
 
     // MARK: - Restore
 
-    /// Downloads the user's data from Supabase, document files included into
-    /// `localFolder`. Returns nil if the server has no cars for this user or
-    /// can't be reached.
-    func fetchAll(localFolder: URL) async -> Snapshot? {
-        await tail?.value
+    private enum RestoreState: String { case pending, done }
+
+    private var restoreState: RestoreState? {
+        get { UserDefaults.standard.string(forKey: "cloudRestore_\(userId.uuidString)").flatMap(RestoreState.init) }
+        set { UserDefaults.standard.set(newValue?.rawValue, forKey: "cloudRestore_\(userId.uuidString)") }
+    }
+
+    var needsRestore: Bool { restoreState == .pending }
+    var isRestoring = false
+
+    /// Decides once per install whether this phone needs the user's saved data.
+    func decideRestore(phoneIsEmpty: Bool) {
+        if restoreState == nil { restoreState = phoneIsEmpty ? .pending : .done }
+    }
+
+    func markRestored() { restoreState = .done }
+
+    /// The user's rows on the server. `snapshot.documents` is empty: their files
+    /// come separately, through `download(_:to:)`.
+    func fetchSaved() async throws -> (snapshot: Snapshot, documents: [DocumentRecord]) {
+        await tail?.value // Let deletes made on this phone go first.
+        guard isSignedIn else { throw URLError(.userAuthenticationRequired) }
+        let vehicles: [VehicleRecord] = try await fetch(.vehicles)
+        let logs: [ServiceLogRecord] = try await fetch(.serviceLogs)
+        let items: [MaintenanceItemRecord] = try await fetch(.maintenanceItems)
+        let documents: [DocumentRecord] = try await fetch(.documents)
+        let oem: [OEMScheduleRecord] = try await fetch(.oemSchedules)
+
+        // Anything belonging to a deleted car stays behind, and so does anything
+        // deleted here that the server hasn't heard about yet.
+        let deleted = pendingDeletes
+        func kept(_ id: UUID, _ table: Table) -> Bool { deleted[table]?.contains(id) != true }
+        let cars = vehicles.filter { kept($0.id, .vehicles) }
+        let carIds = Set(cars.map(\.id))
+        let schedules = oem.filter { carIds.contains($0.vehicleId) && kept($0.vehicleId, .oemSchedules) }
+        return (
+            Snapshot(
+                vehicles: cars.map(\.vehicle),
+                serviceLogs: logs.filter { kept($0.id, .serviceLogs) }.compactMap(\.model).filter { carIds.contains($0.vehicleId) },
+                maintenanceItems: items.filter { kept($0.id, .maintenanceItems) }.compactMap(\.model).filter { carIds.contains($0.vehicleId) },
+                documents: [],
+                oemSchedules: Dictionary(schedules.map { ($0.vehicleId, $0.items) }, uniquingKeysWith: { a, _ in a }),
+                oemSources: Dictionary(schedules.map { ($0.vehicleId, $0.sources) }, uniquingKeysWith: { a, _ in a })
+            ),
+            documents.filter { carIds.contains($0.vehicleId) && kept($0.id, .documents) }
+        )
+    }
+
+    enum Download {
+        case ready(VehicleDocument)
+        /// The server has no such file; asking again won't help.
+        case gone
+        case failed
+    }
+
+    func download(_ row: DocumentRecord, to folder: URL) async -> Download {
+        guard let document = row.model else { return .gone }
+        let destination = folder.appendingPathComponent(document.fileName)
+        if FileManager.default.fileExists(atPath: destination.path) { return .ready(document) }
         do {
-            let vehicles: [VehicleRow] = try await fetch(.vehicles)
-            guard !vehicles.isEmpty else { return nil }
-            let logs: [ServiceLogRow] = try await fetch(.serviceLogs)
-            let items: [MaintenanceItemRow] = try await fetch(.maintenanceItems)
-            let documentRows: [DocumentRow] = try await fetch(.documents)
-            let oem: [OEMScheduleRow] = try await fetch(.oemSchedules)
-
-            var documents: [VehicleDocument] = []
-            for row in documentRows {
-                guard let document = row.model else { continue }
-                let destination = localFolder.appendingPathComponent(document.fileName)
-                if !FileManager.default.fileExists(atPath: destination.path) {
-                    guard let data = try? await client.storage.from(Self.documentsBucket).download(path: row.storagePath),
-                          (try? data.write(to: destination, options: [.atomic, .completeFileProtection])) != nil
-                    else { continue }
-                }
-                documents.append(document)
-            }
-
-            // What came from the server is on the server; no need to push it back.
-            isInSync = true
-            return Snapshot(
-                vehicles: vehicles.map(\.vehicle),
-                serviceLogs: logs.compactMap(\.model),
-                maintenanceItems: items.compactMap(\.model),
-                documents: documents,
-                oemSchedules: Dictionary(oem.map { ($0.vehicleId, $0.items) }, uniquingKeysWith: { a, _ in a }),
-                oemSources: Dictionary(oem.map { ($0.vehicleId, $0.sources) }, uniquingKeysWith: { a, _ in a })
-            )
+            let data = try await client.storage.from(Self.documentsBucket).download(path: row.storagePath)
+            try data.write(to: destination, options: [.atomic, .completeFileProtection])
+            return .ready(document)
+        } catch let error as StorageError where error.statusCode == "404" {
+            return .gone
         } catch {
-            print("CloudSync: restore failed: \(error)")
-            return nil
+            print("CloudSync: download of \(document.fileName) failed: \(error)")
+            return .failed
         }
+    }
+
+    /// What's on the phone plus what only the server has. The phone wins where both have something.
+    static func merge(phone: Snapshot, saved: Snapshot) -> Snapshot {
+        func add<Item: Identifiable>(_ extra: [Item], to items: [Item]) -> [Item] {
+            let known = Set(items.map(\.id))
+            return items + extra.filter { !known.contains($0.id) }
+        }
+        return Snapshot(
+            vehicles: add(saved.vehicles, to: phone.vehicles),
+            serviceLogs: add(saved.serviceLogs, to: phone.serviceLogs),
+            maintenanceItems: add(saved.maintenanceItems, to: phone.maintenanceItems),
+            documents: add(saved.documents, to: phone.documents),
+            oemSchedules: phone.oemSchedules.merging(saved.oemSchedules) { mine, _ in mine },
+            oemSources: phone.oemSources.merging(saved.oemSources) { mine, _ in mine }
+        )
     }
 
     // MARK: - Plumbing
 
     private func enqueue(_ operation: @escaping () async -> Void) {
         let previous = tail
+        isInSync = false
+        waitingOperations += 1
         tail = Task {
             await previous?.value
             await operation()
+            waitingOperations -= 1
+            if waitingOperations == 0 { isInSync = !needsFullPush }
         }
     }
 
     private func upsert<Row: Encodable>(_ rows: [Row], into table: Table) async {
         guard !rows.isEmpty else { return }
+        guard isSignedIn else { needsFullPush = true; return }
         do {
             try await client.from(table.rawValue)
                 .upsert(rows, onConflict: table.idColumn, returning: .minimal)
                 .execute()
         } catch {
             print("CloudSync: upsert into \(table.rawValue) failed: \(error)")
-            isInSync = false
+            needsFullPush = true
         }
     }
 
+    /// Remembers deletes before they are sent, so closing the app can't lose them.
+    private func noteDeletes(_ ids: Set<UUID>, revived: [UUID], in table: Table) {
+        var pending = pendingDeletes
+        let before = pending[table] ?? []
+        let after = before.subtracting(revived).union(ids)
+        guard after != before else { return }
+        pending[table] = after
+        pendingDeletes = pending
+    }
+
     private func softDelete(_ ids: Set<UUID>, from table: Table) async {
-        guard !ids.isEmpty else { return }
+        guard !ids.isEmpty, isSignedIn else { return } // Still noted, so it's retried.
         do {
+            if table == .documents {
+                // Deleted files are removed for good, not kept like the rows.
+                let folder = userId.uuidString.lowercased()
+                let paths = ids.flatMap { ["\(folder)/\($0.uuidString).jpg", "\(folder)/\($0.uuidString).pdf"] }
+                _ = try await client.storage.from(Self.documentsBucket).remove(paths: paths)
+            }
             try await client.from(table.rawValue)
                 .update(["deleted_at": Date()], returning: .minimal)
                 .in(table.idColumn, values: ids.map(\.uuidString))
                 .execute()
+            var pending = pendingDeletes
+            pending[table]?.subtract(ids)
+            pendingDeletes = pending
         } catch {
             print("CloudSync: delete from \(table.rawValue) failed: \(error)")
-            var pending = pendingDeletes
-            pending[table, default: []].formUnion(ids)
-            pendingDeletes = pending
         }
     }
 
-    /// Deletes that failed, by table, retried on the next launch.
+    /// Deletes the server hasn't confirmed, by table.
     private var pendingDeletes: [Table: Set<UUID>] {
         get {
             guard let data = UserDefaults.standard.data(forKey: "cloudSyncPendingDeletes_\(userId.uuidString)"),
@@ -263,7 +352,6 @@ final class CloudSync {
 
     private func retryPendingDeletes() async {
         let pending = pendingDeletes
-        pendingDeletes = [:]
         // Children before cars, so nothing is left pointing at a deleted car.
         for table in [Table.serviceLogs, .maintenanceItems, .documents, .oemSchedules, .vehicles] {
             if let ids = pending[table] { await softDelete(ids, from: table) }
@@ -272,12 +360,21 @@ final class CloudSync {
 
     private func fetch<Row: Decodable>(_ table: Table) async throws -> [Row] {
         // RLS already limits rows to this user; the filter keeps the query honest.
-        let response = try await client.from(table.rawValue)
-            .select()
-            .eq("user_id", value: userId.uuidString)
-            .is("deleted_at", value: nil)
-            .execute()
-        return try Self.decoder.decode([Row].self, from: response.data)
+        // In pages, because the server returns at most 1,000 rows at a time.
+        let page = 500
+        var rows: [Row] = []
+        while true {
+            let response = try await client.from(table.rawValue)
+                .select()
+                .eq("user_id", value: userId.uuidString)
+                .is("deleted_at", value: nil)
+                .order(table.idColumn)
+                .range(from: rows.count, to: rows.count + page - 1)
+                .execute()
+            let next = try Self.decoder.decode([Row].self, from: response.data)
+            rows += next
+            if next.count < page { return rows }
+        }
     }
 
     private func storagePath(for document: VehicleDocument) -> String {
@@ -289,6 +386,7 @@ final class CloudSync {
         guard let data = try? Data(contentsOf: folder.appendingPathComponent(document.fileName)) else {
             return false // No file on this phone; nothing to send.
         }
+        guard isSignedIn else { needsFullPush = true; return false }
         do {
             _ = try await client.storage.from(Self.documentsBucket).upload(
                 storagePath(for: document),
@@ -298,7 +396,7 @@ final class CloudSync {
             return true
         } catch {
             print("CloudSync: upload of \(document.fileName) failed: \(error)")
-            isInSync = false
+            needsFullPush = true
             return false
         }
     }
@@ -306,6 +404,7 @@ final class CloudSync {
     struct Diff<Item: Identifiable> where Item.ID == UUID {
         var changed: [Item]
         var removedIds: Set<UUID>
+        var isEmpty: Bool { changed.isEmpty && removedIds.isEmpty }
     }
 
     /// Items added or edited, and ids removed, between two versions of a list.
@@ -347,12 +446,12 @@ final class CloudSync {
     }
 }
 
-// MARK: - Rows
+// MARK: - Records
 //
 // One struct per table, with snake_case columns. Every column is always sent
 // (nil as null), because a bulk upsert needs the same keys in every row.
 
-struct VehicleRow: Codable {
+struct VehicleRecord: Codable {
     let id: UUID
     let userId: UUID
     let year: Int
@@ -372,11 +471,12 @@ struct VehicleRow: Codable {
     let annualMileage: String?
     let mileageUpdatedAt: Date?
     let bodyStyle: String?
+    let engine: String?
     /// Sent as null so that adding a car again revives a soft-deleted row.
     var deletedAt: Date? = nil
 
     enum CodingKeys: String, CodingKey {
-        case id, year, make, model, trim, mileage, color, vin, usage, conditions
+        case id, year, make, model, trim, mileage, color, vin, usage, conditions, engine
         case userId = "user_id"
         case healthScore = "health_score"
         case lastService = "last_service"
@@ -395,7 +495,7 @@ struct VehicleRow: Codable {
         lastService = v.lastService; nextService = v.nextService
         maintenanceCurrent = v.maintenanceCurrent; maintenanceTotal = v.maintenanceTotal
         usage = v.usage; conditions = v.conditions; annualMileage = v.annualMileage
-        mileageUpdatedAt = v.mileageUpdatedAt; bodyStyle = v.bodyStyle
+        mileageUpdatedAt = v.mileageUpdatedAt; bodyStyle = v.bodyStyle; engine = v.engine
     }
 
     init(from decoder: Decoder) throws {
@@ -419,6 +519,7 @@ struct VehicleRow: Codable {
         annualMileage = try c.decodeIfPresent(String.self, forKey: .annualMileage)
         mileageUpdatedAt = try c.decodeIfPresent(Date.self, forKey: .mileageUpdatedAt)
         bodyStyle = try c.decodeIfPresent(String.self, forKey: .bodyStyle)
+        engine = try c.decodeIfPresent(String.self, forKey: .engine)
         deletedAt = try c.decodeIfPresent(Date.self, forKey: .deletedAt)
     }
 
@@ -432,7 +533,7 @@ struct VehicleRow: Codable {
         try c.encode(maintenanceCurrent, forKey: .maintenanceCurrent); try c.encode(maintenanceTotal, forKey: .maintenanceTotal)
         try c.encode(usage, forKey: .usage); try c.encode(conditions, forKey: .conditions)
         try c.encode(annualMileage, forKey: .annualMileage); try c.encode(mileageUpdatedAt, forKey: .mileageUpdatedAt)
-        try c.encode(bodyStyle, forKey: .bodyStyle); try c.encode(deletedAt, forKey: .deletedAt)
+        try c.encode(bodyStyle, forKey: .bodyStyle); try c.encode(engine, forKey: .engine); try c.encode(deletedAt, forKey: .deletedAt)
     }
 
     var vehicle: Vehicle {
@@ -441,35 +542,36 @@ struct VehicleRow: Codable {
             vin: vin, healthScore: healthScore, lastService: lastService, nextService: nextService,
             maintenanceCurrent: maintenanceCurrent, maintenanceTotal: maintenanceTotal,
             usage: usage, conditions: conditions, annualMileage: annualMileage,
-            mileageUpdatedAt: mileageUpdatedAt, bodyStyle: bodyStyle
+            mileageUpdatedAt: mileageUpdatedAt, bodyStyle: bodyStyle, engine: engine
         )
     }
 }
 
-struct ServiceLogRow: Codable {
+struct ServiceLogRecord: Codable {
     let id: UUID
     let userId: UUID
-    let vehicleId: UUID
+    let vehicleId: UUID?
     let name: String
     let serviceDate: Date
     let mileage: Int
-    let cost: Double
+    /// The table keeps cost as text ("49.99"); older rows may have a "$" or nothing.
+    let cost: String?
     let shop: String?
     let notes: String?
-    let category: String
+    let category: String?
     var deletedAt: Date? = nil
 
     enum CodingKeys: String, CodingKey {
         case id, name, mileage, cost, shop, notes, category
         case userId = "user_id"
         case vehicleId = "vehicle_id"
-        case serviceDate = "service_date"
+        case serviceDate = "date"
         case deletedAt = "deleted_at"
     }
 
     init(_ log: ServiceLog, userId: UUID) {
         id = log.id; self.userId = userId; vehicleId = log.vehicleId; name = log.name
-        serviceDate = log.date; mileage = log.mileage; cost = log.cost
+        serviceDate = log.date; mileage = log.mileage; cost = String(log.cost)
         shop = log.shop; notes = log.notes; category = log.category.rawValue
     }
 
@@ -483,14 +585,16 @@ struct ServiceLogRow: Codable {
     }
 
     var model: ServiceLog? {
-        ServiceLog(
-            id: id, vehicleId: vehicleId, name: name, date: serviceDate, mileage: mileage, cost: cost,
-            shop: shop, notes: notes, category: ServiceCategory(rawValue: category) ?? .other
+        guard let vehicleId else { return nil }
+        return ServiceLog(
+            id: id, vehicleId: vehicleId, name: name, date: serviceDate, mileage: mileage,
+            cost: Double((cost ?? "").filter { $0.isNumber || $0 == "." }) ?? 0,
+            shop: shop, notes: notes, category: category.flatMap(ServiceCategory.init) ?? .other
         )
     }
 }
 
-struct MaintenanceItemRow: Codable {
+struct MaintenanceItemRecord: Codable {
     let id: UUID
     let userId: UUID
     let vehicleId: UUID
@@ -498,11 +602,11 @@ struct MaintenanceItemRow: Codable {
     let status: String
     let dueDate: Date?
     let dueMileage: Int?
-    let description: String
-    let estimatedCostLow: Double
-    let estimatedCostHigh: Double
-    let category: String
-    let diyDifficulty: Int
+    let description: String?
+    let estimatedCostLow: Double?
+    let estimatedCostHigh: Double?
+    let category: String?
+    let diyDifficulty: Int?
     var deletedAt: Date? = nil
 
     enum CodingKeys: String, CodingKey {
@@ -540,13 +644,13 @@ struct MaintenanceItemRow: Codable {
         guard let status = MaintenanceStatus(rawValue: status) else { return nil }
         return MaintenanceItem(
             id: id, vehicleId: vehicleId, name: name, status: status, dueDate: dueDate, dueMileage: dueMileage,
-            description: description, estimatedCostLow: estimatedCostLow, estimatedCostHigh: estimatedCostHigh,
-            category: category, diyDifficulty: diyDifficulty
+            description: description ?? "", estimatedCostLow: estimatedCostLow ?? 0, estimatedCostHigh: estimatedCostHigh ?? 0,
+            category: category ?? "", diyDifficulty: diyDifficulty ?? 1
         )
     }
 }
 
-struct DocumentRow: Codable {
+struct DocumentRecord: Codable {
     let id: UUID
     let userId: UUID
     let vehicleId: UUID
@@ -592,7 +696,7 @@ struct DocumentRow: Codable {
     }
 }
 
-struct OEMScheduleRow: Codable {
+struct OEMScheduleRecord: Codable {
     let vehicleId: UUID
     let userId: UUID
     let items: [OEMScheduleItemInput]

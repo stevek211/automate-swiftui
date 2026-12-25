@@ -1,0 +1,135 @@
+{
+ "car": {
+  "year": 2025,
+  "make": "Subaru",
+  "model": "Crosstrek",
+  "trim": "",
+  "engine": "2.5L Boxer-4"
+ },
+ "status": "ok",
+ "guide": {
+  "url": "https://techinfo.subaru.com/stis/doc/warrantyBooklet/2025_war-_and_maint_112823b.pdf",
+  "pages": 32,
+  "file_date": "20231128",
+  "file_id": "51c32f5bf3b89472"
+ },
+ "read_on": "2026-12-23",
+ "services": {
+  "engine_oil": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 6000,
+   "every_miles": 6000,
+   "every_months": 6,
+   "only_for": null,
+   "page": 28,
+   "quote": "Engine oil"
+  },
+  "tire_rotation": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 6000,
+   "every_miles": 6000,
+   "every_months": 6,
+   "only_for": null,
+   "page": 28,
+   "quote": "Rotate & inspect tires"
+  },
+  "cabin_filter": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 12000,
+   "every_miles": 12000,
+   "every_months": 12,
+   "only_for": null,
+   "page": 28,
+   "quote": "HVAC system A/C filter"
+  },
+  "engine_air_filter": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 30000,
+   "every_miles": 30000,
+   "every_months": 30,
+   "only_for": null,
+   "page": 28,
+   "quote": "Air cleaner element"
+  },
+  "spark_plugs": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 60000,
+   "every_miles": 60000,
+   "every_months": 60,
+   "only_for": null,
+   "page": 28,
+   "quote": "Spark plug"
+  },
+  "coolant": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 137500,
+   "every_miles": 75000,
+   "every_months": 132,
+   "only_for": null,
+   "page": 28,
+   "quote": "Engine coolant Replace after the first 11 years or 220,000 km (137,500 miles), and every six years or 120,000 km (75,000 miles) thereafter."
+  },
+  "brake_fluid": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 30000,
+   "every_miles": 30000,
+   "every_months": 30,
+   "only_for": null,
+   "page": 28,
+   "quote": "Brake fluid / clutch fluid (MT only)"
+  },
+  "transmission_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "transfer_case_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "differential_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "drive_belt": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 30000,
+   "every_miles": 30000,
+   "every_months": 30,
+   "only_for": null,
+   "page": 28,
+   "quote": "Drive belt(s)"
+  },
+  "brake_inspection": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 12000,
+   "every_miles": 12000,
+   "every_months": 12,
+   "only_for": null,
+   "page": 28,
+   "quote": "Disc brake pad & disc, front & rear axle boots & joints"
+  },
+  "fuel_filter": {
+   "status": "estimate",
+   "due": "miles",
+   "first_miles": 72000,
+   "every_miles": 72000,
+   "every_months": 72,
+   "only_for": null,
+   "page": 28,
+   "quote": "Fuel filter"
+  },
+  "timing_belt": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  }
+ }
+}
