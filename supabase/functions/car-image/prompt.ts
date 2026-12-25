@@ -1,21 +1,32 @@
 import { MARKET, type Spec } from "./spec.ts";
 
-/// One entry per camera angle. To add one: describe it here, and add it to the app's request.
+/// One entry per camera angle, the same two IMAGIN gave us. To add one: describe it here, and add it to the app's CarAngle.
 /// 0 front, 45 front three-quarter, 90 driver side, 135 rear three-quarter, 180 rear,
 /// 225 opposite rear three-quarter, 270 passenger side, 315 opposite front three-quarter.
 export const ANGLES: Record<number, { camera: string[]; check: string }> = {
-  270: {
+  45: {
     camera: [
-      "Exact 270-degree passenger-side profile",
-      "Front of vehicle facing right",
-      "Rear of vehicle facing left",
+      "Front three-quarter view, showing the front and the driver's side",
+      "Front of vehicle pointing to the left of the picture and toward the camera",
+      "Rear of vehicle to the right, farther away",
+      "Vehicle rotated about 30 degrees from a pure side view: the driver's side fills most of the width, with the full grille and both headlights still visible",
+      "Camera at about headlight height, level, with a long lens (about 85 mm)",
+      "Front wheels pointing straight ahead",
+    ],
+    check: "a front three-quarter view with the front of the car pointing to the LEFT of the picture",
+  },
+  90: {
+    camera: [
+      "Exact 90-degree driver-side profile",
+      "Front of vehicle facing left",
+      "Rear of vehicle facing right",
       "Camera perpendicular to the vehicle",
       "Camera positioned at door-handle height",
       "Minimal perspective distortion",
       "Both visible wheels perfectly circular",
       "Wheels pointing straight",
     ],
-    check: "an exact side profile with the front of the car pointing to the RIGHT of the picture",
+    check: "an exact side profile with the front of the car pointing to the LEFT of the picture",
   },
 };
 

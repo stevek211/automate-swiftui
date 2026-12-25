@@ -56,7 +56,7 @@ export const slug = (text: string) =>
 
 export const specKey = (r: Request) => [r.year, r.make, r.model, r.trim, r.bodyStyle, r.color].map((p) => slug(String(p))).join("|");
 
-/// "2020_bmw_m2_cs_coupe_c1d_270_us_v1". The body style is in there because one model can come in several.
+/// "2020_bmw_m2_cs_coupe_c1d_45_us_v1". The body style is in there because one model can come in several.
 export const cacheKey = (s: Spec, angle: number, version: number) =>
   [s.year, s.make, s.model, s.trim, s.body_style, s.paint_code ?? s.color_name, angle, MARKET, `v${version}`]
     .map((p) => slug(String(p))).filter(Boolean).join("_");

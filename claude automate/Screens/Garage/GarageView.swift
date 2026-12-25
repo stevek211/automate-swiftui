@@ -389,7 +389,7 @@ private struct GarageCarImage: View {
     let vehicle: Vehicle
 
     var body: some View {
-        CarPhoto(vehicle: vehicle, facesLeft: true) { // front at left as in the design
+        CarPhoto(vehicle: vehicle, angle: .side) { // front at left as in the design
             Image("car-illustration")
                 .resizable()
                 .aspectRatio(contentMode: .fit)

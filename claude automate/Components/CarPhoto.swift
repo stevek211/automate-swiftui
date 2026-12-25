@@ -1,16 +1,15 @@
 import SwiftUI
 
-/// A side view of someone's car, from `CarImageStore`. Shows a faint generic car while a new picture is
+/// A picture of someone's car, from `CarImageStore`. Shows a faint generic car while a new picture is
 /// being made, fades the picture in when it's done, and shows `fallback` if there won't be one.
 struct CarPhoto<Fallback: View>: View {
     let vehicle: Vehicle
-    /// Pictures face right. Mirroring gives a left-facing car without making (and paying for) a second one.
-    var facesLeft = false
+    var angle = CarAngle.front
     @ViewBuilder var fallback: Fallback
 
     @Environment(AppState.self) private var appState: AppState?
 
-    /// Every picture is this shape, with the car 90% of the width and its tires at the same height.
+    /// Every picture is this shape, with the car 90% of the width and its lowest tire at the same height.
     static var aspect: CGFloat { 2 }
 
     var body: some View {
@@ -19,7 +18,7 @@ struct CarPhoto<Fallback: View>: View {
             if appState?.isDemo == true {
                 fallback
             } else {
-                switch CarImageStore.shared.phase(for: vehicle) {
+                switch CarImageStore.shared.phase(for: vehicle, angle) {
                 case .unknown:
                     Color.clear
                 case .making:
@@ -29,7 +28,6 @@ struct CarPhoto<Fallback: View>: View {
                     Image(uiImage: image)
                         .resizable()
                         .aspectRatio(contentMode: .fit)
-                        .scaleEffect(x: facesLeft ? -1 : 1)
                         .transition(.opacity)
                 case .unavailable:
                     fallback
@@ -38,7 +36,7 @@ struct CarPhoto<Fallback: View>: View {
             }
         }
         .task(id: vehicle) {
-            if appState?.isDemo != true { CarImageStore.shared.load(vehicle) }
+            if appState?.isDemo != true { CarImageStore.shared.load(vehicle, angle) }
         }
     }
 }

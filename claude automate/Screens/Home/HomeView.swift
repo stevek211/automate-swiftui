@@ -508,7 +508,7 @@ struct HomeVehicleSummary {
     }
 }
 
-// MARK: - Hero car image (side profile)
+// MARK: - Hero car image (front three-quarter)
 
 private struct HomeHeroCarImage: View {
     let vehicle: Vehicle

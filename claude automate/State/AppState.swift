@@ -470,8 +470,8 @@ class AppState {
         if vehicle.mileageUpdatedAt == nil { vehicle.mileageUpdatedAt = .now }
         vehicles.append(vehicle)
         selectedVehicleId = vehicle.id
-        // Making a new picture takes a minute or two: start now, while the person answers the setup questions.
-        if !isDemo { CarImageStore.shared.load(vehicle) }
+        // Making new pictures takes up to a minute or two: start now, while the person answers the setup questions.
+        if !isDemo { CarAngle.allCases.forEach { CarImageStore.shared.load(vehicle, $0) } }
         askForReminderPermission()
     }
 

@@ -1,6 +1,6 @@
 // Finds, or makes, the shared picture of a kind of car.
 //
-//   POST /functions/v1/car-image   {year, make, model, trim, bodyStyle, color}
+//   POST /functions/v1/car-image   {year, make, model, trim, bodyStyle, color, angle}   angle: 45 or 90, see prompt.ts
 //   -> {status: "ready", url, shades}     show it
 //      {status: "working", shades}        being made; ask again in a few seconds
 //      {status: "unavailable", reason}    use the fallback picture
@@ -12,7 +12,7 @@
 import { adminClient, json, requireUser } from "../_shared/auth.ts";
 import { carApiGet } from "../_shared/carapi.ts";
 import { ask, hasKey, IMAGE_MODEL, makeImage, OpenAIError, RESERVE } from "./openai.ts";
-import { CHECK_SCHEMA, checkPrompt, type Checks, imagePrompt, verdict } from "./prompt.ts";
+import { ANGLES, CHECK_SCHEMA, checkPrompt, type Checks, imagePrompt, verdict } from "./prompt.ts";
 import { decodePNG, encodePNG, findCar, onGray, placeCar } from "./png.ts";
 import {
   type Answer, ANSWER_INSTRUCTIONS, ANSWER_SCHEMA, buildSpec, cacheKey, type CatalogColor, catalogColors, parseRequest,
@@ -22,7 +22,6 @@ import {
 declare const EdgeRuntime: { waitUntil(work: Promise<unknown>): void };
 
 const BUCKET = "car-images";
-const ANGLE = 270; // the only one for now; see ANGLES in prompt.ts
 
 type Admin = ReturnType<typeof adminClient>;
 
@@ -83,14 +82,14 @@ async function resolve(admin: Admin, car: CarRequest, userId: string): Promise<S
 }
 
 /// One paid try at a picture. Always reports back, so the row is never left "working".
-async function make(admin: Admin, key: string, spec: Spec, attempt: number) {
+async function make(admin: Admin, key: string, spec: Spec, angle: number, attempt: number) {
   const began = Date.now();
   const result = {
     outcome: "error" as "ready" | "rejected" | "error",
     path: null as string | null, review: false, checks: null as unknown, error: null as string | null, free: false, dollars: 0,
   };
   try {
-    const image = await makeImage(imagePrompt(spec, ANGLE));
+    const image = await makeImage(imagePrompt(spec, angle));
     result.dollars += image.dollars;
     let file = image.png;
     result.outcome = "rejected";
@@ -102,7 +101,7 @@ async function make(admin: Admin, key: string, spec: Spec, attempt: number) {
       file = await encodePNG(placed);
       try {
         const { answer, dollars } = await ask<Checks>({
-          name: "checks", schema: CHECK_SCHEMA, text: checkPrompt(spec, ANGLE), png: await encodePNG(onGray(placed)),
+          name: "checks", schema: CHECK_SCHEMA, text: checkPrompt(spec, angle), png: await encodePNG(onGray(placed)),
         }, 20_000);
         result.dollars += dollars;
         result.checks = answer;
@@ -142,8 +141,11 @@ Deno.serve(async (req) => {
   try {
     const user = await requireUser(req);
     if (!user) return json({ error: "unauthorized" }, 401);
-    const car = parseRequest(await req.json().catch(() => null));
+    const body = await req.json().catch(() => null);
+    const car = parseRequest(body);
     if (!car) return json({ error: "not a car" }, 400);
+    const angle = body.angle;
+    if (typeof angle !== "number" || !Object.hasOwn(ANGLES, angle)) return json({ error: "no such angle" }, 400);
 
     const admin = adminClient();
     const spec = await resolve(admin, car, user.id);
@@ -152,16 +154,16 @@ Deno.serve(async (req) => {
 
     const { data: settings, error } = await admin.from("car_image_settings").select("image_version").single();
     if (error) throw new Error(`car_image_settings: ${error.message}`);
-    const key = cacheKey(spec, ANGLE, settings.image_version);
+    const key = cacheKey(spec, angle, settings.image_version);
     const claim = await rpc<{ state: string; path?: string; attempt?: number; reason?: string }>(admin, "car_image_claim", {
-      p_key: key, p_spec: spec, p_angle: ANGLE, p_version: settings.image_version, p_user: user.id, p_reserve: RESERVE.image,
+      p_key: key, p_spec: spec, p_angle: angle, p_version: settings.image_version, p_user: user.id, p_reserve: RESERVE.image,
     });
     const shades = spec.shades;
     switch (claim.state) {
       case "ready":
         return json({ status: "ready", url: admin.storage.from(BUCKET).getPublicUrl(claim.path!).data.publicUrl, shades });
       case "claimed":
-        EdgeRuntime.waitUntil(make(admin, key, spec, claim.attempt!).catch((e) => console.error(key, e)));
+        EdgeRuntime.waitUntil(make(admin, key, spec, angle, claim.attempt!).catch((e) => console.error(key, e)));
         return json({ status: "working", shades });
       case "working":
         return json({ status: "working", shades });

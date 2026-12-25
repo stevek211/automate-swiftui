@@ -1,6 +1,14 @@
 import CryptoKit
 import SwiftUI
 
+/// The views we have of each car. The numbers are the camera angles in the `car-image` Edge Function (prompt.ts).
+enum CarAngle: Int, CaseIterable {
+    /// Front corner, nose to the left: Home and the car's page.
+    case front = 45
+    /// Driver's side, nose to the left: Garage.
+    case side = 90
+}
+
 /// The pictures of people's cars. Asks the `car-image` Edge Function, which shares one picture between
 /// everyone with the same car and makes new ones with OpenAI. Keeps them on the phone, so a car's picture
 /// is downloaded once and then shows instantly, offline too.
@@ -50,42 +58,43 @@ final class CarImageStore {
 
     // MARK: - For views
 
-    func phase(for vehicle: Vehicle) -> Phase { phases[Self.key(vehicle)] ?? .unknown }
+    func phase(for vehicle: Vehicle, _ angle: CarAngle) -> Phase { phases[Self.key(vehicle, angle)] ?? .unknown }
 
     /// Factory colors to choose between. Empty when the color is already exact.
-    func shades(for vehicle: Vehicle) -> [Shade] { shadesByCar[Self.key(vehicle)] ?? [] }
+    func shades(for vehicle: Vehicle) -> [Shade] { shadesByCar[Self.carKey(vehicle)] ?? [] }
 
     /// Starts getting the picture if it isn't here or on its way. Returns at once, and carries on when the
     /// screen that asked has gone, so nothing ever waits for a picture.
-    func load(_ vehicle: Vehicle) {
-        let key = Self.key(vehicle)
+    func load(_ vehicle: Vehicle, _ angle: CarAngle) {
+        let key = Self.key(vehicle, angle)
         guard tasks[key] == nil else { return }
         if case .ready = phases[key] { return }
         if let failed = lastFailure[key], Date.now.timeIntervalSince(failed) < Self.retryAfter { return }
         tasks[key] = Task {
-            await run(vehicle, key: key)
+            await run(vehicle, angle, key: key)
             tasks[key] = nil
         }
     }
 
     // MARK: - Getting a picture
 
-    private func run(_ vehicle: Vehicle, key: String) async {
+    private func run(_ vehicle: Vehicle, _ angle: CarAngle, key: String) async {
+        let car = Self.carKey(vehicle)
         let saved = await Self.readSaved(key)
         if let (image, info) = saved {
-            shadesByCar[key] = info.shades
+            shadesByCar[car] = info.shades
             phases[key] = .ready(image) // already on the phone: no fade
             guard Date.now.timeIntervalSince(info.checkedAt) > Self.recheckAfter else { return }
         }
 
         do {
             for _ in 0..<Self.pollLimit {
-                let reply = try await ask(for: vehicle)
-                if let shades = reply.shades { shadesByCar[key] = shades }
+                let reply = try await ask(for: vehicle, angle)
+                if let shades = reply.shades { shadesByCar[car] = shades }
                 switch reply.status {
                 case "ready":
                     guard let url = reply.url else { throw URLError(.badServerResponse) }
-                    try await show(url, key: key, saved: saved?.1)
+                    try await show(url, shades: shadesByCar[car] ?? [], key: key, saved: saved?.1)
                     return
                 case "working":
                     if saved == nil { phases[key] = .making }
@@ -102,25 +111,25 @@ final class CarImageStore {
         }
     }
 
-    private func ask(for vehicle: Vehicle) async throws -> Reply {
+    private func ask(for vehicle: Vehicle, _ angle: CarAngle) async throws -> Reply {
         // Only what the picture depends on. Never the VIN.
         struct Body: Encodable {
-            let year: Int, make: String, model: String, trim: String?, bodyStyle: String?, color: String
+            let year: Int, make: String, model: String, trim: String?, bodyStyle: String?, color: String, angle: Int
         }
         var request = try await EdgeFunctions.authorizedRequest(url: EdgeFunctions.baseURL.appendingPathComponent("car-image"), method: "POST")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.timeoutInterval = 45
         request.httpBody = try JSONEncoder().encode(Body(
             year: vehicle.year, make: vehicle.make, model: vehicle.model, trim: vehicle.trim,
-            bodyStyle: vehicle.bodyStyle, color: vehicle.color
+            bodyStyle: vehicle.bodyStyle, color: vehicle.color, angle: angle.rawValue
         ))
         let (data, response) = try await URLSession.shared.data(for: request)
         guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
         return try JSONDecoder().decode(Reply.self, from: data)
     }
 
-    private func show(_ url: URL, key: String, saved: Saved?) async throws {
-        let info = Saved(url: url, shades: shadesByCar[key] ?? [], checkedAt: .now)
+    private func show(_ url: URL, shades: [Shade], key: String, saved: Saved?) async throws {
+        let info = Saved(url: url, shades: shades, checkedAt: .now)
         if saved?.url == url {
             await Self.write(info, picture: nil, key: key)
             return
@@ -139,7 +148,9 @@ final class CarImageStore {
     /// iOS may clear this folder when space is low; they are then downloaded again, not remade.
     nonisolated private static let folder = URL.cachesDirectory.appendingPathComponent("CarImages", isDirectory: true)
 
-    private static func key(_ vehicle: Vehicle) -> String {
+    private static func key(_ vehicle: Vehicle, _ angle: CarAngle) -> String { "\(carKey(vehicle))|\(angle.rawValue)" }
+
+    private static func carKey(_ vehicle: Vehicle) -> String {
         [String(vehicle.year), vehicle.make, vehicle.model, vehicle.trim ?? "", vehicle.bodyStyle ?? "", vehicle.color]
             .map { $0.trimmingCharacters(in: .whitespaces).lowercased() }
             .joined(separator: "|")

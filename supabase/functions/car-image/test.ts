@@ -45,10 +45,11 @@ Deno.test("colors: the factory list wins, unsure answers fall back, typed text n
 Deno.test("prompt and key", () => {
   const spec: Spec = { real_car: true, year: 2020, make: "BMW", model: "M2", trim: "CS", body_style: "Coupe", generation: "",
     color_name: "Misano Blue Metallic", color_rgb: null, paint_code: null, color_source: "model", shades: [] };
-  assertEquals(cacheKey(spec, 270, 1), "2020_bmw_m2_cs_coupe_misano_blue_metallic_270_us_v1");
-  assertEquals(cacheKey({ ...spec, paint_code: "C1D" }, 270, 1), "2020_bmw_m2_cs_coupe_c1d_270_us_v1");
-  assert(!imagePrompt(spec, 270).includes("paint code"));
-  assert(imagePrompt({ ...spec, paint_code: "C1D" }, 270).includes("- Manufacturer paint code: C1D"));
+  assertEquals(cacheKey(spec, 45, 1), "2020_bmw_m2_cs_coupe_misano_blue_metallic_45_us_v1");
+  assertEquals(cacheKey({ ...spec, paint_code: "C1D" }, 90, 1), "2020_bmw_m2_cs_coupe_c1d_90_us_v1");
+  assert(!imagePrompt(spec, 45).includes("paint code"));
+  assert(imagePrompt(spec, 45).includes("three-quarter") && imagePrompt(spec, 90).includes("side profile"));
+  assert(imagePrompt({ ...spec, paint_code: "C1D" }, 45).includes("- Manufacturer paint code: C1D"));
   assertEquals([verdict(GOOD), verdict({ ...GOOD, right_car: "no" }), verdict({ ...GOOD, view: "no" })], ["pass", "review", "reject"]);
 });
 
@@ -70,7 +71,9 @@ Deno.test("the whole function", async (t) => {
     create schema storage; create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
     alter default privileges in schema public grant all on tables to anon, authenticated;
     alter default privileges in schema public grant execute on functions to anon, authenticated;`);
-  await db.exec(await Deno.readTextFile(new URL("../../migrations/20261225090000_car_images.sql", import.meta.url)));
+  for (const file of ["20261225090000_car_images", "20261225100000_car_image_two_angles"]) {
+    await db.exec(await Deno.readTextFile(new URL(`../../migrations/${file}.sql`, import.meta.url)));
+  }
   const people = [crypto.randomUUID(), crypto.randomUUID()];
   for (const p of people) await db.query("insert into auth.users values ($1)", [p]);
 
@@ -130,8 +133,8 @@ Deno.test("the whole function", async (t) => {
   Deno.serve = ((h: typeof handler) => (handler = h, {})) as unknown as typeof Deno.serve;
   await import("./index.ts");
 
-  const get = async (car: unknown, person = 0) => {
-    const res = await handler(new Request("http://x/car-image", { method: "POST", body: JSON.stringify(car), headers: { Authorization: `Bearer t${person}` } }));
+  const get = async (car: object, person = 0, angle: unknown = 45) => {
+    const res = await handler(new Request("http://x/car-image", { method: "POST", body: JSON.stringify({ ...car, angle }), headers: { Authorization: `Bearer t${person}` } }));
     return { code: res.status, ...await res.json() };
   };
   const settle = async () => { while (background.length) await Promise.all(background.splice(0)); };
@@ -160,10 +163,18 @@ Deno.test("the whole function", async (t) => {
     assertEquals([saved.width, saved.height], [CANVAS.width, CANVAS.height]);
     assert(Math.abs(car.width - CANVAS.carWidth) <= 2 && Math.abs(car.top + car.height - CANVAS.ground) <= 2, JSON.stringify(car));
   });
+  await t.step("the other angle is its own picture, and only known angles are made", async () => {
+    const before = images;
+    await get(M2, 0, 90); await settle();
+    const front = await get(M2), side = await get(M2, 0, 90);
+    assertEquals([front.status, side.status, images - before], ["ready", "ready", 1]);
+    assert(front.url !== side.url);
+    for (const bad of [270, "45", null, "constructor"]) assertEquals((await get(M2, 0, bad)).code, 400);
+  });
   await t.step("the money adds up", async () => {
     const day = await one("select * from car_image_days"), made = await one("select * from car_images where status = 'ready'");
     assert(Math.abs(Number(made.dollars) - (600 * 5 + 916 * 30 + 1000 * 0.1 + 200 * 0.5) / 1e6) < 1e-9, String(made.dollars));
-    assertEquals([day.made, Number(day.dollars) < 0.04], [1, true]);
+    assertEquals([day.made, Number(day.dollars) < 0.07], [2, true]);
   });
   await t.step("a wrong picture is tried twice, then given up on", async () => {
     const before = images, car = { ...M2, year: 2019 };

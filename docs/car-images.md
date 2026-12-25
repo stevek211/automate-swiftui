@@ -22,16 +22,18 @@ and factory paint. Small badges and wheel-center logos are slightly garbled up c
                  -> a second model checks view, color, doors -> save -> ready
 
 - The function replies at once and works on in the background. The app asks again every 4 seconds.
-- Every car ends up 90% of the width with its tires on the same line. Code does this, not the prompt, so it always holds.
+- Every car ends up at most 90% of the width with its lowest tire on the same line. Code does this, not the prompt, so it always holds.
 - The phone keeps each picture and asks once a day whether there is a better one.
-- Garage needs the car facing left, so it mirrors the same picture. Lettering on the car is mirrored too, faintly.
-- The key is `2020_bmw_m2_cs_coupe_c1d_270_us_v1`. I added the body style, because a Civic sedan and hatchback would
+- Two pictures per car, at IMAGIN's angles: 45 (front three-quarter, nose left) on Home and the car's page, and 90 (driver's
+  side, nose left) in Garage. They are made at the same time, but separately, so small details can differ: the test M2 CS got
+  gold wheels in one and gray in the other.
+- The key is `2020_bmw_m2_cs_coupe_c1d_45_us_v1`. I added the body style, because a Civic sedan and hatchback would
   otherwise share a picture. Without a verified paint code, the color's name takes its place.
 
 | Part | Where |
 |---|---|
 | Function, prompt, checks, tests | `supabase/functions/car-image/` |
-| Tables, limits, off switch | `supabase/migrations/20261225090000_car_images.sql` |
+| Tables, limits, off switch | `supabase/migrations/20261225090000_car_images.sql` and `20261225100000_car_image_two_angles.sql` |
 | App | `CarImageStore.swift`, `CarPhoto.swift` |
 
 ## 3. Model
@@ -43,23 +45,23 @@ the detailed one and Flare as the fast one; they cost the same. Set `CAR_IMAGE_M
 
 ## 4. Cost
 
-The four real pictures cost $0.0294 each, plus about $0.0005 to identify the car and check the picture. The table rounds up to
-**3.2 cents**. The second column assumes one in five needs a second try; none of the first four did.
+Real pictures cost just under $0.03 each, plus about $0.0005 to identify the car and check the picture. With two per car, the
+table uses **6.4 cents a car**, rounded up. The second column assumes one picture in five needs a second try, which is a guess.
 
-| Unique pictures | All right first time | 1 in 5 remade |
+| Unique cars | All right first time | 1 in 5 remade |
 |---|---|---|
-| 100 | $3.20 | $3.80 |
-| 1,000 | $32 | $38 |
-| 10,000 | $320 | $380 |
-| 100,000 | $3,200 | $3,800 |
+| 100 | $6.40 | $7.70 |
+| 1,000 | $64 | $77 |
+| 10,000 | $640 | $770 |
+| 100,000 | $6,400 | $7,700 |
 
-A unique picture is one year + make + model + trim + body + color. People with the same car share it. OpenAI's Batch prices
-are half, if you ever want to make popular cars ahead of time. Storage and downloads (about 0.5 MB each, once per phone)
+A unique car is one year + make + model + trim + body + color. People with the same car share it. OpenAI's Batch prices
+are half, if you ever want to make popular cars ahead of time. Storage and downloads (about 0.5 MB a picture, once per phone)
 are extra.
 
 ## 5. Waiting time
 
-The first four took 22 to 26 seconds each, plus about 6 for the lookup and checks. OpenAI says complex prompts can take up to
+The test pictures took 22 to 26 seconds each, plus about 6 for the lookup and checks. OpenAI says complex prompts can take up to
 2 minutes. Someone with an already-pictured car waits only
 for a download. The real times are recorded in `car_images.latency_ms`.
 
@@ -91,7 +93,7 @@ write the tables. Deleting an account removes that person's usage counts; the pi
 | Wrong wheels, badges or facelift | Generation in the prompt; doubts flagged | The main risk. Rare trims will be approximate |
 | Checking model misses a fault | Transparency, cropping and size are checked by code | View, doors and generation are a model's opinion |
 | Color a bit off | RGB value in the prompt when known | Metallic paint varies with light |
-| Runaway cost | $5 a day, 6 new pictures per person per day, 2 tries each, off switch | Set a budget in OpenAI too |
+| Runaway cost | $5 a day, 12 new pictures (6 cars) per person per day, 2 tries each, off switch | Set a budget in OpenAI too |
 | Supabase stops a slow job | Taken over after 5 minutes, up to 2 tries | The free plan's time limit is close to OpenAI's 2 minutes |
 | Trademarks | None in code | Ask a lawyer about showing generated pictures of branded cars |
 
@@ -111,9 +113,9 @@ as undone. Push from a folder that has all the branches' migrations, or after th
 
 ```sql
 select cache_key, error, checks from car_images where needs_review;              -- look at these
-select car_image_remake('2020_bmw_m2_cs_coupe_misano_blue_metallic_270_us_v1');  -- make one again
+select car_image_remake('2020_bmw_m2_cs_coupe_misano_blue_metallic_45_us_v1');  -- make one again
 update car_image_settings set enabled = false;                                   -- stop making new ones
 select day, made, hits, 1 - made::numeric / nullif(hits, 0) as from_library, rejected, errors, dollars from car_image_days;
 ```
 
-Another angle later: describe it in `ANGLES` in `prompt.ts` and let the app ask for it. The key and tables already have it.
+Another angle later: describe it in `ANGLES` in `prompt.ts` and add it to `CarAngle` in the app. The key and tables already have it.

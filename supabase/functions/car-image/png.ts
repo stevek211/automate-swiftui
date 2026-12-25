@@ -108,7 +108,8 @@ export function findCar({ width, height, data }: Pixels): Box | { problem: strin
   const box = { left, top, width: right - left + 1, height: bottom - top + 1 };
   if (left < 2 || top < 2 || right > width - 3 || bottom > height - 3) return { problem: "the car is cut off at the edge" };
   if (box.width < width * 0.5) return { problem: "the car is too small in the picture" };
-  if (box.width / box.height < 1.5 || box.width / box.height > 5) return { problem: "the shape is not a car from the side" };
+  // A tall van seen from the front corner is about 1.3; a long low car from the side about 4.
+  if (box.width / box.height < 1.2 || box.width / box.height > 5) return { problem: "the shape is not a car" };
   return box;
 }
 
