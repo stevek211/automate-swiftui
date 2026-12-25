@@ -1,7 +1,7 @@
 # Car pictures: OpenAI instead of IMAGIN.studio
 
-Status (2026-12-26): built on the `openai-car-images` branch and deployed to **dev** only. The photo library (section 10) is on the
-branch but **not on dev yet**. Four real pictures were made with the
+Status (2026-12-26): built on the `openai-car-images` branch and deployed to **dev** only. The photo library (section 10) is on
+dev too, with every photo license allowed there for testing. Production has none of this. Four real pictures were made with the
 same code run on a Mac: 2020 M2 CS, 2025 Camry LE, 2018 F-150 XLT, 2019 Civic Sport hatchback. All had the right body, generation
 and factory paint. Small badges and wheel-center logos are slightly garbled up close. Prices are from OpenAI's site.
 
@@ -115,7 +115,14 @@ the shape from them. Any other car is drawn from the model's memory, as before. 
 - If a car's photos can't be loaded, the picture is made without them and marked `needs_review`.
 
 Adding a car: put it in `supabase/car-photos/cars.json`, with a photo folder that has a `SOURCE-CREDITS.csv`, then run `prepare.py` with a
-**new** migration name. Rows already in the database are skipped, so change those by hand. Upload the photos before allowing their license.
+**new** migration name. Rows already in the database are skipped, so change those by hand. Upload the photos before allowing their license:
+
+```sh
+supabase storage cp -r supabase/car-photos/files/<car> ss:///car-references/ --content-type image/jpeg --experimental
+```
+
+This goes to the linked project, so check that it is dev. Run one at a time: two at once reset each other's login, and the project
+then refuses logins for a few minutes.
 
 Pictures made before the library stay as they are. `select car_image_remake('<cache_key>')` makes one again, this time with photos.
 
