@@ -41,19 +41,21 @@ struct CarPhoto<Fallback: View>: View {
     }
 }
 
-/// A generic car that gently breathes, standing in for a picture that's being made.
+/// A generic car that pulses, standing in for a picture that's being made.
 struct CarPhotoPlaceholder: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var dim = false
+    @State private var bright = false
 
     var body: some View {
         Image("car-illustration")
             .resizable()
             .aspectRatio(contentMode: .fit)
             .saturation(0)
-            .opacity(dim ? 0.18 : 0.35)
-            .animation(reduceMotion ? nil : .easeInOut(duration: 1.1).repeatForever(autoreverses: true), value: dim)
-            .onAppear { dim = !reduceMotion }
+            .opacity(bright ? 0.85 : 0.15)
+            // Reduce Motion keeps the fade, so it still reads as loading, but nothing moves.
+            .scaleEffect(reduceMotion ? 1 : bright ? 1.04 : 0.96)
+            .animation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true), value: bright)
+            .onAppear { bright = true }
             .accessibilityLabel("Making a picture of your car")
     }
 }
