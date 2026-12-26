@@ -405,7 +405,7 @@ struct QuickLogView: View {
         }
         .onChange(of: receiptPhoto) { _, newValue in
             Task {
-                if let data = try? await newValue?.loadTransferable(type: Data.self) {
+                if let data = try? await newValue?.loadTransferable(type: Data.self), UIImage(data: data) != nil {
                     receiptImageData = data
                 }
             }
@@ -708,6 +708,7 @@ struct QuickLogView: View {
         guard let vehicleId = appState.selectedVehicleId else { return }
         let logMileage = Int(mileageText.filter(\.isNumber)) ?? vehicle?.mileage ?? 0
         let trimmedShop = shop.trimmingCharacters(in: .whitespaces)
+        let receiptId = saveReceipt(vehicleId: vehicleId, shop: trimmedShop)
         for service in selectedServices {
             appState.addServiceLog(ServiceLog(
                 id: UUID(),
@@ -718,7 +719,8 @@ struct QuickLogView: View {
                 cost: cost(for: service),
                 shop: trimmedShop.isEmpty ? nil : trimmedShop,
                 notes: nil,
-                category: .inferred(from: service)
+                category: .inferred(from: service),
+                receiptDocumentId: receiptId
             ))
         }
 
@@ -728,6 +730,19 @@ struct QuickLogView: View {
         }
 
         dismiss()
+    }
+
+    /// Saves the receipt photo, if one was added, as a Receipt in the
+    /// vehicle's Documents and returns its id so the visit can link to it.
+    func saveReceipt(vehicleId: UUID, shop: String) -> UUID? {
+        guard let receiptImageData, let image = UIImage(data: receiptImageData) else { return nil }
+        let photo = PendingDocument(image: image, category: .receipts)
+        let place = shop.isEmpty ? "Service" : shop
+        let title = "\(place) · \(date.formatted(.dateTime.month(.abbreviated).day().year()))"
+        return appState.addDocument(
+            vehicleId: vehicleId, title: title, category: .receipts,
+            kind: photo.kind, data: photo.data
+        )?.id
     }
 
     func cost(for service: String) -> Double {
