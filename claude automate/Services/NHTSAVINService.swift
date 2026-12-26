@@ -17,12 +17,11 @@ private extension String {
         return self.components(separatedBy: " ").map { word in
             let upperWord = word.uppercased()
             if String.allCapsBrands.contains(upperWord) { return upperWord }
-            // Model codes stay as written: "MDX", "RDX", "CR-V", "Q5", "F-150", "RAV4".
-            // (letters only up to 3 long, or anything containing a digit or hyphen)
-            let letters = word.filter(\.isLetter)
-            let isCode = word.contains(where: \.isNumber) || word.contains("-")
-                || (letters.count <= 3 && word == upperWord)
-            return isCode ? upperWord : word.capitalized
+            // Already written the usual way: "4Runner", "M240i", "Camry".
+            if word.contains(where: \.isLowercase) { return word }
+            // Codes of up to 3 letters stay as they are: "MDX", "CR-V", "Q5", "F-150", "RAV4".
+            // Longer names don't: "SILVERADO", "C-CLASS", "4RUNNER".
+            return word.filter(\.isLetter).count <= 3 ? upperWord : word.capitalized
         }.joined(separator: " ")
     }
 }
@@ -55,6 +54,7 @@ enum NHTSAVINService {
         let TransmissionSpeeds: String?
         let DriveType: String?
         let BodyClass: String?
+        let BodyCabType: String?
         let Turbo: String?
         let ElectrificationLevel: String?
         let ErrorCode: String?
@@ -122,7 +122,8 @@ enum NHTSAVINService {
             guard let t = rawTrim, !t.isEmpty else { return nil }
             if t.contains("/") { return nil }
             let upper = t.uppercased()
-            if upper.count >= 5, !upper.contains(" "), upper.range(of: "^[A-Z0-9]+$", options: .regularExpression) != nil {
+            // Codes mix letters and digits ("ASV50L"). A plain word ("Limited", "Platinum") is a real trim.
+            if upper.count >= 5, !upper.contains(" "), upper.contains(where: \.isNumber), upper.range(of: "^[A-Z0-9]+$", options: .regularExpression) != nil {
                 return nil
             }
             return t
@@ -169,7 +170,8 @@ enum NHTSAVINService {
             engine: engine,
             transmission: transmission,
             driveType: driveType,
-            bodyClass: result.BodyClass?.isEmpty == false ? result.BodyClass : nil
+            bodyClass: result.BodyClass?.isEmpty == false ? result.BodyClass : nil,
+            cab: Vehicle.cab(fromNHTSA: result.BodyCabType)
         )
     }
 

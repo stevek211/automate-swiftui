@@ -99,6 +99,20 @@ struct ServicePlanMilestone: Identifiable, Hashable {
     var dueItems: [ServicePlanItem] { items.filter { !$0.isConditional } }
 
     var replaceCount: Int { replacements.count }
+
+    /// Items in the order the logbook lists them: replace, then rotate and anything else
+    /// (including "if needed"), then inspect and check. Each group keeps the schedule's order.
+    var itemsByAction: [ServicePlanItem] {
+        func rank(_ item: ServicePlanItem) -> Int {
+            if item.isConditional { return 1 }
+            switch item.action {
+            case .replace: return 0
+            case .rotate, .perform, .clean, .adjust: return 1
+            case .inspect, .check: return 2
+            }
+        }
+        return (0...2).flatMap { group in items.filter { rank($0) == group } }
+    }
 }
 
 struct ServicePlan {

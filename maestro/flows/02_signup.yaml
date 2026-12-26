@@ -48,5 +48,5 @@ appId: steve.kurien.claude-automate
 
 # Wait for the Add Vehicle screen.
 - extendedWaitUntil:
-    visible: "Add Vehicle"
+    visible: "Add Your First Vehicle"
     timeout: 15000

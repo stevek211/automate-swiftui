@@ -705,16 +705,17 @@ struct PostVehicleServiceSetupFlow: View {
                 LottieView(animation: .named("carr"))
                     .playing(loopMode: .loop)
                     .frame(width: 220, height: 220)
-                VStack(spacing: 10) {
+                VStack(spacing: 8) {
                     Text("Analyzing your vehicle's\nmaintenance needs...")
-                        .font(.quicksand(.semibold, size: 16))
+                        .font(.quicksand(.semibold, size: 20))
                         .foregroundStyle(Color.agForeground)
                         .multilineTextAlignment(.center)
                     Text("Hang tight while we check!")
-                        .font(.quicksand(.regular, size: 13))
+                        .font(.quicksand(.regular, size: 15))
                         .foregroundStyle(Color.agMutedForeground)
                 }
-                .padding(.top, -28)
+                // The animation has empty space below the car; pull the text up into it.
+                .padding(.top, -72)
             }
         }
     }

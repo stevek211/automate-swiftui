@@ -3,9 +3,11 @@ import SwiftUI
 /// Account details, pushed from the profile row in Settings (Figma "Account", node 527:4848).
 struct AccountView: View {
     @Environment(AuthState.self) private var authState
+    @Environment(AppState.self) private var appState
     @Environment(\.dismiss) private var dismiss
 
     @State private var showDeleteConfirmation = false
+    @State private var isDeleting = false
     @State private var isSendingReset = false
     @State private var resetAlert: ResetAlert?
 
@@ -33,12 +35,18 @@ struct AccountView: View {
                     .padding(.top, 96)
 
                 Button { showDeleteConfirmation = true } label: {
-                    Text("Delete account")
-                        .font(.quicksand(.bold, size: 14))
-                        .foregroundStyle(ink)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 48)
-                        .contentShape(Rectangle())
+                    ZStack {
+                        Text("Delete account")
+                            .font(.quicksand(.bold, size: 14))
+                            .foregroundStyle(ink)
+                            .opacity(isDeleting ? 0 : 1)
+                        if isDeleting {
+                            ProgressView().tint(ink)
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 48)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(ScaleButtonStyle())
                 .padding(.top, 24)
@@ -48,12 +56,13 @@ struct AccountView: View {
             .padding(.bottom, 32)
         }
         .scrollIndicators(.hidden)
+        .disabled(isDeleting)
         .appBackground()
         .toolbar(.hidden, for: .navigationBar)
         .alert("Delete Account", isPresented: $showDeleteConfirmation) {
             Button("Cancel", role: .cancel) {}
             Button("Delete", role: .destructive) {
-                Task { _ = await authState.deleteAccount() }
+                deleteAccount()
             }
         } message: {
             Text("This action cannot be undone. All your data will be permanently deleted.")
@@ -152,6 +161,17 @@ struct AccountView: View {
         }
     }
 
+    private func deleteAccount() {
+        isDeleting = true
+        Task {
+            let result = await authState.deleteAccount(appState: appState)
+            isDeleting = false
+            if !result.success {
+                resetAlert = ResetAlert(title: "Couldn't delete account", message: result.error ?? "Please try again.")
+            }
+        }
+    }
+
     private func sendPasswordReset() {
         guard let email = user?.email else { return }
         isSendingReset = true
@@ -175,5 +195,6 @@ private struct ResetAlert: Identifiable {
     NavigationStack {
         AccountView()
             .environment(AuthState())
+            .environment(AppState())
     }
 }

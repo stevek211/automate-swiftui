@@ -37,8 +37,6 @@ pick_one() {
   eval "echo \"\${$i}\""
 }
 
-USAGE_CHOICES="'Daily commuter' 'Family car' 'Weekend / road trips' 'Work vehicle' 'Occasional use'"
-CONDITION_CHOICES="'City / stop-and-go' 'Highway / long stretches' 'Rain / wet roads' 'Snow / ice in winter' 'Extreme heat' 'Dirt / gravel / rough roads'"
 ANNUAL_MILES_CHOICES="'Under 5,000' '5,000–10,000' '10,000–15,000'"
 
 run_one() {
@@ -50,8 +48,6 @@ run_one() {
   export FIRST="Test"
   export LAST="User"
   export MODE=$mode
-  export USAGE=$(pick_one "$USAGE_CHOICES")
-  export CONDITION=$(pick_one "$CONDITION_CHOICES")
   export ANNUAL_MILES=$(pick_one "$ANNUAL_MILES_CHOICES")
   export SCREENSHOT_PATH="${REPO_ROOT}/maestro/screenshots/${TS}_${slug}.png"
 
@@ -64,7 +60,7 @@ run_one() {
   else
     echo "  YEAR=$YEAR MAKE=$MAKE MODEL=$MODEL"
   fi
-  echo "  USAGE='$USAGE'  CONDITION='$CONDITION'  ANNUAL_MILES='$ANNUAL_MILES'"
+  echo "  ANNUAL_MILES='$ANNUAL_MILES'"
   echo "================================================================"
 
   if maestro test \
@@ -78,8 +74,6 @@ run_one() {
       -e "YEAR=${YEAR:-}" \
       -e "MAKE=${MAKE:-}" \
       -e "MODEL=${MODEL:-}" \
-      -e "USAGE=$USAGE" \
-      -e "CONDITION=$CONDITION" \
       -e "ANNUAL_MILES=$ANNUAL_MILES" \
       -e "SCREENSHOT_PATH=$SCREENSHOT_PATH" \
       maestro/flows/main.yaml; then

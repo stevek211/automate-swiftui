@@ -233,9 +233,20 @@ class AuthState {
 
     // MARK: - Delete Account
 
-    func deleteAccount() async -> (success: Bool, error: String?) {
-        // Note: Full user deletion requires a server-side Edge Function with service role key.
-        // For now, we sign the user out. To fully delete, create a Supabase Edge Function.
+    /// Deletes the account and its data on the server, then what this phone saved, then signs out.
+    /// If the server doesn't confirm, the phone's data and the login stay, so the user can try again.
+    @MainActor
+    func deleteAccount(appState: AppState) async -> (success: Bool, error: String?) {
+        guard let userId = currentUser?.id else { return (false, "You're not signed in.") }
+        do {
+            try await EdgeFunctions.deleteAccount()
+        } catch {
+            print("🗑️ [DeleteAccount] \(error)")
+            return (false, "Your account wasn't deleted. Check your connection and try again.")
+        }
+        // Clear memory first, so nothing still running can save the files again.
+        appState.clear()
+        AppState.deleteLocalData(for: userId)
         await logOut()
         return (true, nil)
     }

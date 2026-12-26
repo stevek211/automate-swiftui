@@ -14,6 +14,11 @@ extension Font {
         .custom("Roboto-Regular", size: size)
     }
 
+    /// Anonymous Pro (monospaced), used for the number, status and year on Garage cards.
+    static func anonymousPro(_ weight: AnonymousProWeight, size: CGFloat) -> Font {
+        .custom(weight.fontName, size: size)
+    }
+
     /// Quicksand at `size` by default, scaling with the user's Dynamic Type
     /// setting like the system text style closest to that size.
     static func quicksandScaled(_ weight: QuicksandWeight, size: CGFloat) -> Font {
@@ -77,6 +82,17 @@ enum QuicksandWeight {
         case .medium:   return "Quicksand-Medium"
         case .semibold: return "Quicksand-SemiBold"
         case .bold:     return "Quicksand-Bold"
+        }
+    }
+}
+
+enum AnonymousProWeight {
+    case regular, bold
+
+    var fontName: String {
+        switch self {
+        case .regular: return "AnonymousPro-Regular"
+        case .bold:    return "AnonymousPro-Bold"
         }
     }
 }

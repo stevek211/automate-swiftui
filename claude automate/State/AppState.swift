@@ -322,7 +322,7 @@ class AppState {
     }
 
     /// Cars saved before body style was stored get it from their VIN, so the
-    /// stock photo shows the right body (a C-Class sedan, not the convertible).
+    /// car picture shows the right body (a C-Class sedan, not the convertible). Pickups get their cab the same way.
     private func backfillBodyStyles() {
         // Normalize raw NHTSA classes ("Sedan/Saloon") saved by an earlier build.
         for index in vehicles.indices {
@@ -330,16 +330,18 @@ class AppState {
                 vehicles[index].bodyStyle = Vehicle.bodyStyle(fromNHTSA: style)
             }
         }
-        let missing = vehicles.filter { $0.bodyStyle == nil && ($0.vin?.count ?? 0) == 17 }
+        let missing = vehicles.filter {
+            ($0.bodyStyle == nil || ($0.bodyStyle == "Truck" && $0.cab == nil)) && ($0.vin?.count ?? 0) == 17
+        }
         guard !missing.isEmpty else { return }
         Task {
             for vehicle in missing {
                 guard let vin = vehicle.vin,
                       let decoded = try? await NHTSAVINService.decodeVIN(vin),
-                      let body = Vehicle.bodyStyle(fromNHTSA: decoded.bodyClass),
                       let index = vehicles.firstIndex(where: { $0.id == vehicle.id })
                 else { continue }
-                vehicles[index].bodyStyle = body
+                if vehicles[index].bodyStyle == nil { vehicles[index].bodyStyle = Vehicle.bodyStyle(fromNHTSA: decoded.bodyClass) }
+                vehicles[index].cab = decoded.cab ?? ""
             }
         }
     }
@@ -470,6 +472,8 @@ class AppState {
         if vehicle.mileageUpdatedAt == nil { vehicle.mileageUpdatedAt = .now }
         vehicles.append(vehicle)
         selectedVehicleId = vehicle.id
+        // Making new pictures takes up to a minute or two: start now, while the person answers the setup questions.
+        if !isDemo { CarAngle.allCases.forEach { CarImageStore.shared.load(vehicle, $0) } }
         askForReminderPermission()
     }
 
@@ -617,9 +621,27 @@ class AppState {
         resumeScheduleLookups()
     }
 
+    // MARK: - Account Deletion
+
+    /// Removes everything this phone saved for `userId`: data files, document scans and settings.
+    /// Goes by the user id in the name, so data added later is covered as long as its name has it.
+    static func deleteLocalData(for userId: UUID, in folder: URL = docsDir, defaults: UserDefaults = .standard) {
+        let fm = FileManager.default
+        let id = userId.uuidString
+        for parent in [folder, folder.appendingPathComponent("vehicle_documents", isDirectory: true)] {
+            for name in (try? fm.contentsOfDirectory(atPath: parent.path)) ?? [] where name.contains(id) {
+                do { try fm.removeItem(at: parent.appendingPathComponent(name)) }
+                catch { print("🗑️ [DeleteAccount] Couldn't remove \(name): \(error)") }
+            }
+        }
+        for key in defaults.dictionaryRepresentation().keys where key.hasSuffix("_\(id)") {
+            defaults.removeObject(forKey: key)
+        }
+    }
+
     // MARK: - Persistence (scoped to activeUserId)
 
-    private static let docsDir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+    static let docsDir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
 
     private func fileURL(for filename: String) -> URL {
         guard let uid = activeUserId else {

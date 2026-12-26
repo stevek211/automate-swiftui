@@ -18,8 +18,6 @@ name: AutoMate Service Plan Screenshot Suite
     env:
       VIN: ${VIN}
       MILEAGE: ${MILEAGE}
-      USAGE: ${USAGE}
-      CONDITION: ${CONDITION}
       ANNUAL_MILES: ${ANNUAL_MILES}
 
 - runFlow:
@@ -31,11 +29,7 @@ name: AutoMate Service Plan Screenshot Suite
       MAKE: ${MAKE}
       MODEL: ${MODEL}
       MILEAGE: ${MILEAGE}
-      USAGE: ${USAGE}
-      CONDITION: ${CONDITION}
       ANNUAL_MILES: ${ANNUAL_MILES}
-
-# 03b_how_you_drive.yaml removed — driving profile is now part of the Add Vehicle form.
 
 - runFlow: 04_post_vehicle_questions.yaml
 

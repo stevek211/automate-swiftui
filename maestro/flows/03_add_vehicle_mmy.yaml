@@ -1,25 +1,40 @@
 appId: steve.kurien.claude-automate
 ---
-# Env: YEAR, MAKE, MODEL, MILEAGE, USAGE, CONDITION, ANNUAL_MILES
-# Dropdowns replace the old accordion-style pickers.
+# Env: YEAR, MAKE, MODEL, MILEAGE, ANNUAL_MILES
+# Year is a menu. Make and model open a searchable list.
 
-# --- Year dropdown ---
 - tapOn:
-    below: "Year*"
+    text: "e.g. 2012"
+- scrollUntilVisible:
+    element:
+      text: ${YEAR}
+    direction: DOWN
 - tapOn:
-    text: "${YEAR}"
+    text: ${YEAR}
 
-# --- Make dropdown ---
 - tapOn:
-    below: "Make*"
+    text: "e.g. Honda"
 - tapOn:
-    text: "${MAKE}"
+    text: "Search or type your own"
+- inputText: ${MAKE}
+# The search box shows the same text, so the row is the second match.
+- tapOn:
+    text: "(Use “)?${MAKE}”?"
+    index: 1
+- waitForAnimationToEnd:
+    timeout: 1000
 
-# --- Model dropdown ---
 - tapOn:
-    below: "Model*"
+    text: "e.g. Civic"
 - tapOn:
-    text: "${MODEL}"
+    text: "Search or type your own"
+- inputText: ${MODEL}
+# The search box shows the same text, so the row is the second match.
+- tapOn:
+    text: "(Use “)?${MODEL}”?"
+    index: 1
+- waitForAnimationToEnd:
+    timeout: 1000
 
 # --- Trim: leave as Select (optional field) ---
 
@@ -31,36 +46,11 @@ appId: steve.kurien.claude-automate
 - waitForAnimationToEnd:
     timeout: 500
 
-# --- Driving Profile (same screen) ---
-
-# How you use this car
+# --- Annual miles ---
 - scrollUntilVisible:
     element:
-      text: ${USAGE}
+      text: ${ANNUAL_MILES}
     direction: DOWN
-- tapOn:
-    text: ${USAGE}
-- waitForAnimationToEnd:
-    timeout: 500
-
-# Driving conditions
-- scrollUntilVisible:
-    element:
-      text: ${CONDITION}
-    direction: DOWN
-- tapOn:
-    text: ${CONDITION}
-- waitForAnimationToEnd:
-    timeout: 500
-
-# Annual miles — recorded swipe from Maestro Studio reliably scrolls the
-# page down to reveal the chip row.
-- swipe:
-    start: 75%,52%
-    end: 76%,14%
-    duration: 1213
-- waitForAnimationToEnd:
-    timeout: 1000
 - tapOn:
     text: ${ANNUAL_MILES}
 - waitForAnimationToEnd:

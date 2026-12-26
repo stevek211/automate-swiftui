@@ -138,12 +138,16 @@ struct VehicleDetailView: View {
             .padding(.horizontal, 16)
             .padding(.bottom, 8)
 
-            VehicleImageView(vehicle: current, size: 224)
-                .frame(width: 224, height: 144)
-                .shadow(color: .black.opacity(0.1), radius: 3, x: 0, y: 4)
-                .shadow(color: .black.opacity(0.04), radius: 8, x: 0, y: 10)
-                // The stock photo has empty sky above the car; pull it up under the name.
-                .padding(.top, -24)
+            // The photo brings its own ground shadow.
+            CarPhoto(vehicle: current) {
+                Image("car-illustration")
+                    .resizable()
+                    .aspectRatio(contentMode: .fit)
+                    .opacity(0.6)
+            }
+            .frame(width: 224, height: 224 / CarPhoto<EmptyView>.aspect)
+            .padding(.bottom, 8)
+            .accessibilityHidden(true) // the name is right above
 
             OdometerView(mileage: current.mileage)
                 .frame(minHeight: 73.4)
@@ -310,8 +314,50 @@ struct VehicleDetailView: View {
                 specRow("Color", nonEmpty(current.color))
                 specRow("VIN", nonEmpty(current.vin))
             }
+
+            shadePicker
         }
         .padding(.top, 8)
+    }
+
+    /// The factory paints that fit a basic color ("Blue"), so the picture can match the real car.
+    /// Optional: choosing one saves it as the car's color, which gets the matching picture.
+    @ViewBuilder private var shadePicker: some View {
+        let shades = CarImageStore.shared.shades(for: current)
+        if shades.count > 1, VehicleDatabase.colorOptions.contains(current.color) {
+            VStack(alignment: .leading, spacing: 8) {
+                specLabel("Which \(current.color.lowercased()) is it?")
+                ScrollView(.horizontal) {
+                    HStack(spacing: 8) {
+                        ForEach(shades, id: \.self) { shade in
+                            Button {
+                                guard !appState.guardWrite() else { return }
+                                var updated = current
+                                updated.color = shade.name
+                                appState.updateVehicle(updated)
+                            } label: {
+                                HStack(spacing: 6) {
+                                    if let rgb = shade.rgb, rgb.count == 3 {
+                                        Circle()
+                                            .fill(Color(red: Double(rgb[0]) / 255, green: Double(rgb[1]) / 255, blue: Double(rgb[2]) / 255))
+                                            .overlay(Circle().strokeBorder(Color.vdBorder, lineWidth: 1))
+                                            .frame(width: 18, height: 18)
+                                    }
+                                    Text(shade.name)
+                                        .font(.quicksandScaled(.medium, size: 13))
+                                        .foregroundStyle(Color.vdInk)
+                                }
+                                .padding(.horizontal, 12)
+                                .frame(minHeight: 44)
+                                .background(Color.vdTrack, in: Capsule())
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
+                .scrollIndicators(.hidden)
+            }
+        }
     }
 
     /// Label left, value right; wraps to stacked rows at accessibility text sizes.
