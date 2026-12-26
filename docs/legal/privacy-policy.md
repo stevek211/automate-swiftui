@@ -88,14 +88,14 @@ We work with third-party providers to deliver and improve Reevvv's features.
 | Apple and Google | Account authentication | Information required to complete sign-in |
 | NHTSA | Vehicle identification | VIN and IP address |
 | CarAPI | Vehicle specifications and identification | Vehicle year, make and model |
-| IMAGIN.studio | Vehicle imagery | Vehicle specifications, color and IP address |
+| OpenAI | Creating vehicle pictures | Vehicle year, make, model, trim, body style and color |
 | Perplexity and its AI model providers | Maintenance schedule research | Vehicle year, make, model and engine specifications |
 
 ### Artificial Intelligence
 
-We use AI to help identify and interpret published vehicle maintenance schedules.
+We use AI to help identify and interpret published vehicle maintenance schedules, and to create pictures of vehicles. Pictures show a type of vehicle, not your own car, and may differ from it in small details.
 
-These requests exclude your name, email address, account information, VIN and mileage. Maintenance schedules may be saved and reused for other users with the same type of vehicle without identifying who originally requested them.
+These requests exclude your name, email address, account information, VIN and mileage. Maintenance schedules and vehicle pictures may be saved and reused for other users with the same type of vehicle without identifying who originally requested them. We also record how many new pictures your account causes each day, to prevent misuse.
 
 ### Other Disclosures
 

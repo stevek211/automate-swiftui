@@ -19,7 +19,7 @@ Internal notes. Don't publish this file. The two documents describe the code on 
 - [ ] **Host both documents** on public web pages, change the Privacy Policy link in the terms to its web address, and add the privacy link in App Store Connect.
 - [ ] **Match the App Store privacy answers** to the policy.
 - [ ] **Check the reminder wording.** Section 4 of the policy says "maintenance reminders". The app only sends reminders to update the odometer; the "maintenance due" setting doesn't schedule anything yet.
-- [ ] **Check IMAGIN.studio's terms.** The app uses its free demo key (`customer=img`).
+- [ ] **Ask a lawyer about the car pictures.** They are made with OpenAI and show branded cars. Some reference photos are CC BY-SA; see section 10 of `docs/car-images.md`.
 
 ## When online backup ships (`online-backup` branch)
 
