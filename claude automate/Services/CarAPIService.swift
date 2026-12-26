@@ -1,19 +1,28 @@
 import Foundation
 
+/// A color the carmaker sold a car in, e.g. "Soul Red Crystal Metallic".
+struct FactoryColor: Hashable {
+    let name: String
+    /// Red, green and blue from 0 to 255, for the swatch. Nil if we weren't given one.
+    let rgb: [Int]?
+    var trims: Set<String> = []
+
+    var isTwoTone: Bool { name.contains("/") }
+
+    static func parse(_ text: String?) -> [Int]? {
+        let parts = (text ?? "").split(separator: ",").compactMap { Int($0.trimmingCharacters(in: .whitespaces)) }
+        return parts.count == 3 && parts.allSatisfy { (0...255).contains($0) } ? parts : nil
+    }
+}
+
 /// Client for CarAPI.app — provides make/model/trim browsing and VIN decoding.
 enum CarAPIService {
 
     // MARK: - Configuration
 
-    /// Credentials from Secrets.swift (gitignored)
-    private static let apiToken = Secrets.carAPIToken
-    private static let apiSecret = Secrets.carAPISecret
-    private static let baseURL = "https://carapi.app/api"
-
-    // MARK: - JWT State
-
-    private static var jwt: String?
-    private static var jwtExpiry: Date?
+    /// Calls go through the `carapi` Edge Function, which holds the CarAPI token and
+    /// secret and signs in to CarAPI. Paths after it are CarAPI's own (e.g. /makes/v2).
+    private static let baseURL = EdgeFunctions.baseURL.appendingPathComponent("carapi").absoluteString
 
     // MARK: - Response Models
 
@@ -27,10 +36,6 @@ enum CarAPIService {
         let driveType: String?
         /// NHTSA body class, e.g. "Sedan/Saloon", "Coupe", "Convertible/Cabriolet".
         var bodyClass: String? = nil
-    }
-
-    private struct AuthResponse: Decodable {
-        // The login endpoint returns a plain JWT string
     }
 
     private struct PaginatedResponse<T: Decodable>: Decodable {
@@ -71,58 +76,18 @@ enum CarAPIService {
         }
     }
 
-    // MARK: - Authentication
-
-    /// Authenticates with CarAPI and caches the JWT (7-day expiry).
-    static func authenticate() async throws {
-        guard let url = URL(string: "\(baseURL)/auth/login") else {
-            throw CarAPIError.invalidURL
-        }
-
-        var request = URLRequest(url: url)
-        request.httpMethod = "POST"
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.timeoutInterval = 15
-
-        let body: [String: String] = [
-            "api_token": apiToken,
-            "api_secret": apiSecret
-        ]
-        request.httpBody = try JSONSerialization.data(withJSONObject: body)
-
-        let (data, response) = try await URLSession.shared.data(for: request)
-
-        guard let httpResponse = response as? HTTPURLResponse, httpResponse.statusCode == 200 else {
-            let statusCode = (response as? HTTPURLResponse)?.statusCode ?? -1
-            print("🚗 [CarAPI] Auth failed with status \(statusCode)")
-            throw CarAPIError.authFailed
-        }
-
-        // Response is a plain JWT string
-        guard let token = String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines.union(.init(charactersIn: "\""))) else {
-            throw CarAPIError.authFailed
-        }
-
-        jwt = token
-        // JWT expires in 7 days, refresh a bit early
-        jwtExpiry = Date().addingTimeInterval(6 * 24 * 60 * 60)
-        print("🚗 [CarAPI] Authenticated successfully")
+    /// `/exterior-colors/v2` item: one color on one version of the car.
+    private struct ColorItem: Decodable {
+        let color: String?
+        let rgb: String?        // "158,26,13"
+        let trim: String?
     }
 
-    /// Ensures we have a valid JWT, refreshing if needed.
-    private static func ensureAuth() async throws {
-        if let expiry = jwtExpiry, Date() < expiry, jwt != nil {
-            return // Still valid
-        }
-        try await authenticate()
-    }
+    // MARK: - Requests
 
-    /// Creates an authenticated GET request.
+    /// Creates a GET request to the proxy, signed with the user's Supabase session.
     private static func authenticatedRequest(url: URL) async throws -> URLRequest {
-        try await ensureAuth()
-        var request = URLRequest(url: url)
-        request.httpMethod = "GET"
-        request.setValue("Bearer \(jwt ?? "")", forHTTPHeaderField: "Authorization")
+        var request = try await EdgeFunctions.authorizedRequest(url: url)
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.timeoutInterval = 15
         return request
@@ -212,6 +177,40 @@ enum CarAPIService {
         return trims
     }
 
+    /// Fetch the factory colors for a given make, model, and year, across all trims.
+    static func fetchColors(make: String, model: String, year: Int) async throws -> [FactoryColor] {
+        var components = URLComponents(string: "\(baseURL)/exterior-colors/v2")!
+        components.queryItems = [
+            URLQueryItem(name: "make", value: make),
+            URLQueryItem(name: "model", value: model),
+            URLQueryItem(name: "year", value: "\(year)"),
+            URLQueryItem(name: "limit", value: "1000")
+        ]
+
+        guard let url = components.url else { throw CarAPIError.invalidURL }
+
+        let request = try await authenticatedRequest(url: url)
+        let (data, response) = try await URLSession.shared.data(for: request)
+
+        guard let httpResponse = response as? HTTPURLResponse, httpResponse.statusCode == 200 else {
+            let statusCode = (response as? HTTPURLResponse)?.statusCode ?? -1
+            print("🚗 [CarAPI] fetchColors failed with status \(statusCode)")
+            throw CarAPIError.requestFailed
+        }
+
+        // The same color is listed once per version of the car: keep one, with every trim it comes on.
+        var colors: [String: FactoryColor] = [:]
+        for item in try JSONDecoder().decode(PaginatedResponse<ColorItem>.self, from: data).data {
+            guard let name = item.color?.trimmingCharacters(in: .whitespaces), !name.isEmpty else { continue }
+            var color = colors[name] ?? FactoryColor(name: name, rgb: FactoryColor.parse(item.rgb))
+            if let trim = item.trim { color.trims.insert(trim) }
+            colors[name] = color
+        }
+        print("🚗 [CarAPI] Fetched \(colors.count) colors for \(year) \(make) \(model)")
+        // Two-tone paint ("Super White/Black Roof") goes after the plain colors.
+        return colors.values.sorted { ($0.isTwoTone ? 1 : 0, $0.name) < ($1.isTwoTone ? 1 : 0, $1.name) }
+    }
+
     /// Decode a VIN to get vehicle details.
     static func decodeVIN(_ vin: String) async throws -> VINDecodeResult {
         guard let url = URL(string: "\(baseURL)/vin/\(vin)") else {
@@ -274,7 +273,6 @@ enum CarAPIService {
 
     enum CarAPIError: LocalizedError {
         case invalidURL
-        case authFailed
         case requestFailed
         case invalidResponse
         case vinDecodeFailed
@@ -282,7 +280,6 @@ enum CarAPIService {
         var errorDescription: String? {
             switch self {
             case .invalidURL: return "Invalid API URL"
-            case .authFailed: return "CarAPI authentication failed"
             case .requestFailed: return "CarAPI request failed"
             case .invalidResponse: return "Could not parse CarAPI response"
             case .vinDecodeFailed: return "Could not decode VIN"

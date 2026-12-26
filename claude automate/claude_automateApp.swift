@@ -21,7 +21,7 @@ struct AutoGuardApp: App {
         let fontNames = [
             "Poppins-Light", "Poppins-Regular", "Poppins-Medium", "Poppins-SemiBold", "Poppins-Bold",
             "Quicksand-Light", "Quicksand-Regular", "Quicksand-Medium", "Quicksand-SemiBold", "Quicksand-Bold",
-            "Roboto-Regular",
+            "Roboto-Regular", "AnonymousPro-Regular", "AnonymousPro-Bold",
         ]
         for name in fontNames {
             guard let url = Bundle.main.url(forResource: name, withExtension: "ttf") else { continue }

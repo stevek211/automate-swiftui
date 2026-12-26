@@ -11,7 +11,7 @@ enum VehicleImageService {
     ///   - model: Vehicle model (e.g. "CR-V", "Camry Hybrid")
     ///   - year: Model year (e.g. 2021)
     ///   - bodyStyle: NHTSA body class (e.g. "Sedan/Saloon"); picks the right body variant.
-    ///   - color: Vehicle color string (e.g. "White", "Midnight Blue") — mapped to IMAGIN paint ID
+    ///   - color: Vehicle color string (e.g. "White", "Soul Red Crystal Metallic")
     ///   - angle: Camera angle, default "01" (front 3/4 view). "21" is a side profile, nose left.
     ///   - tightCrop: Adds `zoomType=fullscreen` so the car fills the image edge-to-edge.
     ///   - width: Optional output width in pixels.
@@ -43,9 +43,10 @@ enum VehicleImageService {
             URLQueryItem(name: "angle", value: angle),
         ]
 
-        // Add paint color if we can map it
-        if let color, let paintId = resolvePaintId(color) {
-            queryItems.append(URLQueryItem(name: "paintId", value: paintId))
+        // Plain color names go in `paintDescription`. `paintId` expects IMAGIN's own codes
+        // ("pspc0004") and guesses at names: a black MX-5 came back silver.
+        if let color, let paint = resolvePaint(color) {
+            queryItems.append(URLQueryItem(name: "paintDescription", value: paint))
         }
 
         // Crop whitespace so the car fills the frame edge-to-edge.
@@ -75,37 +76,14 @@ enum VehicleImageService {
         return nil
     }
 
-    // MARK: - Color mapping
+    // MARK: - Color
 
-    /// Maps plain-English color names to IMAGIN.studio paintId values.
-    /// IMAGIN always returns HTTP 200 — unknown paint IDs just show default color.
-    private static func resolvePaintId(_ color: String) -> String? {
-        let normalized = color.lowercased().trimmingCharacters(in: .whitespaces)
-
-        // Exact and partial keyword matches → IMAGIN paint IDs
-        let mapping: [(keywords: [String], paintId: String)] = [
-            (["white", "pearl", "ivory"],                   "white"),
-            (["black", "ebony", "obsidian", "jet"],         "black"),
-            (["silver", "sterling", "platinum", "chrome"],  "silver"),
-            (["gray", "grey", "charcoal", "graphite"],      "gray"),
-            (["red", "crimson", "cherry", "scarlet"],       "red"),
-            (["blue", "navy", "sapphire", "cobalt"],        "blue"),
-            (["green", "forest", "olive", "sage"],          "green"),
-            (["brown", "bronze", "copper", "mocha"],        "brown"),
-            (["gold", "golden", "champagne", "sand"],       "gold"),
-            (["orange", "amber", "tangerine"],              "orange"),
-            (["yellow", "lemon"],                           "yellow"),
-            (["purple", "violet", "plum"],                  "purple"),
-            (["beige", "cream", "tan", "khaki"],            "beige"),
-        ]
-
-        for entry in mapping {
-            if entry.keywords.contains(where: { normalized.contains($0) }) {
-                return entry.paintId
-            }
-        }
-
-        return nil // Let IMAGIN use its default color
+    /// The color name to ask for: "Soul Red Crystal Metallic" and "Red" both work.
+    /// Two-tone paint ("Super White/Midnight Black Metallic Roof") uses the body color.
+    private static func resolvePaint(_ color: String) -> String? {
+        let body = (color.split(separator: "/").first.map(String.init) ?? "")
+            .trimmingCharacters(in: .whitespaces).lowercased()
+        return body.isEmpty || body == "unknown" ? nil : body // nil: IMAGIN uses its default color
     }
 
     // MARK: - String helpers
