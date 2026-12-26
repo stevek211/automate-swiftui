@@ -75,19 +75,55 @@ struct HomeView: View {
 
     // MARK: - Header
 
+    /// Name on the left, plain icons on the right.
     private func header(vehicle: Vehicle?) -> some View {
-        HStack {
-            VehicleSwitcherButton()
+        HStack(spacing: 4) {
+            // Temporary text until there's a real logo.
+            Text("Reevvv")
+                .font(.system(size: 28, weight: .black, design: .serif))
+                .tracking(-0.8)
+                .foregroundStyle(Color.homeInk)
+                .lineLimit(1)
+                .accessibilityAddTraits(.isHeader)
             Spacer()
-            Button { appState.showServiceAlerts = true } label: {
-                Image("home-icon-bell")
-                    .frame(width: 44, height: 44)
-                    .homeFloating(cornerRadius: 22)
+            // Nothing to switch between with one car; Garage has "Add Another Car".
+            if appState.vehicles.count > 1 {
+                VehicleSwitcherButton()
             }
-            .buttonStyle(ScaleButtonStyle())
-            .accessibilityLabel("Notifications")
+            bellButton(alertCount: vehicle.map(alertCount(for:)) ?? 0)
         }
+        .padding(.trailing, -9) // lines the bell itself up with the page margin
         .padding(.top, 16)
+    }
+
+    /// Services overdue or coming up soon: the ones the alerts sheet shows as cards.
+    private func alertCount(for vehicle: Vehicle) -> Int {
+        appState.maintenanceItems(for: vehicle.id)
+            .count { $0.status == .overdue || $0.status == .dueSoon }
+    }
+
+    private func bellButton(alertCount: Int) -> some View {
+        Button { appState.showServiceAlerts = true } label: {
+            Image("home-topbar-bell")
+                .foregroundStyle(Color.homeInk)
+                .frame(width: 44, height: 44)
+                .overlay(alignment: .topTrailing) {
+                    if alertCount > 0 {
+                        Text(alertCount > 9 ? "9+" : "\(alertCount)")
+                            .font(.quicksand(.bold, size: 11))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 4)
+                            .frame(minWidth: 18, minHeight: 18)
+                            .background(Color.theme.brand, in: Capsule())
+                            .overlay(Capsule().stroke(Color.theme.background, lineWidth: 2))
+                            .offset(x: -1, y: 2)
+                    }
+                }
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(ScaleButtonStyle())
+        .accessibilityLabel("Notifications")
+        .accessibilityValue(alertCount > 0 ? "\(alertCount) \(alertCount == 1 ? "service needs" : "services need") attention" : "")
     }
 
     // MARK: - Title
@@ -623,9 +659,10 @@ private struct VehicleSwitcherButton: View {
                 Label("Add vehicle", systemImage: "plus")
             }
         } label: {
-            Image("home-icon-car-switcher")
-                .frame(width: 53, height: 49)
-                .homeFloating(cornerRadius: 22)
+            Image("home-topbar-car-switcher")
+                .foregroundStyle(Color.homeInk)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
         }
         .accessibilityLabel("Switch car")
     }
