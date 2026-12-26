@@ -4,7 +4,6 @@ import Supabase
 
 struct AddVehicleFlowView: View {
     @Environment(AppState.self) private var appState
-    @Environment(AuthState.self) private var authState
     @Environment(\.dismiss) private var dismiss
 
     // Entry-point config
@@ -607,10 +606,7 @@ struct AddVehicleFlowView: View {
             cab: unchangedVINResult.map { $0.cab ?? "" },
             engine: engineFromVIN
         )
-        appState.addVehicle(vehicle)
-        if let userId = authState.currentUser?.id {
-            Task { await SupabaseManager.upsertVehicle(vehicle, userId: userId) }
-        }
+        appState.addVehicle(vehicle) // AppState mirrors it to Supabase.
         if onComplete != nil {
             AnalyticsService.shared.track(.onboardingVehicleAdded)
         }

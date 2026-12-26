@@ -62,6 +62,7 @@ struct RootView: View {
     @Environment(AuthState.self) private var authState
     @Environment(AppState.self) private var appState
 
+    @Environment(\.scenePhase) private var scenePhase
     @State private var showOnboarding: Bool? = nil
 
     var body: some View {
@@ -90,6 +91,25 @@ struct RootView: View {
                     .id(ThemeStore.shared.palette.id)
             }
         }
+        // Laid over the screens rather than replacing them, so onboarding keeps its place.
+        .overlay {
+            if appState.isLookingForSavedData && appState.vehicles.isEmpty {
+                ZStack {
+                    Color.agBackground.ignoresSafeArea()
+                    VStack(spacing: 16) {
+                        ProgressView()
+                            .controlSize(.large)
+                        Text("Looking for your saved cars...")
+                            .font(.quicksandScaled(.medium, size: 14))
+                            .foregroundStyle(Color.agMutedForeground)
+                    }
+                }
+            }
+        }
+        // Catch up on anything that couldn't be sent or fetched earlier.
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { appState.syncNow() }
+        }
         .onAppear {
             #if DEBUG
             // `-demoHome` launch argument: skip auth and land on Home with demo data (UI checks only).
@@ -109,7 +129,7 @@ struct RootView: View {
             let args = ProcessInfo.processInfo.arguments
             if let index = args.firstIndex(of: "-debugUser"), index + 1 < args.count,
                let userId = UUID(uuidString: args[index + 1]) {
-                appState.configure(for: userId)
+                appState.configure(for: userId, syncToCloud: false)
                 showOnboarding = false
                 if args.contains("-refreshSchedule"), let id = appState.selectedVehicleId ?? appState.vehicles.first?.id {
                     Task { await appState.debugRefreshSchedule(for: id) }
@@ -144,6 +164,12 @@ struct RootView: View {
         }
         .onChange(of: showOnboarding) { _, _ in
             openPendingMileagePrompt() // cold launch from a notification tap
+        }
+        // Signed in on a new phone and the cars came down from Supabase: skip onboarding.
+        .onChange(of: appState.cloudRestoreCount) { _, _ in
+            if showOnboarding == true && appState.hasCompletedOnboarding {
+                withAnimation { showOnboarding = false }
+            }
         }
     }
 

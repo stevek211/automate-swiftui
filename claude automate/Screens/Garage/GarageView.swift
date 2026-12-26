@@ -54,8 +54,7 @@ struct GarageView: View {
 
     private func confirmDelete(_ vehicle: Vehicle) {
         vehicleToDelete = nil
-        appState.removeVehicle(vehicle)
-        Task { await SupabaseManager.softDeleteVehicle(id: vehicle.id) }
+        appState.removeVehicle(vehicle) // AppState mirrors the delete to Supabase.
     }
 
     // MARK: - Header
@@ -234,7 +233,7 @@ struct GarageVehicleCard: View {
 
     private var statusText: String {
         switch attentionCount {
-        case 0: return "All good"
+        case 0: return appState.statusWhenNothingIsDue(for: vehicle.id)
         case 1: return "1 item"
         default: return "\(attentionCount) items"
         }

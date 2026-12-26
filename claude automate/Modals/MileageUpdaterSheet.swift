@@ -2,7 +2,6 @@ import SwiftUI
 
 struct MileageUpdaterSheet: View {
     @Environment(AppState.self) private var appState
-    @Environment(AuthState.self) private var authState
     @Environment(\.dismiss) private var dismiss
     @State private var mileageText = ""
     @FocusState private var mileageFocused: Bool
@@ -72,12 +71,7 @@ struct MileageUpdaterSheet: View {
 
     private func save() {
         guard let mileage = parsedMileage else { return }
-        appState.updateMileage(mileage)
-        if !appState.isDemo,
-           let userId = authState.currentUser?.id,
-           let saved = appState.selectedVehicle {
-            Task { await SupabaseManager.upsertVehicle(saved, userId: userId) }
-        }
+        appState.updateMileage(mileage) // AppState mirrors it to Supabase.
         dismiss()
     }
 }

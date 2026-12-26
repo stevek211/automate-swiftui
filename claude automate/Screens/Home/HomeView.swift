@@ -14,7 +14,6 @@ private extension Color {
 
 struct HomeView: View {
     @Environment(AppState.self) private var appState
-    @Environment(AuthState.self) private var authState
     /// Which Vehicle Detail tab to push; nil = not showing.
     @State private var detailDestination: VehicleDetailView.MaintenanceView?
     @State private var showServicePlan = false
@@ -243,11 +242,6 @@ struct HomeView: View {
             appState.confirmMileage(for: vehicle.id)
         }
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
-        if !appState.isDemo,
-           let userId = authState.currentUser?.id,
-           let saved = appState.vehicles.first(where: { $0.id == vehicle.id }) {
-            Task { await SupabaseManager.upsertVehicle(saved, userId: userId) }
-        }
     }
 
     private func statColumns(_ summary: HomeVehicleSummary) -> some View {
@@ -479,15 +473,8 @@ struct HomeVehicleSummary {
             statusText = overdue == 1 ? "1 overdue" : "\(overdue) overdue"
         } else if dueSoon > 0 {
             statusText = "Due soon"
-        } else if !appState.isDemo, (appState.oemSchedule(for: vehicle.id) ?? []).isEmpty {
-            // Nothing to judge the car against yet, so don't say it's fine.
-            let lookup = appState.scheduleLookup(for: vehicle.id)
-            statusText = lookup?.isForTomorrow == true ? "Waiting" : lookup?.isWaiting == true ? "Loading…" : "No schedule"
-        } else if opensLogbook {
-            // Only the car's own dashboard knows what's due.
-            statusText = "See logbook"
         } else {
-            statusText = "All good"
+            statusText = appState.statusWhenNothingIsDue(for: vehicle.id)
         }
 
         nextServiceMileage = Self.nextServiceMileage(vehicle: vehicle, appState: appState)

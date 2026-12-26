@@ -23,6 +23,11 @@ class AppState {
     /// nil means no user is logged in — all user data arrays are empty.
     private(set) var activeUserId: UUID? = nil
 
+    /// Mirrors changes to Supabase while a user is signed in. nil while
+    /// loading, logged out, or for local-only debug sessions, so loading saved
+    /// data doesn't send it all back up.
+    @ObservationIgnored private var cloud: CloudSync? = nil
+
     // Onboarding — scoped to user
     var hasCompletedOnboarding: Bool {
         get {
@@ -41,7 +46,10 @@ class AppState {
     // Vehicles
     var vehicles: [Vehicle] = [] {
         didSet {
-            if !isDemo && activeUserId != nil { persistVehicles() }
+            if !isDemo && activeUserId != nil {
+                persistVehicles()
+                cloud?.vehiclesChanged(from: oldValue, to: vehicles)
+            }
             // Keep each car's "update your odometer" reminder 28 days after its latest reading.
             if shouldScheduleMileageReminders { MileageReminderScheduler.reschedule(for: vehicles) }
         }
@@ -67,7 +75,10 @@ class AppState {
     // Service Logs
     var serviceLogs: [ServiceLog] = [] {
         didSet {
-            if !isDemo && activeUserId != nil { persistServiceLogs() }
+            if !isDemo && activeUserId != nil {
+                persistServiceLogs()
+                cloud?.serviceLogsChanged(from: oldValue, to: serviceLogs)
+            }
         }
     }
 
@@ -79,7 +90,10 @@ class AppState {
     // Documents (receipts, insurance cards, registration…)
     var documents: [VehicleDocument] = [] {
         didSet {
-            if !isDemo && activeUserId != nil { persistDocuments() }
+            if !isDemo && activeUserId != nil {
+                persistDocuments()
+                cloud?.documentsChanged(from: oldValue, to: documents, localFolder: VehicleDocumentFiles.folder(for: activeUserId))
+            }
         }
     }
 
@@ -123,7 +137,10 @@ class AppState {
     // Maintenance Items
     var maintenanceItems: [MaintenanceItem] = [] {
         didSet {
-            if !isDemo && activeUserId != nil { persistMaintenanceItems() }
+            if !isDemo && activeUserId != nil {
+                persistMaintenanceItems()
+                cloud?.maintenanceItemsChanged(from: oldValue, to: maintenanceItems)
+            }
         }
     }
 
@@ -131,7 +148,10 @@ class AppState {
     // from the lookup service. Keyed by vehicle.id. Drives the Service Plan timeline.
     var oemSchedules: [UUID: [OEMScheduleItemInput]] = [:] {
         didSet {
-            if !isDemo && activeUserId != nil { persistOEMSchedules() }
+            if !isDemo && activeUserId != nil {
+                persistOEMSchedules()
+                cloud?.oemChanged(oldSchedules: oldValue, newSchedules: oemSchedules, oldSources: oemSources, newSources: oemSources)
+            }
         }
     }
 
@@ -143,7 +163,10 @@ class AppState {
     // rendered as clickable links in the Service Plan footer.
     var oemSources: [UUID: [OEMScheduleSource]] = [:] {
         didSet {
-            if !isDemo && activeUserId != nil { persistOEMSources() }
+            if !isDemo && activeUserId != nil {
+                persistOEMSources()
+                cloud?.oemChanged(oldSchedules: oemSchedules, newSchedules: oemSchedules, oldSources: oldValue, newSources: oemSources)
+            }
         }
     }
 
@@ -160,6 +183,17 @@ class AppState {
     @ObservationIgnored private var lookupTasks: [UUID: Task<Void, Never>] = [:]
 
     func scheduleLookup(for vehicleId: UUID) -> ScheduleLookup? { scheduleLookups[vehicleId] }
+
+    /// What to say about a car with nothing overdue or due soon. It's only "All good" when
+    /// there's something to judge the car against. Home and Garage both use this.
+    func statusWhenNothingIsDue(for vehicleId: UUID) -> String {
+        if !isDemo, (oemSchedule(for: vehicleId) ?? []).isEmpty {
+            let lookup = scheduleLookup(for: vehicleId)
+            return lookup?.isForTomorrow == true ? "Waiting" : lookup?.isWaiting == true ? "Loading…" : "No schedule"
+        }
+        // Only the car's own dashboard knows what's due.
+        return canTellWhatsDue(for: vehicleId) ? "All good" : "See logbook"
+    }
 
     /// Gets the car's schedule in the background and keeps asking until there is an answer.
     /// A saved car answers at once; a new one takes a few minutes.
@@ -293,8 +327,11 @@ class AppState {
     // MARK: - User Scoping
 
     /// Called after login/signup to load data for the authenticated user.
-    /// All persistence files are scoped to this userId.
-    func configure(for userId: UUID) {
+    /// All persistence files are scoped to this userId. `syncToCloud: false`
+    /// keeps a debug session from touching the server.
+    func configure(for userId: UUID, syncToCloud: Bool = true) {
+        let current = cloud?.userId == userId ? cloud : nil
+        cloud = nil // Loading saved data isn't a change to send.
         activeUserId = userId
 
         // Load this user's persisted data (empty arrays if new user)
@@ -315,11 +352,111 @@ class AppState {
             selectedVehicleId = vehicles.first?.id
         }
 
+        if syncToCloud {
+            let sync = current ?? CloudSync(userId: userId)
+            cloud = sync
+            sync.decideRestore(phoneIsEmpty: vehicles.isEmpty)
+            // Queued before the repairs below so the cars reach the server first.
+            syncNow()
+        }
         addMissingOilChanges()
         repairScheduleDerivedItems()
         backfillBodyStyles()
         resumeScheduleLookups()
     }
+
+    private var localSnapshot: CloudSync.Snapshot {
+        CloudSync.Snapshot(
+            vehicles: vehicles, serviceLogs: serviceLogs, maintenanceItems: maintenanceItems,
+            documents: documents, oemSchedules: oemSchedules, oemSources: oemSources
+        )
+    }
+
+    /// Sends anything the server may be missing, and finishes bringing down the
+    /// user's saved data if that hasn't worked yet. Called at sign-in and each
+    /// time the app comes to the front.
+    func syncNow() {
+        guard let sync = cloud, !isDemo else { return }
+        sync.pushAllIfNeeded(localSnapshot, localFolder: VehicleDocumentFiles.folder(for: sync.userId))
+        guard sync.needsRestore, !sync.isRestoring else { return }
+        sync.isRestoring = true
+        isLookingForSavedData = true
+        Task {
+            await restore(from: sync)
+            sync.isRestoring = false
+        }
+        Task {
+            // Don't hold anyone up on a bad connection; the restore carries on behind the screens.
+            try? await Task.sleep(for: .seconds(10))
+            if cloud === sync { isLookingForSavedData = false }
+        }
+    }
+
+    private func restore(from sync: CloudSync) async {
+        /// False once the user logged out, switched accounts or opened the demo; then leave things as they are.
+        func stillCurrent() -> Bool { cloud === sync && activeUserId == sync.userId && !isDemo }
+        defer { if cloud === sync { isLookingForSavedData = false } }
+
+        let saved: (snapshot: CloudSync.Snapshot, documents: [DocumentRecord])
+        do {
+            saved = try await sync.fetchSaved()
+        } catch {
+            print("CloudSync: restore failed, will try again: \(error)")
+            return
+        }
+        guard stillCurrent() else { return }
+
+        let known = Set(vehicles.map(\.id))
+        let merged = CloudSync.merge(phone: localSnapshot, saved: saved.snapshot)
+        cloud = nil // Don't send what just came down straight back up.
+        vehicles = merged.vehicles
+        serviceLogs = merged.serviceLogs
+        maintenanceItems = merged.maintenanceItems
+        oemSchedules = merged.oemSchedules
+        oemSources = merged.oemSources
+        cloud = sync
+
+        let restored = vehicles.filter { !known.contains($0.id) }
+        if !restored.isEmpty {
+            if selectedVehicleId == nil { selectedVehicleId = vehicles.first?.id }
+            addMissingOilChanges()
+            repairScheduleDerivedItems()
+            backfillBodyStyles()
+            for vehicle in restored where oemSchedules[vehicle.id] == nil { startScheduleLookup(for: vehicle.id) }
+            // Someone with cars on the server has been through onboarding.
+            if !hasCompletedOnboarding { hasCompletedOnboarding = true }
+            cloudRestoreCount += 1
+        }
+        isLookingForSavedData = false
+
+        var complete = true
+        let folder = VehicleDocumentFiles.folder(for: sync.userId)
+        for row in saved.documents where !documents.contains(where: { $0.id == row.id }) {
+            let result = await sync.download(row, to: folder)
+            guard stillCurrent() else { return }
+            switch result {
+            case .ready(let document):
+                // The car may have been deleted while this was on its way.
+                guard vehicles.contains(where: { $0.id == document.vehicleId }) else {
+                    VehicleDocumentFiles.delete(document, userId: sync.userId)
+                    continue
+                }
+                cloud = nil
+                documents.append(document)
+                cloud = sync
+            case .gone: break
+            case .failed: complete = false
+            }
+        }
+        if complete { sync.markRestored() }
+    }
+
+    /// True for a moment after sign-in on a phone with no cars, while we ask the server for them.
+    private(set) var isLookingForSavedData = false
+
+    /// Goes up each time the user's data is restored from Supabase, so the
+    /// root view can leave onboarding.
+    private(set) var cloudRestoreCount = 0
 
     /// Cars saved before body style was stored get it from their VIN, so the
     /// car picture shows the right body (a C-Class sedan, not the convertible). Pickups get their cab the same way.
@@ -431,6 +568,8 @@ class AppState {
     /// Called on logout — wipes all in-memory user data, no files touched.
     func clear() {
         MileageReminderScheduler.cancelAll()
+        cloud = nil
+        isLookingForSavedData = false
         activeUserId = nil
         vehicles = []
         serviceLogs = []
@@ -611,6 +750,10 @@ class AppState {
     }
 
     private func clearDemoData() {
+        // Swapping the demo cars back for the user's own isn't a change to sync.
+        let sync = cloud
+        cloud = nil
+        defer { cloud = sync }
         vehicles = loadVehicles() ?? []
         serviceLogs = loadServiceLogs() ?? []
         documents = loadDocuments() ?? []
