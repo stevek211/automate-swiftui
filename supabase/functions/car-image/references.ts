@@ -1,4 +1,5 @@
 // Chooses which photos of real cars go with a request, and what to say about them. No network calls here.
+import { ANGLES } from "./prompt.ts";
 import { slug, type Spec } from "./spec.ts";
 
 /// A row of car_reference_sets.
@@ -28,14 +29,15 @@ export function pickReference(s: Spec, sets: ReferenceSet[]): Reference | null {
 }
 
 /// Added to the end of the image prompt when photos are sent with it.
-export function referencePrompt(s: Spec, { set, sameTrim, sameCab }: Reference): string {
+export function referencePrompt(s: Spec, { set, sameTrim, sameCab }: Reference, angle: number): string {
   return `
 
 REFERENCE PHOTOS
 ${[
-    "The attached photos show this exact model. Copy its body shape, proportions, grille, bumper, lights, mirrors, door handles, badges, dark trim and wheel design from them exactly. Where they disagree with what you remember of this car, the photos are right.",
+    `${ANGLES[angle].examples ? "The images after the style examples are photos of" : "The attached photos show"} this exact model. Copy its body shape, proportions, grille, bumper, lights, mirrors, door handles, badges, dark trim and wheel design from them exactly. Where they disagree with what you remember of this car, the photos are right.`,
     "Take nothing else from them. Ignore their paint color, camera angle, lighting, reflections, weather, background and anything in front of the car. Plain gray boxes hide license plates and people: leave that area clean, as on a car without a plate.",
     "Paint the car in the exterior color given above. Parts painted in the body color in the photos (door handles, mirrors, bumpers, trim) take that color too, and so does the roof, unless the photos clearly show a roof in a second color. A sunroof or a reflection is not a second color. Parts that are black, dark gray, chrome or bare plastic in the photos stay exactly as they are, including black mirrors and black badges.",
+    ANGLES[angle].drawn && "The photos decide what the car looks like, not how it is drawn. Keep the illustration style, straight-on view and lighting described above.",
     !sameTrim && s.trim && `The photos show a different trim of this car. Take the body, lights and front end from them. Do NOT copy the wheels: they belong to the other trim. Give the car the factory alloy wheels of the ${s.trim}, and its badges and trim pieces.`,
     !sameCab && `The photos show the ${set.cab}. Take the front end and styling from them, but give the truck the ${s.cab} described above, with the right doors and side windows.`,
     set.extras && `The photographed car has options most don't: ${set.extras}. Leave those out and show the car without them.`,

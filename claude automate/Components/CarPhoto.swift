@@ -9,7 +9,7 @@ struct CarPhoto<Fallback: View>: View {
 
     @Environment(AppState.self) private var appState: AppState?
 
-    /// Every picture is this shape, with the car 90% of the width and its lowest tire at the same height.
+    /// The shape of the `.front` picture, with the car 90% of the width and its lowest tire at the same height.
     static var aspect: CGFloat { 2 }
 
     var body: some View {
@@ -23,6 +23,8 @@ struct CarPhoto<Fallback: View>: View {
                     Color.clear
                 case .making:
                     CarPhotoPlaceholder()
+                        // Where the car will stand: the square picture has its clear space above it.
+                        .frame(maxHeight: .infinity, alignment: angle == .illustration ? .bottom : .center)
                         .transition(.opacity)
                 case .ready(let image):
                     Image(uiImage: image)

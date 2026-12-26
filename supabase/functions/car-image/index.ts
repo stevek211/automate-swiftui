@@ -1,6 +1,6 @@
 // Finds, or makes, the shared picture of a kind of car.
 //
-//   POST /functions/v1/car-image   {year, make, model, trim, bodyStyle, color, angle}   angle: 45 or 90, see prompt.ts
+//   POST /functions/v1/car-image   {year, make, model, trim, bodyStyle, color, angle}   angle: 0, 45 or 90, see prompt.ts
 //   -> {status: "ready", url, shades}     show it
 //      {status: "working", shades}        being made; ask again in a few seconds
 //      {status: "unavailable", reason}    use the fallback picture
@@ -83,6 +83,12 @@ async function resolve(admin: Admin, car: CarRequest, userId: string): Promise<S
   }
 }
 
+const download = (admin: Admin, paths: string[]) => Promise.all(paths.map(async (path) => {
+  const { data, error } = await admin.storage.from(PHOTOS).download(path);
+  if (error) throw new Error(`${path}: ${error.message}`);
+  return data;
+}));
+
 /// Photos of this car from the library, if it has any we may use.
 async function referencePhotos(admin: Admin, spec: Spec, licenses: string[]): Promise<{ reference: Reference; photos: Blob[] } | null> {
   const { data: sets, error } = await admin.from("car_reference_sets").select().ilike("make", spec.make).in("license", licenses);
@@ -92,12 +98,7 @@ async function referencePhotos(admin: Admin, spec: Spec, licenses: string[]): Pr
   const { data: rows, error: failed } = await admin.from("car_reference_photos").select("path").eq("set_id", reference.set.id).order("position");
   if (failed) throw new Error(`car_reference_photos: ${failed.message}`);
   if (!rows.length) throw new Error(`${reference.set.id} has no photos`);
-  const photos = await Promise.all(rows.map(async ({ path }) => {
-    const { data, error } = await admin.storage.from(PHOTOS).download(path);
-    if (error) throw new Error(`${path}: ${error.message}`);
-    return data;
-  }));
-  return { reference, photos };
+  return { reference, photos: await download(admin, rows.map((r) => r.path)) };
 }
 
 /// One paid try at a picture. Always reports back, so the row is never left "working".
@@ -107,14 +108,19 @@ async function make(admin: Admin, key: string, spec: Spec, angle: number, attemp
     outcome: "error" as "ready" | "rejected" | "error",
     path: null as string | null, review: false, checks: null as unknown, error: null as string | null, free: false, dollars: 0,
   };
+  const { size, canvas, examples = [] } = ANGLES[angle];
   let photosFailed: string | null = null;
   try {
+    // Without the examples the style would be off, so there is no picture yet and it is tried again later.
+    const style = await download(admin, examples);
     // Without its photos a car still gets a picture, marked for a person to look at.
     const found = await referencePhotos(admin, spec, licenses).catch((e) => {
       photosFailed = `made without its photos: ${e instanceof Error ? e.message : e}`;
       return null;
     });
-    const image = await makeImage(imagePrompt(spec, angle) + (found ? referencePrompt(spec, found.reference) : ""), found?.photos);
+    const image = await makeImage(
+      imagePrompt(spec, angle) + (found ? referencePrompt(spec, found.reference, angle) : ""), size, [...style, ...found?.photos ?? []],
+    );
     const { error: unsaved } = await admin.from("car_images").update({ reference_id: found?.reference.set.id ?? null }).eq("cache_key", key);
     if (unsaved) console.error(`${key}: saving which photos were used: ${unsaved.message}`);
     result.dollars += image.dollars;
@@ -122,9 +128,9 @@ async function make(admin: Admin, key: string, spec: Spec, angle: number, attemp
     result.outcome = "rejected";
     try {
       const pixels = await decodePNG(image.png);
-      const car = findCar(pixels);
+      const car = findCar(pixels, canvas.shape);
       if ("problem" in car) throw new Error(car.problem);
-      const placed = placeCar(pixels, car);
+      const placed = placeCar(pixels, car, canvas);
       file = await encodePNG(placed);
       try {
         const { answer, dollars } = await ask<Checks>({
@@ -152,7 +158,7 @@ async function make(admin: Admin, key: string, spec: Spec, angle: number, attemp
   } catch (e) {
     result.outcome = "error"; // there is no saved file to show, whatever we thought of the picture
     result.error = e instanceof Error ? e.message : String(e);
-    result.free = e instanceof OpenAIError && e.free;
+    result.free = e instanceof OpenAIError ? e.free : !result.dollars; // stopped before anything was paid for
     if (e instanceof OpenAIError && !e.free && !result.dollars) result.dollars = RESERVE.image; // assume the worst
   }
   if (photosFailed) {

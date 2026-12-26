@@ -3,7 +3,7 @@
 // stand-ins, so this costs nothing and touches no project.
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import { PGlite } from "npm:@electric-sql/pglite@0.3";
-import { CANVAS, decodePNG, encodePNG, findCar, type Pixels } from "./png.ts";
+import { CANVAS, decodePNG, encodePNG, findCar, type Pixels, placeCar, SQUARE } from "./png.ts";
 import { imagePrompt, verdict } from "./prompt.ts";
 import { pickReference, referencePrompt, type ReferenceSet } from "./references.ts";
 import { type Answer, buildSpec, cacheKey, parseRequest, pickColor, type Spec, specKey } from "./spec.ts";
@@ -61,6 +61,12 @@ Deno.test("prompt and key", () => {
   assert(!/Cab:|model years/.test(imagePrompt(spec, 45)));
   assertEquals(buildSpec(M2, [], ANSWER).look_to, 2020);
   assertEquals(buildSpec(M2, [], { ...ANSWER, look_from: 2014, look_to: 2017 }).look_from, null); // not this car's year
+  // Garage's illustration is its own prompt, and the studio photos are untouched by it.
+  const drawn = imagePrompt({ ...spec, look_from: 2018, look_to: 2020 }, 0);
+  for (const part of ["vector-style", "straight-on front view", "Exterior paint: Misano Blue Metallic", "Trim: CS\n", "model years 2018 to 2020", "STYLE EXAMPLES"]) assert(drawn.includes(part), part);
+  assert(!/undefined|false|null/.test(drawn) && !imagePrompt({ ...spec, trim: "" }, 0).includes("Trim:"));
+  assert(!/vector|STYLE EXAMPLES/.test(imagePrompt(spec, 45)));
+  assertEquals(cacheKey(spec, 0, 1), "2020_bmw_m2_cs_coupe_misano_blue_metallic_0_us_v1");
   assertEquals([verdict(GOOD), verdict({ ...GOOD, right_car: "no" }), verdict({ ...GOOD, view: "no" })], ["pass", "review", "reject"]);
 });
 
@@ -86,7 +92,7 @@ Deno.test("reference photos: the right car, year, trim and cab", async () => {
   assertEquals([pick(2025, "Hyundai", "Elantra", "SEL", "Sedan"), pick(2025, "Hyundai", "Elantra", "N Line", "Sedan"), pick(2025, "Hyundai", "Elantra", "", "Sedan")], [null, null, null]);
   assertEquals(pick(2024, "Honda", "CR-V", "EX-L AWD", "SUV")?.sameTrim, true);
 
-  const text = (...a: Parameters<typeof spec>) => referencePrompt(spec(...a), pick(...a)!);
+  const text = (...a: Parameters<typeof spec>) => referencePrompt(spec(...a), pick(...a)!, 45);
   assert(text(2025, "Toyota", "Camry", "XSE", "Sedan").includes("different trim"));
   assert(!/different trim|options most|The photos show the/.test(text(2025, "Toyota", "Camry", "LE", "Sedan")));
   assert(text(2025, "Toyota", "Tacoma", "SR", "Truck", "Crew Cab").includes("The photos show the Extended Cab"));
@@ -101,6 +107,11 @@ Deno.test("pictures: survive a round trip, and faults are caught", async () => {
   assertEquals(problem(block(1536, 768, 0, 200, 1300, 400)), "the car is cut off at the edge");
   assertEquals(problem(block(1536, 768, 0, 0, 1536, 768)), "the background is not transparent");
   assertEquals(problem(block(1536, 768, 100, 200, 400, 150)), "the car is too small in the picture");
+  // From straight ahead a car is nearly as tall as it is wide. That is wrong for the other views.
+  const front = block(1024, 1024, 150, 200, 700, 650);
+  assertEquals([problem(front), findCar(front, SQUARE.shape)], ["the shape is not a car", { left: 150, top: 200, width: 700, height: 650 }]);
+  const tall = findCar(placeCar(front, { left: 150, top: 200, width: 700, height: 650 }, SQUARE), SQUARE.shape) as { top: number; height: number };
+  assert(Math.abs(tall.height - SQUARE.carHeight) <= 2 && Math.abs(tall.top + tall.height - SQUARE.ground) <= 2, JSON.stringify(tall));
 });
 
 Deno.test("the whole function", async (t) => {
@@ -135,7 +146,7 @@ Deno.test("the whole function", async (t) => {
         images++;
         prompts.push(body.prompt);
         sent.push(form?.getAll("image[]").length ?? 0);
-        assertEquals([body.background, body.size, String(body.n)], ["transparent", "1536x768", "1"]);
+        assertEquals([body.background, body.size, String(body.n)], ["transparent", body.prompt.includes("STYLE EXAMPLES") ? "1024x1024" : "1536x768", "1"]);
         if (imageStatus !== 200) return reply({ error: { code: "x", message: "no" } }, imageStatus);
         const png = await encodePNG(picture);
         let binary = "";
@@ -305,7 +316,19 @@ Deno.test("the whole function", async (t) => {
     row = await draw({ ...accord, year: 2025 });
     assertEquals([row.status, row.reference_id, row.needs_review, sent.at(-1)], ["ready", null, true, 0]);
     assert(String(row.error).startsWith("made without its photos"), String(row.error));
+    // Garage's picture has the two style examples first. Without them there is no picture, nothing is paid, and it's tried again later.
+    const before = images, garage = { ...accord, year: 2023 };
+    await get(garage, 0, 0); await settle();
+    assertEquals([(await get(garage, 0, 0)).reason, images - before], ["retry_soon", 0]);
+    row = await one("select * from car_images where angle = 0");
+    assertEquals([row.status, row.attempts, Number(row.dollars)], ["queued", 0, 0]);
     photosDown = false;
+    picture = block(1024, 1024, 150, 200, 700, 600);
+    await db.exec("update car_images set retry_at = null where angle = 0");
+    await get(garage, 0, 0); await settle();
+    row = await one("select * from car_images where angle = 0");
+    assertEquals([row.status, sent.at(-1), row.reference_id, row.needs_review], ["ready", 4, "2023-honda-accord-ex", false]);
+    assert(prompts.at(-1)!.includes("The images after the style examples are photos of this exact model"));
     answer = ANSWER;
   });
   await t.step("the app's own keys can't reach any of it", async () => {

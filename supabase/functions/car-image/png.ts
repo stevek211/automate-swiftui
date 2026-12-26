@@ -3,8 +3,14 @@
 
 export interface Pixels { width: number; height: number; data: Uint8Array } // RGBA
 
-/// Every finished picture: 2:1, car 90% of the width, tires on the same line.
-export const CANVAS = { width: 1200, height: 600, carWidth: 1080, carHeight: 540, ground: 570 };
+/// A finished picture: how big, how much of it the car may fill, the line its tires stand on, and how wide a car can
+/// be for its height, which catches pictures of something else.
+export interface Canvas { width: number; height: number; carWidth: number; carHeight: number; ground: number; shape: [number, number] }
+/// 2:1, car 90% of the width. A tall van seen from the front corner is about 1.3 wide; a long low car from the side about 4.
+export const CANVAS: Canvas = { width: 1200, height: 600, carWidth: 1080, carHeight: 540, ground: 570, shape: [1.2, 5] };
+/// Square, for cars seen from straight ahead, car 85% of the width. Tall ones are a little narrower, to fit the Garage card.
+/// A high-roof van is about 1 wide; a low sports car about 1.8.
+export const SQUARE: Canvas = { width: 1024, height: 1024, carWidth: 870, carHeight: 800, ground: 980, shape: [0.75, 2.2] };
 
 async function pipe(bytes: Uint8Array, through: CompressionStream | DecompressionStream): Promise<Uint8Array> {
   const stream = new Blob([bytes as BlobPart]).stream().pipeThrough(through as unknown as ReadableWritablePair<Uint8Array, Uint8Array>);
@@ -91,7 +97,7 @@ export async function encodePNG({ width, height, data }: Pixels): Promise<Uint8A
 export interface Box { left: number; top: number; width: number; height: number }
 
 /// The solid part of the picture (the car, not its soft shadow), or what is wrong with it.
-export function findCar({ width, height, data }: Pixels): Box | { problem: string } {
+export function findCar({ width, height, data }: Pixels, [narrowest, widest] = CANVAS.shape): Box | { problem: string } {
   const columns = new Uint32Array(width), rows = new Uint32Array(height);
   let clear = 0;
   for (let y = 0, i = 3; y < height; y++) {
@@ -108,17 +114,16 @@ export function findCar({ width, height, data }: Pixels): Box | { problem: strin
   const box = { left, top, width: right - left + 1, height: bottom - top + 1 };
   if (left < 2 || top < 2 || right > width - 3 || bottom > height - 3) return { problem: "the car is cut off at the edge" };
   if (box.width < width * 0.5) return { problem: "the car is too small in the picture" };
-  // A tall van seen from the front corner is about 1.3; a long low car from the side about 4.
-  if (box.width / box.height < 1.2 || box.width / box.height > 5) return { problem: "the shape is not a car" };
+  if (box.width / box.height < narrowest || box.width / box.height > widest) return { problem: "the shape is not a car" };
   return box;
 }
 
 /// Scales and moves the car onto the standard canvas, keeping its shadow.
-export function placeCar(from: Pixels, car: Box): Pixels {
-  const { width, height } = CANVAS;
-  const scale = Math.min(CANVAS.carWidth / car.width, CANVAS.carHeight / car.height);
+export function placeCar(from: Pixels, car: Box, canvas = CANVAS): Pixels {
+  const { width, height } = canvas;
+  const scale = Math.min(canvas.carWidth / car.width, canvas.carHeight / car.height);
   const offsetX = car.left + car.width / 2 - width / 2 / scale;
-  const offsetY = car.top + car.height - CANVAS.ground / scale;
+  const offsetY = car.top + car.height - canvas.ground / scale;
   const data = new Uint8Array(width * height * 4);
   for (let y = 0; y < height; y++) {
     const y0 = Math.floor(offsetY + y / scale), y1 = Math.max(y0 + 1, Math.floor(offsetY + (y + 1) / scale));
@@ -132,7 +137,7 @@ export function placeCar(from: Pixels, car: Box): Pixels {
           r += from.data[i] * alpha, g += from.data[i + 1] * alpha, b += from.data[i + 2] * alpha, a += alpha;
         }
       }
-      if (!a) continue;
+      if (a < 4 * (y1 - y0) * (x1 - x0)) continue; // empty, or a faint smudge the model left in the background
       const to = (y * width + x) * 4;
       data[to] = r / a, data[to + 1] = g / a, data[to + 2] = b / a, data[to + 3] = a / ((y1 - y0) * (x1 - x0));
     }

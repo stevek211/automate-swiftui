@@ -292,7 +292,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Reevvv;
 				INFOPLIST_KEY_NSCameraUsageDescription = "Take photos of receipts, insurance cards and other car documents.";
-				INFOPLIST_KEY_UIAppFonts = "Poppins-Light.ttf Poppins-Regular.ttf Poppins-Medium.ttf Poppins-SemiBold.ttf Poppins-Bold.ttf Quicksand-Light.ttf Quicksand-Regular.ttf Quicksand-Medium.ttf Quicksand-SemiBold.ttf Quicksand-Bold.ttf Roboto-Regular.ttf";
+				INFOPLIST_KEY_UIAppFonts = "Poppins-Light.ttf Poppins-Regular.ttf Poppins-Medium.ttf Poppins-SemiBold.ttf Poppins-Bold.ttf Quicksand-Light.ttf Quicksand-Regular.ttf Quicksand-Medium.ttf Quicksand-SemiBold.ttf Quicksand-Bold.ttf Roboto-Regular.ttf AnonymousPro-Regular.ttf AnonymousPro-Bold.ttf";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -328,7 +328,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Reevvv;
 				INFOPLIST_KEY_NSCameraUsageDescription = "Take photos of receipts, insurance cards and other car documents.";
-				INFOPLIST_KEY_UIAppFonts = "Poppins-Light.ttf Poppins-Regular.ttf Poppins-Medium.ttf Poppins-SemiBold.ttf Poppins-Bold.ttf Quicksand-Light.ttf Quicksand-Regular.ttf Quicksand-Medium.ttf Quicksand-SemiBold.ttf Quicksand-Bold.ttf Roboto-Regular.ttf";
+				INFOPLIST_KEY_UIAppFonts = "Poppins-Light.ttf Poppins-Regular.ttf Poppins-Medium.ttf Poppins-SemiBold.ttf Poppins-Bold.ttf Quicksand-Light.ttf Quicksand-Regular.ttf Quicksand-Medium.ttf Quicksand-SemiBold.ttf Quicksand-Bold.ttf Roboto-Regular.ttf AnonymousPro-Regular.ttf AnonymousPro-Bold.ttf";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;

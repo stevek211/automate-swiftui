@@ -2,12 +2,12 @@ import CryptoKit
 import OSLog
 import SwiftUI
 
-/// The views we have of each car. The numbers are the camera angles in the `car-image` Edge Function (prompt.ts).
+/// The pictures we have of each car. The numbers are the camera angles in the `car-image` Edge Function (prompt.ts).
 enum CarAngle: Int, CaseIterable {
-    /// Front corner, nose to the left: Home and the car's page.
+    /// A studio photo from the front corner, nose to the left: Home and the car's page. 2:1.
     case front = 45
-    /// Driver's side, nose to the left: Garage.
-    case side = 90
+    /// An illustration from straight ahead: Garage. Square, with the car 85% of the width.
+    case illustration = 0
 }
 
 /// The pictures of people's cars. Asks the `car-image` Edge Function, which shares one picture between

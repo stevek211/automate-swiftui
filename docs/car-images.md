@@ -26,8 +26,8 @@ and factory paint. Small badges and wheel-center logos are slightly garbled up c
 - Every car ends up at most 90% of the width with its lowest tire on the same line. Code does this, not the prompt, so it always holds.
 - The phone keeps each picture and asks once a day whether there is a better one. A dropped connection doesn't end the
   wait, and a passing failure is tried again after 5 minutes. Reasons are in the device log, category `CarImage`.
-- Two pictures per car, at IMAGIN's angles: 45 (front three-quarter, nose left) on Home and the car's page, and 90 (driver's
-  side, nose left) in Garage. They are made at the same time, but separately, so small details can differ: the test M2 CS got
+- Two pictures per car, in two styles: 45 (studio photo, front three-quarter, nose left) on Home and the car's page, and 0
+  (flat illustration from straight ahead, section 11) in Garage. The app no longer uses 90 (driver's side). They are made at the same time, but separately, so small details can differ: the test M2 CS got
   gold wheels in one and gray in the other.
 - The key is `2020_bmw_m2_cs_coupe_c1d_45_us_v1`. I added the body style, because a Civic sedan and hatchback would
   otherwise share a picture, and a pickup's cab for the same reason (it comes from the VIN). Without a verified paint code, the color's name takes its place.
@@ -125,6 +125,18 @@ This goes to the linked project, so check that it is dev. Run one at a time: two
 then refuses logins for a few minutes.
 
 Pictures made before the library stay as they are. `select car_image_remake('<cache_key>')` makes one again, this time with photos.
+
+## 11. Garage illustrations
+
+Angle 0 has its own prompt (`drawingPrompt` in `prompt.ts`): Steve's, plus a stricter description of the flat look. Two finished
+pictures, a black Escalade and a white Supra, go along as style examples. Cars in the photo library also get their photos.
+
+- The examples are in `supabase/car-photos/style/` and must also be in the private bucket as `car-references/style/`. Without them
+  no Garage picture is made: nothing is paid, and it is tried again after 5 minutes.
+- 1024x1024, car 85% of the width, tires on the same line. Tall vans and SUVs come out a little narrower, to fit the card.
+- **Cost**: 7 to 9 cents a picture, so a new car costs about 13 cents with the Home picture. Medium quality saved about a cent and lost
+  detail. Making one took 32 to 38 seconds.
+- Cars without photos can look like a close relative: a BMW M240i came out with a front much like a 3 Series.
 
 ## Trying it on dev
 

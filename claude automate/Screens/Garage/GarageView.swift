@@ -1,7 +1,7 @@
 import SwiftUI
 import Supabase
 
-// Figma "My Garage" — 500:2 (one car) and 496:2339 (multiple cars).
+// Figma "My Garage — current" (159:234 in "Automate — Screens & Type").
 struct GarageView: View {
     @Environment(AppState.self) private var appState
     @State private var vehicleToDelete: Vehicle? = nil
@@ -62,30 +62,20 @@ struct GarageView: View {
 
     private var header: some View {
         HStack(alignment: .center) {
-            VStack(alignment: .leading, spacing: 0) {
-                Text("YOUR COLLECTION")
-                    .font(.quicksand(.regular, size: 12))
-                    .foregroundStyle(Color.garageMuted)
-                    .frame(height: 13.5)
-
+            VStack(alignment: .leading, spacing: 8) {
                 Text("\(Text("My Garage"))\(Text(".").foregroundStyle(Color.garageDot))")
-                    .font(.quicksand(.bold, size: 36))
+                    .font(.quicksand(.bold, size: 28))
                     .foregroundStyle(Color.garageTitle)
-                    .frame(height: 45)
-                    .padding(.top, 8)
 
                 if !appState.vehicles.isEmpty {
-                    HStack(spacing: 0) {
+                    HStack(spacing: 6) {
                         Text(vehicleCountText)
-                            .font(.quicksand(.medium, size: 16))
+                            .font(.quicksand(.semibold, size: 16))
                             .foregroundStyle(Color.garageMuted)
                         Rectangle()
                             .fill(Color.garageHairline)
                             .frame(width: 38, height: 0.625)
-                            .padding(.leading, 6)
                     }
-                    .frame(height: 20)
-                    .padding(.top, 8)
                 }
             }
 
@@ -137,11 +127,7 @@ struct GarageView: View {
     private var cardStack: some View {
         VStack(spacing: -cardOverlap) {
             ForEach(Array(appState.vehicles.enumerated()), id: \.element.id) { index, vehicle in
-                GarageVehicleCard(
-                    vehicle: vehicle,
-                    index: index,
-                    isLast: index == appState.vehicles.count - 1
-                )
+                GarageVehicleCard(vehicle: vehicle, index: index)
                 .zIndex(Double(index))
                 .contextMenu {
                     Button(role: .destructive) {
@@ -237,7 +223,6 @@ struct GarageVehicleCard: View {
     @Environment(AppState.self) private var appState
     let vehicle: Vehicle
     var index: Int = 0
-    var isLast: Bool = true
 
     private static let cornerRadius: CGFloat = 36
 
@@ -257,152 +242,121 @@ struct GarageVehicleCard: View {
 
     var body: some View {
         NavigationLink(value: vehicle) {
-            VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 4) {
                 topRow
-
-                VStack(alignment: .leading, spacing: 2.5) {
-                    Text(vehicle.make)
-                        .font(.quicksand(.medium, size: 16))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                    modelName
-                }
-                .foregroundStyle(Color.garageInk)
-                .padding(.top, 10)
-
-                bottomArea
-                    .padding(.top, 2)
+                vehicleBody
             }
-            .padding(.top, 20)
+            .padding(.top, 13)
             .padding(.horizontal, 22)
-            .padding(.bottom, isLast ? 22.6 : 40.6)
-            .frame(maxWidth: .infinity, minHeight: 240, alignment: .topLeading)
+            .padding(.bottom, 33)
+            .frame(maxWidth: .infinity, minHeight: 205, alignment: .topLeading)
             .background(Color.garageCardFill)
             .clipShape(RoundedRectangle(cornerRadius: Self.cornerRadius))
             .overlay(
                 RoundedRectangle(cornerRadius: Self.cornerRadius)
                     .strokeBorder(index == 0 ? Color.garageCardBorderPrimary : Color.garageCardBorder, lineWidth: 1)
             )
-            .shadow(color: Color.black.opacity(0.06), radius: 10, x: 0, y: -2)
+            .shadow(color: Color.black.opacity(0.06), radius: 10, x: 0, y: 10)
             .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: Self.cornerRadius))
         }
         .buttonStyle(ScaleButtonStyle())
-        .accessibilityLabel("\(vehicle.year) \(vehicle.make) \(vehicle.model), \(statusText)")
-    }
-
-    /// Short models sit on one line beside the car roof, as in the design.
-    /// A model that would run into the photo wraps (up to two lines, shrinking
-    /// if needed) and leaves a gap so the photo starts below the text.
-    private var modelName: some View {
-        // Model name size (31pt).
-        let text = Text(vehicle.model).font(.quicksand(.semibold, size: 31))
-        return ViewThatFits(in: .horizontal) {
-            text
-                .lineLimit(1)
-                .fixedSize()
-                .padding(.trailing, 100)   // the roof of the photo starts ~100pt from the right
-
-            VStack(alignment: .leading, spacing: 0) {
-                text
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.7)
-                    .lineSpacing(-4)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                Color.clear.frame(height: 34)
-            }
-        }
+        .accessibilityLabel("\(String(vehicle.year)) \(vehicle.make) \(vehicle.model), \(statusText)")
     }
 
     private var topRow: some View {
         HStack {
-            HStack(spacing: 7) {
+            HStack(spacing: 8) {
                 Image(vehicle.garageIsTruck ? "garage-icon-truck" : "garage-icon-car")
                     .renderingMode(.template)
                     .frame(width: 16, height: 16)
                 Text(String(format: "NO. %02d", index + 1))
-                    .font(.quicksand(.medium, size: 13))
+                    .font(.anonymousPro(.regular, size: 13))
                     .tracking(0.3)
             }
 
             Spacer()
 
-            HStack(spacing: 10) {
+            HStack(spacing: 12) {
                 HStack(spacing: 6) {
                     Circle()
                         .fill(Color.garageInk)
                         .frame(width: 5, height: 5)
                     Text(statusText)
-                        .font(.quicksand(.semibold, size: 12))
+                        .font(.anonymousPro(.bold, size: 12))
                 }
                 Image("garage-icon-arrow")
                     .renderingMode(.template)
                     .frame(width: 15, height: 15)
                     .frame(width: 30, height: 30)
-                    .overlay(Circle().strokeBorder(Color.garageInk.opacity(0.25), lineWidth: 1))
+                    .overlay(Circle().strokeBorder(Color.garageInk, lineWidth: 1))
             }
         }
         .foregroundStyle(Color.garageInk)
+        .frame(minHeight: 38)
     }
 
-    /// Dashed rule with the model year underneath; the car photo bleeds off the
-    /// right edge from above the rule (Figma: right -129, top -66, 389×210).
-    private var bottomArea: some View {
-        ZStack(alignment: .bottomLeading) {
-            VStack(alignment: .leading, spacing: 4.65) {
-                Text(String(vehicle.year))
-                    .font(.quicksand(.regular, size: 19))
-                    .frame(height: 20.9)
-                Text("MODEL YEAR")
-                    .font(.quicksand(.regular, size: 11))
-                    .opacity(0.6)
-            }
-            .foregroundStyle(Color.garageInk)
-            .padding(.bottom, 16)
+    /// One line at the design's size. Longer models ("Grand Cherokee") use two smaller
+    /// lines so the next card in the stack doesn't cover them.
+    private var modelName: some View {
+        ViewThatFits(in: .horizontal) {
+            Text(vehicle.model)
+                .font(.quicksand(.medium, size: 24))
+                .tracking(1.2)
+                .lineLimit(1)
+                .fixedSize()
+            Text(vehicle.model)
+                .font(.quicksand(.medium, size: 18))
+                .tracking(0.9)
+                .lineSpacing(-2)
+                .lineLimit(2)
+                .minimumScaleFactor(0.7)
         }
-        .frame(maxWidth: .infinity, minHeight: 108, maxHeight: 108, alignment: .bottomLeading)
-        .overlay(alignment: .top) {
-            DashedRule()
-                .stroke(Color.garageInk.opacity(0.28), style: StrokeStyle(lineWidth: 0.625, dash: [3, 3]))
-                .frame(height: 0.625)
-        }
-        .overlay(alignment: .topTrailing) {
+    }
+
+    /// Front-on picture on the left; year, make and model on the right.
+    private var vehicleBody: some View {
+        HStack(spacing: 22) {
             GarageCarImage(vehicle: vehicle)
-                .frame(width: 290, height: 181)
-                .offset(x: 85, y: -39)
-                .allowsHitTesting(false)
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(String(vehicle.year))
+                    .font(.anonymousPro(.regular, size: 15))
+                    .tracking(3)
+                Text(vehicle.make)
+                    .font(.quicksand(.medium, size: 16))
+                    .tracking(0.8)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                modelName
+            }
+            .foregroundStyle(Color.garageCardText)
+            .padding(.vertical, 6)   // keeps tall text clear of the next card's overlap
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }
 
-private struct DashedRule: Shape {
-    func path(in rect: CGRect) -> Path {
-        Path { p in
-            p.move(to: CGPoint(x: rect.minX, y: rect.midY))
-            p.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
-        }
-    }
-}
-
-// MARK: – Car image (side profile, styled toward the sketch look)
+// MARK: – Car image (illustrated, from straight ahead)
 private struct GarageCarImage: View {
     let vehicle: Vehicle
 
+    /// The picture is a square with the car 85% of its width and clear space above, so it's drawn
+    /// taller than its slot: a 120pt wide car whose tires stop just above the next card.
     var body: some View {
-        CarPhoto(vehicle: vehicle, angle: .side) { // front at left as in the design
-            Image("car-illustration")
-                .resizable()
-                .aspectRatio(contentMode: .fit)
-                .scaleEffect(x: -1)
-                .padding(40)
-                .opacity(0.5)
-        }
-        .saturation(0.15)
-        .contrast(0.85)
-        .brightness(0.06)
-        .colorMultiply(Color(hex: "DCE4F2"))
-        .blendMode(.multiply)
-        .rotationEffect(.degrees(-3))
+        Color.clear
+            .frame(width: 162, height: 108)
+            .overlay(alignment: .top) {
+                CarPhoto(vehicle: vehicle, angle: .illustration) {
+                    Image("car-illustration")
+                        .resizable()
+                        .aspectRatio(contentMode: .fit)
+                        .opacity(0.5)
+                        .frame(maxHeight: .infinity, alignment: .bottom)
+                }
+                .frame(width: 141, height: 141)
+                .offset(y: -38)
+            }
+            .allowsHitTesting(false)
     }
 }
 

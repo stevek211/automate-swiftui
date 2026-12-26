@@ -2,13 +2,12 @@
 // Models and prices checked 2026-12-25: https://developers.openai.com/api/docs/pricing
 export const IMAGE_MODEL = Deno.env.get("CAR_IMAGE_MODEL") ?? "gpt-image-2.6-sunburst";
 const IMAGE_QUALITY = Deno.env.get("CAR_IMAGE_QUALITY") ?? "high";
-const IMAGE_SIZE = "1536x768"; // same 2:1 shape as the finished picture, and a third cheaper than 1536x1024
 const TEXT_MODEL = Deno.env.get("CAR_TEXT_MODEL") ?? "gpt-6-luna";
 /// Dollars per million tokens. Update these if you change the models.
 const PRICE = { promptIn: 5, photoIn: 8, imageOut: 30, textIn: 0.10, textOut: 0.50 };
 
 /// Set aside before each step, then corrected to the real cost.
-export const RESERVE = { image: 0.07, lookup: 0.002 };
+export const RESERVE = { image: 0.10, lookup: 0.002 };
 
 export const hasKey = () => !!Deno.env.get("OPENAI_API_KEY");
 
@@ -37,8 +36,8 @@ async function post(path: string, body: FormData | object, timeoutMs: number) {
 }
 
 /// With photos (JPEG), the model copies the car in them. That costs one to three cents more and takes about as long.
-export async function makeImage(prompt: string, photos: Blob[] = []): Promise<{ png: Uint8Array; dollars: number }> {
-  const options = { model: IMAGE_MODEL, prompt, size: IMAGE_SIZE, quality: IMAGE_QUALITY, background: "transparent", output_format: "png", n: 1 };
+export async function makeImage(prompt: string, size: string, photos: Blob[] = []): Promise<{ png: Uint8Array; dollars: number }> {
+  const options = { model: IMAGE_MODEL, prompt, size, quality: IMAGE_QUALITY, background: "transparent", output_format: "png", n: 1 };
   let body: FormData | object = options;
   if (photos.length) {
     const form = body = new FormData();
