@@ -13,6 +13,9 @@ struct ServiceLog: Identifiable, Hashable, Codable {
     /// The receipt photo saved with this service, as a document in the
     /// vehicle's Documents. Every service in one visit shares the same receipt.
     var receiptDocumentId: UUID?
+    /// The scheduled visit this was logged for (22,500), however early or late it was done.
+    /// nil when it wasn't logged from one, or was saved before this was kept.
+    var scheduledMileage: Int?
 
     /// Shop name on the estimated records created from the add-car questions.
     static let baselineShop = "AutoGuard Baseline"
@@ -20,6 +23,20 @@ struct ServiceLog: Identifiable, Hashable, Codable {
     /// An estimate from the add-car questions, not a service the user logged.
     /// Feeds the service plan, but isn't real spending.
     var isBaselineEstimate: Bool { shop == Self.baselineShop }
+
+    // What an answer from the owner is based on, kept in `notes`.
+    static let roughAnswerNote = "Status: known"
+    static let exactAnswerNote = "Status: exact"
+    static let neverDoneNote = "Status: never"
+
+    /// The owner gave the mileage itself, not a rough time.
+    var isExactAnswer: Bool { isBaselineEstimate && notes == Self.exactAnswerNote }
+    /// The owner said it hasn't been done. An answer, not a service.
+    var isNeverDone: Bool { isBaselineEstimate && notes == Self.neverDoneNote }
+
+    // How the Log Service sheet records an inspection in `notes`.
+    static let notCheckedNote = "Not checked"
+    static let checkedNotePrefix = "Checked — "
 }
 
 enum ServiceCategory: String, Codable, CaseIterable, Identifiable {

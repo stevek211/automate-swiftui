@@ -4,7 +4,13 @@ private struct CompletedServiceCardState: Equatable {
     let scheduledMileage: Int
     let serviceMileage: Int
     let date: Date
-    let items: [String]
+    let items: [Item]
+
+    struct Item: Equatable {
+        let name: String
+        /// False for an inspection left at "Not checked".
+        let isServiced: Bool
+    }
 }
 
 struct ServicePlanView: View {
@@ -17,6 +23,8 @@ struct ServicePlanView: View {
 
     private let milestones: [ServicePlanMilestone]
     private let minimumMileage: Int
+    /// Scheduled visits already logged, so they aren't offered as the next one.
+    private let visitsDone: Set<Int>
     /// Some intervals are typical estimates because the manufacturer publishes no
     /// fixed mileage (Maintenance Minder / oil-life-monitor cars).
     private var usesTypicalIntervals = false
@@ -49,6 +57,7 @@ struct ServicePlanView: View {
         self.serviceLogs = serviceLogs
         self.serviceLogCount = serviceLogCount
         self.milestones = plan.milestones
+        self.visitsDone = ServiceStatus.visitsDone(plan.milestones, logs: serviceLogs)
         self.minimumMileage = plan.currentMileage
         self._currentMileage = State(initialValue: plan.currentMileage)
     }
@@ -60,6 +69,7 @@ struct ServicePlanView: View {
         self.serviceLogs = serviceLogs
         self.serviceLogCount = serviceLogCount
         self.milestones = plan.milestones
+        self.visitsDone = ServiceStatus.visitsDone(plan.milestones, logs: serviceLogs)
         self.minimumMileage = vehicle.mileage
         self.usesTypicalIntervals = oemItems.contains { $0.usesTypicalInterval && !($0.severeOnly && !severeDuty) }
         self.usesTypicalOil = oemItems.contains { $0.category == "oil" && $0.note?.hasPrefix("Typical mileage") == true }
@@ -74,7 +84,10 @@ struct ServicePlanView: View {
     }
 
     private var plan: ServicePlan {
-        ServicePlan(milestones: milestones, currentMileage: currentMileage)
+        ServicePlan(
+            milestones: milestones, currentMileage: currentMileage,
+            visitsDone: visitsDone
+        )
     }
 
     private var nextMilestone: ServicePlanMilestone? {
@@ -82,7 +95,8 @@ struct ServicePlanView: View {
     }
 
     private var compactUpcoming: [ServicePlanMilestone] {
-        Array(plan.upcomingMilestones.dropFirst())
+        // The completed card stands in for the next one, so the list starts there.
+        completedService == nil ? Array(plan.upcomingMilestones.dropFirst()) : plan.upcomingMilestones
     }
 
     /// `serviceLogCount` is passed in live from the app's logs, so newly saved
@@ -95,7 +109,7 @@ struct ServicePlanView: View {
     /// Progress (0–1) through the current mileage interval.
     private var gaugeProgress: Double {
         guard let next = nextMilestone else { return 1 }
-        let prev = plan.completedMilestones.last?.mileage ?? 0
+        let prev = milestones.last { $0.mileage <= currentMileage }?.mileage ?? 0
         let interval = Double(next.mileage - prev)
         guard interval > 0 else { return 0 }
         return max(0, min(1, Double(currentMileage - prev) / interval))
@@ -121,6 +135,10 @@ struct ServicePlanView: View {
         .toolbar(.hidden, for: .navigationBar)
         .ignoresSafeArea(edges: .bottom)
         .swipeBack { dismiss() }
+        // Logging a service can raise the saved odometer.
+        .onChange(of: vehicle.mileage) { _, saved in
+            withAnimation(.easeInOut(duration: 0.25)) { currentMileage = max(currentMileage, saved) }
+        }
     }
 
     private var navBar: some View {
@@ -209,6 +227,7 @@ struct ServicePlanView: View {
         .sheet(isPresented: $showMileageEdit) {
             OdometerEditSheet(draft: $mileageDraft, error: $mileageError, minimumMileage: minimumMileage) { value in
                 withAnimation(.easeInOut(duration: 0.3)) { currentMileage = value }
+                appState.updateMileage(value, for: vehicle.id)
                 showMileageEdit = false
             }
         }
@@ -253,21 +272,19 @@ struct ServicePlanView: View {
         .buttonStyle(.plain)
     }
 
-    /// Returns (loggedItemCount, requiredItemCount) for a milestone, by matching
-    /// service-log entries that fall within the milestone's mileage interval and
-    /// share an item category.
+    /// Returns (loggedItemCount, requiredItemCount) for a milestone, from the logs that were
+    /// logged for it (or, when they don't say, fall within its mileage interval).
     private func milestoneProgress(_ milestone: ServicePlanMilestone) -> (logged: Int, required: Int) {
         guard let index = milestones.firstIndex(of: milestone) else {
             return (0, milestone.dueItems.count)
         }
         let lowerBound = index == 0 ? 0 : milestones[index - 1].mileage
         let upperBound = milestone.mileage
-        let logsInRange = serviceLogs.filter { $0.mileage > lowerBound && $0.mileage <= upperBound }
-        let loggedCategories = Set(logsInRange.map { $0.category.rawValue.lowercased() })
-        let logged = milestone.dueItems.reduce(0) { acc, item in
-            loggedCategories.contains(item.category.lowercased()) ? acc + 1 : acc
+        let visitLogs = serviceLogs.filter { log in
+            if let scheduled = log.scheduledMileage { return scheduled == milestone.mileage }
+            return log.mileage > lowerBound && log.mileage <= upperBound
         }
-        return (logged, milestone.dueItems.count)
+        return (ServiceStatus.servicedCount(milestone, logs: visitLogs), milestone.dueItems.count)
     }
 
     // MARK: - Main Scrollable Content
@@ -474,14 +491,15 @@ struct ServicePlanView: View {
                             scheduledMileage: milestone.mileage,
                             serviceMileage: first.mileage,
                             date: first.date,
-                            items: itemNames
+                            // The names come in the same order as the logs.
+                            items: zip(itemNames, logs).map {
+                                .init(name: $0, isServiced: $1.notes != ServiceLog.notCheckedNote)
+                            }
                         )
                         showCompletedItems = true
                         showTimingTooltip = false
                     }
                 }
-                .presentationDetents([.large])
-                .presentationDragIndicator(.hidden)
             }
         }
     }
@@ -528,7 +546,6 @@ struct ServicePlanView: View {
 
                 Button {
                     withAnimation(.easeInOut(duration: 0.25)) {
-                        currentMileage = max(currentMileage, completed.scheduledMileage)
                         completedService = nil
                         showTimingTooltip = false
                     }
@@ -592,7 +609,8 @@ struct ServicePlanView: View {
                         .frame(width: 12, height: 12)
 
                     let count = completed.items.count
-                    Text("\(Text("\(count)").foregroundStyle(ServicePlanPalette.textPrimary))\(Text(" of ").foregroundStyle(ServicePlanPalette.textMuted))\(Text("\(count) items serviced").foregroundStyle(ServicePlanPalette.textSecondary))")
+                    let serviced = completed.items.filter(\.isServiced).count
+                    Text("\(Text("\(serviced)").foregroundStyle(ServicePlanPalette.textPrimary))\(Text(" of ").foregroundStyle(ServicePlanPalette.textMuted))\(Text("\(count) items serviced").foregroundStyle(ServicePlanPalette.textSecondary))")
                         .font(.quicksand(.medium, size: 12))
 
                     Spacer()
@@ -622,14 +640,14 @@ struct ServicePlanView: View {
         .frame(width: 312.61, alignment: .leading)
     }
 
-    private func completedItemRow(_ item: String) -> some View {
+    private func completedItemRow(_ item: CompletedServiceCardState.Item) -> some View {
         HStack(spacing: 8) {
-            Image(systemName: "checkmark")
+            Image(systemName: item.isServiced ? "checkmark" : "minus")
                 .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(ServicePlanPalette.textMuted)
                 .frame(width: 10.99, height: 10.99)
 
-            Text(item)
+            Text(item.isServiced ? item.name : "\(item.name) · Not checked")
                 .font(.quicksand(.regular, size: 12))
                 .foregroundStyle(ServicePlanPalette.textSecondary)
                 .lineLimit(1)
@@ -758,8 +776,6 @@ struct ServicePlanView: View {
             LogMilestoneSheet(milestone: visit, vehicle: vehicle, title: visit.items.first?.name) { logs, _ in
                 logs.forEach(appState.addServiceLog)
             }
-            .presentationDetents([.large])
-            .presentationDragIndicator(.hidden)
         }
     }
 

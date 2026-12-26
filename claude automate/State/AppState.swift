@@ -72,7 +72,7 @@ class AppState {
     }
 
     func serviceLogs(for vehicleId: UUID) -> [ServiceLog] {
-        serviceLogs.filter { $0.vehicleId == vehicleId }
+        serviceLogs.filter { $0.vehicleId == vehicleId && !$0.isNeverDone }
             .sorted { $0.date > $1.date }
     }
 
@@ -120,12 +120,8 @@ class AppState {
         documents.removeAll { $0.id == document.id }
     }
 
-    // Maintenance Items
-    var maintenanceItems: [MaintenanceItem] = [] {
-        didSet {
-            if !isDemo && activeUserId != nil { persistMaintenanceItems() }
-        }
-    }
+    // Demo cars only. Real cars' items are worked out fresh each time: see `maintenanceItems(for:)`.
+    private var demoMaintenanceItems: [MaintenanceItem] = []
 
     // Per-vehicle OEM maintenance schedule (flat list with recurrence metadata)
     // from the lookup service. Keyed by vehicle.id. Drives the Service Plan timeline.
@@ -163,13 +159,11 @@ class AppState {
 
     /// Gets the car's schedule in the background and keeps asking until there is an answer.
     /// A saved car answers at once; a new one takes a few minutes.
-    func startScheduleLookup(for vehicleId: UUID, answers: [String: String]? = nil, oilMileage: String? = nil) {
+    func startScheduleLookup(for vehicleId: UUID) {
         guard !isDemo, vehicles.contains(where: { $0.id == vehicleId }) else { return }
         var lookup = scheduleLookups[vehicleId] ?? ScheduleLookup()
         let isRetry = !lookup.isWaiting
         lookup.state = .looking
-        if let answers { lookup.answers = answers }
-        if let oilMileage { lookup.oilMileage = oilMileage }
         scheduleLookups[vehicleId] = lookup
         lookupTasks[vehicleId]?.cancel()
         let user = activeUserId
@@ -185,8 +179,6 @@ class AppState {
             Task.isCancelled || activeUserId != user ? nil : vehicles.first { $0.id == id }
         }
         func finish(_ result: AIMaintenanceAnalyzer.AnalyzerResult) {
-            maintenanceItems.removeAll { $0.vehicleId == id && ($0.category.hasPrefix("baseline-") || $0.category.hasPrefix("ai-")) }
-            maintenanceItems.append(contentsOf: result.items)
             oemSchedules[id] = result.schedule
             oemSources[id] = result.sources
             scheduleLookups[id] = nil
@@ -196,8 +188,7 @@ class AppState {
         }
 
         guard let vehicle = car() else { return }
-        if let result = await AIMaintenanceAnalyzer.analyzeToyota(
-            vehicle: vehicle, answers: lookup.answers, oilMileage: lookup.oilMileage) {
+        if let result = await AIMaintenanceAnalyzer.analyzeToyota(vehicle: vehicle) {
             if car() != nil { finish(result) }
             return
         }
@@ -211,16 +202,14 @@ class AppState {
                 case .ready(let found) where found.source == "none":
                     // Still show the oil change; the state remembers that there was no schedule.
                     if !vehicle.isElectric {
-                        finish(AIMaintenanceAnalyzer.analyze(
-                            found: found, vehicle: vehicle, answers: lookup.answers, oilMileage: lookup.oilMileage))
+                        finish(AIMaintenanceAnalyzer.analyze(found: found, vehicle: vehicle))
                         var lookup = lookup
                         lookup.state = .notFound
                         scheduleLookups[id] = lookup
                     }
                     return show(.notFound)
                 case .ready(let found):
-                    return finish(AIMaintenanceAnalyzer.analyze(
-                        found: found, vehicle: vehicle, answers: lookup.answers, oilMileage: lookup.oilMileage))
+                    return finish(AIMaintenanceAnalyzer.analyze(found: found, vehicle: vehicle))
                 case .waiting(let state): show(state)
                 case .failed: return show(.failed)
                 }
@@ -241,8 +230,13 @@ class AppState {
         }
     }
 
+    /// What this car has due right now, from its schedule, its services and its mileage.
     func maintenanceItems(for vehicleId: UUID) -> [MaintenanceItem] {
-        maintenanceItems.filter { $0.vehicleId == vehicleId }
+        if isDemo { return demoMaintenanceItems.filter { $0.vehicleId == vehicleId } }
+        guard let vehicle = vehicles.first(where: { $0.id == vehicleId }), let schedule = oemSchedules[vehicleId] else { return [] }
+        // Say so when the mileages aren't from this exact car's own guide.
+        let label = oemSources(for: vehicleId).first { $0.type != "none" && $0.label != nil }?.label
+        return ServiceStatus.items(for: vehicle, schedule: schedule, logs: serviceLogs, sourceLabel: label)
     }
 
     func overdueItems(for vehicleId: UUID) -> [MaintenanceItem] {
@@ -251,6 +245,26 @@ class AppState {
 
     func dueSoonItems(for vehicleId: UUID) -> [MaintenanceItem] {
         maintenanceItems(for: vehicleId).filter { $0.status == .dueSoon }
+    }
+
+    /// The car's status in a few words, most urgent first. Home and Garage both use this.
+    func statusSummary(for vehicleId: UUID) -> String {
+        let items = maintenanceItems(for: vehicleId)
+        func count(_ status: MaintenanceStatus) -> Int { items.filter { $0.status == status }.count }
+        if count(.overdue) > 0 { return "\(count(.overdue)) overdue" }
+        if count(.dueSoon) > 0 { return "\(count(.dueSoon)) due soon" }
+        if count(.noRecord) > 0 { return "\(count(.noRecord)) to check" }
+        return statusWhenNothingIsDue(for: vehicleId)
+    }
+
+    /// It's only "All good" when there's something to judge the car against.
+    func statusWhenNothingIsDue(for vehicleId: UUID) -> String {
+        if !isDemo, (oemSchedule(for: vehicleId) ?? []).isEmpty {
+            let lookup = scheduleLookup(for: vehicleId)
+            return lookup?.isForTomorrow == true ? "Waiting" : lookup?.isWaiting == true ? "Loading…" : "No schedule"
+        }
+        // Only the car's own dashboard knows what's due.
+        return canTellWhatsDue(for: vehicleId) ? "All good" : "See logbook"
     }
 
     /// False when the car has no schedule, or one without a single mileage: we can't say what's due.
@@ -301,7 +315,6 @@ class AppState {
         vehicles = loadVehicles() ?? []
         serviceLogs = loadServiceLogs() ?? []
         documents = loadDocuments() ?? []
-        maintenanceItems = loadMaintenanceItems() ?? []
         oemSchedules = loadOEMSchedules() ?? [:]
         oemSources = loadOEMSources() ?? [:]
         scheduleLookups = loadScheduleLookups() ?? [:]
@@ -316,7 +329,6 @@ class AppState {
         }
 
         addMissingOilChanges()
-        repairScheduleDerivedItems()
         backfillBodyStyles()
         resumeScheduleLookups()
     }
@@ -362,70 +374,7 @@ class AppState {
                 intervalMiles: oil.everyMiles, firstDueMiles: oil.firstMiles, subsequentIntervalMiles: nil, note: oil.note
             ), at: 0)
             oemSchedules[vehicle.id] = schedule
-            maintenanceItems.removeAll { $0.vehicleId == vehicle.id && $0.category == "ai-oil" }
-            // repairScheduleDerivedItems, which runs next, works out when it's due.
-            maintenanceItems.append(MaintenanceItem(
-                id: UUID(), vehicleId: vehicle.id, name: oil.name, status: .onTrack, dueDate: nil, dueMileage: nil,
-                description: "No service history recorded.", estimatedCostLow: 0, estimatedCostHigh: 0,
-                category: "ai-oil", diyDifficulty: 3
-            ))
         }
-    }
-
-    /// Repairs maintenance items saved before the schedule math was fixed.
-    ///
-    /// Cars whose manufacturer publishes no fixed mileages (Acura/Honda Maintenance
-    /// Minder etc.) had every item saved as "overdue" with a generic description.
-    /// Recompute those from the saved schedule and the baseline service answers.
-    private func repairScheduleDerivedItems() {
-        let askedCategories: Set<String> = ["oil", "tires", "brakes", "filters", "transmission"]
-        var updated = maintenanceItems
-        var changed = false
-
-        for index in updated.indices {
-            let item = updated[index]
-            guard item.category.hasPrefix("ai-"),
-                  item.description.contains("no mileage interval found")
-                    || item.description.hasPrefix("No service history recorded"),
-                  let vehicle = vehicles.first(where: { $0.id == item.vehicleId }),
-                  let scheduleItem = oemSchedules[item.vehicleId]?.first(where: { $0.name == item.name })
-            else { continue }
-
-            let category = String(item.category.dropFirst("ai-".count))
-            let baseline = serviceLogs.first {
-                $0.vehicleId == item.vehicleId && $0.shop == "AutoGuard Baseline"
-                    && $0.category.rawValue.lowercased() == category
-            }
-            let baselineKnown = baseline?.notes?.contains("Status: known") == true
-            let current = vehicle.mileage
-
-            if baselineKnown, let last = baseline?.mileage, last <= current,
-               let interval = scheduleItem.resolvedIntervalMiles, interval > 0 {
-                // The user told us roughly when this was last done.
-                let nextDue = last + interval
-                let remaining = nextDue - current
-                if remaining < 0 {
-                    updated[index].status = .overdue
-                    updated[index].description = "Last done at around \(last.formatted()) miles. Was due at around \(nextDue.formatted()) miles — overdue by about \((-remaining).formatted()) miles."
-                } else {
-                    updated[index].status = remaining <= max(500, Int(Double(interval) * 0.15)) ? .dueSoon : .onTrack
-                    updated[index].description = "Last done at around \(last.formatted()) miles. Next due at around \(nextDue.formatted()) miles (\(remaining.formatted()) miles to go)."
-                }
-                updated[index].dueMileage = nextDue
-            } else {
-                let result = MaintenanceScheduleMath.scheduleStatus(
-                    for: scheduleItem,
-                    currentMileage: current,
-                    historyUnknown: askedCategories.contains(category) && !baselineKnown
-                )
-                updated[index].status = result.status
-                updated[index].dueMileage = result.dueMileage
-                updated[index].description = result.description
-            }
-            changed = true
-        }
-
-        if changed { maintenanceItems = updated }
     }
 
     /// Called on logout — wipes all in-memory user data, no files touched.
@@ -435,7 +384,7 @@ class AppState {
         vehicles = []
         serviceLogs = []
         documents = []
-        maintenanceItems = []
+        demoMaintenanceItems = []
         oemSchedules = [:]
         oemSources = [:]
         lookupTasks.values.forEach { $0.cancel() }
@@ -495,7 +444,6 @@ class AppState {
     func removeVehicle(_ vehicle: Vehicle) {
         vehicles.removeAll { $0.id == vehicle.id }
         serviceLogs.removeAll { $0.vehicleId == vehicle.id }
-        maintenanceItems.removeAll { $0.vehicleId == vehicle.id }
         for document in documents where document.vehicleId == vehicle.id {
             VehicleDocumentFiles.delete(document, userId: activeUserId)
         }
@@ -513,6 +461,10 @@ class AppState {
         serviceLogs.insert(log, at: 0)
         if let index = vehicles.firstIndex(where: { $0.id == log.vehicleId }) {
             vehicles[index].lastService = log.date
+            // The car had at least this many miles on the day of the service.
+            if log.mileage > vehicles[index].mileage {
+                updateMileage(log.mileage, for: log.vehicleId, readOn: min(log.date, .now))
+            }
         }
     }
 
@@ -543,24 +495,15 @@ class AppState {
         }
     }
 
-    /// Store baseline service logs with AI-generated maintenance items and
-    /// the raw OEM schedule (used to drive the Service Plan timeline).
-    func storeBaselineServiceLogsWithAI(
-        _ entries: [ServiceLog],
-        items: [MaintenanceItem],
-        schedule: [OEMScheduleItemInput] = [],
-        sources: [OEMScheduleSource] = [],
-        for vehicleId: UUID
-    ) {
-        serviceLogs.removeAll { $0.vehicleId == vehicleId && $0.shop == "AutoGuard Baseline" }
-        serviceLogs.insert(contentsOf: entries, at: 0)
-        maintenanceItems.removeAll { $0.vehicleId == vehicleId && ($0.category.hasPrefix("baseline-") || $0.category.hasPrefix("ai-")) }
-        maintenanceItems.append(contentsOf: items)
-        if !schedule.isEmpty {
-            oemSchedules[vehicleId] = schedule
-        }
-        if !sources.isEmpty {
-            oemSources[vehicleId] = sources
+    /// Saves the owner's answers to the setup questions, replacing any earlier ones for this car.
+    func storeSetupAnswers(_ answers: [ServiceLog], for vehicleId: UUID) {
+        serviceLogs = answers + serviceLogs.filter { !($0.vehicleId == vehicleId && $0.isBaselineEstimate) }
+    }
+
+    /// Saves when the owner says a service was last done, replacing their earlier answer about it.
+    func storeAnswer(_ answer: ServiceLog) {
+        serviceLogs = [answer] + serviceLogs.filter {
+            !($0.vehicleId == answer.vehicleId && $0.isBaselineEstimate && $0.name == answer.name)
         }
     }
 
@@ -578,10 +521,10 @@ class AppState {
         updateMileage(mileage, for: id)
     }
 
-    func updateMileage(_ mileage: Int, for vehicleId: UUID) {
+    func updateMileage(_ mileage: Int, for vehicleId: UUID, readOn date: Date = .now) {
         guard let index = vehicles.firstIndex(where: { $0.id == vehicleId }) else { return }
         vehicles[index].mileage = mileage
-        vehicles[index].mileageUpdatedAt = .now
+        vehicles[index].mileageUpdatedAt = date
         askForReminderPermission()
     }
 
@@ -605,7 +548,7 @@ class AppState {
         vehicles = demoVehicles
         serviceLogs = DemoData.serviceLogs
         documents = []
-        maintenanceItems = DemoData.maintenanceItems
+        demoMaintenanceItems = DemoData.maintenanceItems
         oemSchedules = DemoData.oemSchedules
         selectedVehicleId = DemoData.vehicleHondaId
     }
@@ -614,7 +557,7 @@ class AppState {
         vehicles = loadVehicles() ?? []
         serviceLogs = loadServiceLogs() ?? []
         documents = loadDocuments() ?? []
-        maintenanceItems = loadMaintenanceItems() ?? []
+        demoMaintenanceItems = []
         oemSchedules = loadOEMSchedules() ?? [:]
         oemSources = loadOEMSources() ?? [:]
         selectedVehicleId = vehicles.first?.id
@@ -684,15 +627,6 @@ class AppState {
         return try? JSONDecoder().decode([VehicleDocument].self, from: data)
     }
 
-    private func persistMaintenanceItems() {
-        do {
-            let data = try JSONEncoder().encode(maintenanceItems)
-            try data.write(to: fileURL(for: "autoguard_maintenance_items"), options: .atomic)
-        } catch {
-            print("Failed to persist maintenance items: \(error)")
-        }
-    }
-
     private func loadVehicles() -> [Vehicle]? {
         guard activeUserId != nil else { return nil }
         guard let data = try? Data(contentsOf: fileURL(for: "autoguard_vehicles")) else { return nil }
@@ -705,12 +639,6 @@ class AppState {
         // Older versions saved a past service even for questions the owner skipped.
         return (try? JSONDecoder().decode([ServiceLog].self, from: data))?
             .filter { !($0.isBaselineEstimate && $0.notes == "Status: unknown") }
-    }
-
-    private func loadMaintenanceItems() -> [MaintenanceItem]? {
-        guard activeUserId != nil else { return nil }
-        guard let data = try? Data(contentsOf: fileURL(for: "autoguard_maintenance_items")) else { return nil }
-        return try? JSONDecoder().decode([MaintenanceItem].self, from: data)
     }
 
     private func persistOEMSchedules() {

@@ -226,19 +226,7 @@ struct GarageVehicleCard: View {
 
     private static let cornerRadius: CGFloat = 36
 
-    private var attentionCount: Int {
-        appState.maintenanceItems(for: vehicle.id)
-            .filter { $0.status == .overdue || $0.status == .dueSoon }
-            .count
-    }
-
-    private var statusText: String {
-        switch attentionCount {
-        case 0: return "All good"
-        case 1: return "1 item"
-        default: return "\(attentionCount) items"
-        }
-    }
+    private var statusText: String { appState.statusSummary(for: vehicle.id) }
 
     var body: some View {
         NavigationLink(value: vehicle) {

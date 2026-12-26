@@ -218,7 +218,7 @@ enum CarScheduleService {
 }
 
 /// Where a car's schedule stands while there is none to show. Saved, so a lookup carries on
-/// after the app is closed; the setup answers are kept to work out what's due once it arrives.
+/// after the app is closed.
 struct ScheduleLookup: Codable {
     enum State: String, Codable {
         case looking, serviceOff, notFound, failed
@@ -228,8 +228,6 @@ struct ScheduleLookup: Codable {
         case ownerLimit
     }
     var state: State = .looking
-    var answers: [String: String] = [:]
-    var oilMileage = ""
 
     var isWaiting: Bool { state != .notFound && state != .failed }
     var isForTomorrow: Bool { state == .waitingForTomorrow || state == .ownerLimit }

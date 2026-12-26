@@ -12,6 +12,12 @@ struct MaintenanceItem: Identifiable, Hashable, Codable {
     var estimatedCostHigh: Double
     var category: String
     var diyDifficulty: Int // 1-5
+    /// True when the due mileage comes from a rough answer, not a logged service.
+    var isEstimate: Bool? = nil
+    /// True when we go by what the owner told us, which they can correct.
+    var isFromAnswer: Bool? = nil
+    /// The name to save an answer under when the owner tells us when this was last done.
+    var historyName: String? = nil
 
     var estimatedCostDisplay: String {
         "$\(Int(estimatedCostLow))–$\(Int(estimatedCostHigh))"
@@ -21,6 +27,7 @@ struct MaintenanceItem: Identifiable, Hashable, Codable {
 enum MaintenanceStatus: String, Codable, CaseIterable, Identifiable {
     case overdue = "Overdue"
     case dueSoon = "Due Soon"
+    case noRecord = "No Record"
     case onTrack = "On Track"
     case completed = "Completed"
 
@@ -30,6 +37,7 @@ enum MaintenanceStatus: String, Codable, CaseIterable, Identifiable {
         switch self {
         case .overdue: return "exclamationmark.circle.fill"
         case .dueSoon: return "clock.fill"
+        case .noRecord: return "questionmark.circle.fill"
         case .onTrack: return "checkmark.circle.fill"
         case .completed: return "checkmark.seal.fill"
         }

@@ -1,4 +1,5 @@
 import SwiftUI
+import PhotosUI
 
 // MARK: - Inspection State
 
@@ -7,9 +8,9 @@ enum InspectionState: CaseIterable, Equatable {
 
     var label: String {
         switch self {
-        case .notChecked:    return "Not checked"
-        case .allGood:       return "Checked — all good"
-        case .needsAttention: return "Checked — needs attention"
+        case .notChecked:    return ServiceLog.notCheckedNote
+        case .allGood:       return ServiceLog.checkedNotePrefix + "all good"
+        case .needsAttention: return ServiceLog.checkedNotePrefix + "needs attention"
         }
     }
 }
@@ -36,6 +37,7 @@ struct LogMilestoneSheet: View {
     var title: String?
     var onSave: ([ServiceLog], [String]) -> Void = { _, _ in }
 
+    @Environment(AppState.self) private var appState
     @Environment(\.dismiss) private var dismiss
 
     @State private var selectedDate = Date()
@@ -57,6 +59,17 @@ struct LogMilestoneSheet: View {
     /// The field being edited. While set, a Done bar sits above the keyboard and the field is scrolled into view.
     @FocusState private var focusedField: LogSheetField?
     @State private var keyboardVisible = false
+    /// Measured heights of the handle + header and of the whole form. The sheet is sized from these.
+    @State private var topHeight: CGFloat = 0
+    @State private var formHeight: CGFloat = 0
+    /// Photo or PDF of the receipt. Only stored once the user taps Save.
+    @State private var receipt: PendingDocument?
+    @State private var showReceiptSources = false
+    @State private var showPhotoPicker = false
+    @State private var showFileImporter = false
+    @State private var showCamera = false
+    @State private var photoItem: PhotosPickerItem?
+    @State private var receiptError: String?
 
     /// Width of the per-item cost field, and the gap between it and the
     /// remove button, so cost fields line up across every row.
@@ -89,24 +102,78 @@ struct LogMilestoneSheet: View {
                     .transition(.scale(scale: 0.96).combined(with: .opacity))
             }
         }
-        .animation(.easeInOut(duration: 0.18), value: pendingRemoval)
+        .animation(Self.resizeAnimation, value: pendingRemoval)
         .onAppear {
             for item in milestone.inspections {
                 inspectionStates[item.id] = .notChecked
             }
         }
+        .modifier(AnimatedSheetHeight(height: sheetHeight))
+        .presentationDragIndicator(.hidden)
+        .photosPicker(isPresented: $showPhotoPicker, selection: $photoItem, matching: .images)
+        .onChange(of: photoItem) { _, item in
+            guard let item else { return }
+            photoItem = nil
+            Task { await attachPhoto(item) }
+        }
+        .fileImporter(isPresented: $showFileImporter, allowedContentTypes: [.pdf, .image]) { result in
+            guard case .success(let url) = result else { return }
+            do {
+                receipt = try PendingDocument(fileURL: url, category: .receipts)
+            } catch {
+                receiptError = error.localizedDescription
+            }
+        }
+        .fullScreenCover(isPresented: $showCamera) {
+            CameraCapture { image in
+                if let image { receipt = PendingDocument(image: image, category: .receipts) }
+            }
+            .ignoresSafeArea()
+        }
+        .alert(
+            "Couldn’t add the receipt",
+            isPresented: Binding(get: { receiptError != nil }, set: { if !$0 { receiptError = nil } })
+        ) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(receiptError ?? "")
+        }
+    }
+
+    /// One curve for the rows and the sheet, so they move together.
+    private static let resizeAnimation = Animation.easeInOut(duration: 0.25)
+
+    /// Hugs the content, up to 90% of the screen; past that the form scrolls.
+    /// Zero until the content has been measured.
+    private var sheetHeight: CGFloat {
+        guard topHeight > 0, formHeight > 0 else { return 0 }
+        let contentHeight = topHeight + formHeight
+        let window = UIApplication.shared.connectedScenes
+            .compactMap { ($0 as? UIWindowScene)?.keyWindow }
+            .first
+        guard let window else { return contentHeight }
+        // A detent's height leaves out the bottom safe area, so take it off the cap too.
+        return min(contentHeight, window.bounds.height * 0.9 - window.safeAreaInsets.bottom)
     }
 
     private var editContent: some View {
         VStack(alignment: .leading, spacing: 0) {
-            dragHandle
-            header
+            VStack(alignment: .leading, spacing: 0) {
+                dragHandle
+                header
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { topHeight = $0 }
             ScrollViewReader { proxy in
                 ScrollView {
                     formContent
                         .padding(.horizontal, 20)
                         .padding(.top, 16)
-                        .padding(.bottom, 32)
+                        .padding(.bottom, 20)
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { newHeight in
+                            // The first measurement sets the opening size, so it isn't animated.
+                            withAnimation(formHeight == 0 ? nil : Self.resizeAnimation) { formHeight = newHeight }
+                        }
                         // Tapping empty space closes the keyboard. The gesture sits
                         // on the background, not the form: on the form it swallowed
                         // taps meant for the calendar (a UIKit view underneath).
@@ -117,6 +184,8 @@ struct LogMilestoneSheet: View {
                         }
                 }
                 .scrollDismissesKeyboard(.interactively)
+                // Only scrolls once the form is taller than the sheet can get.
+                .scrollBounceBehavior(.basedOnSize)
                 .onChange(of: focusedField) { _, field in
                     guard let field else { return }
                     // Wait for the keyboard, then scroll only if the field is hidden
@@ -201,6 +270,7 @@ struct LogMilestoneSheet: View {
             shopField
             whatWasDoneSection
             totalCostField
+            receiptField
             saveButton
         }
     }
@@ -213,7 +283,7 @@ struct LogMilestoneSheet: View {
                 fieldColumn(label: "DATE") {
                     Button {
                         focusedField = nil
-                        withAnimation(.easeInOut(duration: 0.2)) { showDatePicker.toggle() }
+                        withAnimation(Self.resizeAnimation) { showDatePicker.toggle() }
                     } label: {
                         HStack(spacing: 8) {
                             underlined {
@@ -256,7 +326,7 @@ struct LogMilestoneSheet: View {
                     .tint(ServicePlanPalette.teal)
                     .onChange(of: selectedDate) { _, _ in
                         datePicked = true
-                        withAnimation(.easeInOut(duration: 0.2)) { showDatePicker = false }
+                        withAnimation(Self.resizeAnimation) { showDatePicker = false }
                     }
                     .transition(.opacity.combined(with: .move(edge: .top)))
             }
@@ -302,6 +372,66 @@ struct LogMilestoneSheet: View {
             }
         }
         .accessibilityElement(children: .combine)
+    }
+
+    // MARK: Receipt
+
+    /// Optional photo or PDF. Tapping it again swaps the file; the x takes it off.
+    private var receiptField: some View {
+        fieldColumn(label: "RECEIPT") {
+            underlined {
+                HStack(spacing: 8) {
+                    Button {
+                        focusedField = nil
+                        showReceiptSources = true
+                    } label: {
+                        HStack(spacing: 8) {
+                            Image("doc-icon-upload")
+                                .renderingMode(.template)
+                                .resizable()
+                                .frame(width: 16, height: 16)
+                                .foregroundStyle(Color.theme.mutedText)
+                            Text(receiptLabel)
+                                .font(.quicksand(.regular, size: 16))
+                                .foregroundStyle(receipt == nil ? Color.theme.faintText : ServicePlanPalette.textPrimary)
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                            Spacer(minLength: 0)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(receipt == nil ? "Add a receipt photo or PDF" : "Receipt, \(receiptLabel)")
+                    .confirmationDialog("Add a receipt", isPresented: $showReceiptSources, titleVisibility: .visible) {
+                        if UIImagePickerController.isSourceTypeAvailable(.camera) {
+                            Button("Take Photo") { showCamera = true }
+                        }
+                        Button("Choose from Photos") { showPhotoPicker = true }
+                        Button("Choose File") { showFileImporter = true }
+                    }
+
+                    if receipt != nil {
+                        removeButton(label: "Remove receipt") { receipt = nil }
+                    }
+                }
+                // Same height with or without the x, so the sheet doesn't shift.
+                .frame(height: 24)
+            }
+        }
+    }
+
+    private var receiptLabel: String {
+        guard let receipt else { return "Add photo or PDF" }
+        return receipt.suggestedTitle ?? "Photo added"
+    }
+
+    private func attachPhoto(_ item: PhotosPickerItem) async {
+        guard let data = try? await item.loadTransferable(type: Data.self),
+              let image = UIImage(data: data) else {
+            receiptError = "That photo couldn’t be loaded. Try another one."
+            return
+        }
+        receipt = PendingDocument(image: image, category: .receipts)
     }
 
     // MARK: Save
@@ -403,7 +533,9 @@ struct LogMilestoneSheet: View {
                         itemName(item.name)
                         if let note = item.note { ServiceItemNote(text: note) }
                     }
-                    Button("Add") { addedConditionalIDs.insert(item.id) }
+                    Button("Add") {
+                        withAnimation(Self.resizeAnimation) { _ = addedConditionalIDs.insert(item.id) }
+                    }
                         .font(.quicksand(.semibold, size: 14))
                         .foregroundStyle(ServicePlanPalette.teal)
                         .frame(minWidth: 44, minHeight: 44)
@@ -529,7 +661,7 @@ struct LogMilestoneSheet: View {
         .accessibilityLabel("Cost")
     }
 
-    private func removeButton(action: @escaping () -> Void) -> some View {
+    private func removeButton(label: String = "Remove service item", action: @escaping () -> Void) -> some View {
         Button(action: action) {
             ZStack {
                 Image("logservice-icon-remove-a")
@@ -542,7 +674,7 @@ struct LogMilestoneSheet: View {
         }
         .buttonStyle(.plain)
         .padding(.horizontal, -4)
-        .accessibilityLabel("Remove service item")
+        .accessibilityLabel(label)
     }
 
     // MARK: - Add Another Item
@@ -550,7 +682,7 @@ struct LogMilestoneSheet: View {
     private var addAnotherItemRow: some View {
         VStack(alignment: .leading, spacing: 0) {
             Button {
-                withAnimation(.easeInOut(duration: 0.15)) { showAddItem.toggle() }
+                withAnimation(Self.resizeAnimation) { showAddItem.toggle() }
                 // Opening the row puts the cursor straight in the name field.
                 focusedField = showAddItem ? .newItem : nil
             } label: {
@@ -604,9 +736,11 @@ struct LogMilestoneSheet: View {
     private func addCustomItem() {
         let trimmed = newItemDraft.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty, !customItems.contains(trimmed) else { return }
-        customItems.append(trimmed)
+        withAnimation(Self.resizeAnimation) {
+            customItems.append(trimmed)
+            showAddItem = false
+        }
         newItemDraft = ""
-        showAddItem = false
         focusedField = nil
     }
 
@@ -727,13 +861,15 @@ struct LogMilestoneSheet: View {
     }
 
     private func confirmRemoval(_ removal: PendingServiceItemRemoval) {
-        switch removal.source {
-        case .milestone(let id):
-            // Removing an "if needed" item just puts it back on offer.
-            if addedConditionalIDs.remove(id) == nil { removedItemIDs.insert(id) }
-        case .custom(let name):
-            customItems.removeAll { $0 == name }
-            itemCostTexts[customCostKey(name)] = nil
+        withAnimation(Self.resizeAnimation) {
+            switch removal.source {
+            case .milestone(let id):
+                // Removing an "if needed" item just puts it back on offer.
+                if addedConditionalIDs.remove(id) == nil { removedItemIDs.insert(id) }
+            case .custom(let name):
+                customItems.removeAll { $0 == name }
+                itemCostTexts[customCostKey(name)] = nil
+            }
         }
         pendingRemoval = nil
     }
@@ -771,6 +907,21 @@ struct LogMilestoneSheet: View {
         guard let serviceMileage = parsedServiceMileage else { return }
         let trimmedShop = shop.trimmingCharacters(in: .whitespaces)
 
+        // Store the receipt first: if that fails, stay open so nothing is lost.
+        var receiptId: UUID?
+        if let receipt {
+            let place = trimmedShop.isEmpty ? visitName : trimmedShop
+            receiptId = appState.addDocument(
+                vehicleId: vehicle.id,
+                title: "\(place) · \(selectedDate.formatted(.dateTime.month(.abbreviated).day().year()))",
+                category: .receipts, kind: receipt.kind, data: receipt.data
+            )?.id
+            if receiptId == nil {
+                receiptError = "There may not be enough free space on this phone. Remove the receipt to save without it."
+                return
+            }
+        }
+
         func log(_ name: String, cost: Double, category: ServiceCategory, notes: String? = nil) -> ServiceLog {
             ServiceLog(
                 id: UUID(),
@@ -781,7 +932,10 @@ struct LogMilestoneSheet: View {
                 cost: cost,
                 shop: trimmedShop.isEmpty ? nil : trimmedShop,
                 notes: notes,
-                category: category
+                category: category,
+                receiptDocumentId: receiptId,
+                // Titled visits are for a service with no scheduled mileage.
+                scheduledMileage: title == nil ? milestone.mileage : nil
             )
         }
 
@@ -850,6 +1004,21 @@ struct LogMilestoneSheet: View {
     }
 }
 
+/// Steps the sheet's height through an animation. On its own, changing a
+/// `.height` detent snaps the sheet to the new size in one frame.
+private struct AnimatedSheetHeight: ViewModifier, Animatable {
+    var height: CGFloat
+
+    var animatableData: CGFloat {
+        get { height }
+        set { height = newValue }
+    }
+
+    func body(content: Content) -> some View {
+        content.presentationDetents([height > 0 ? .height(height) : .large])
+    }
+}
+
 /// A horizontal line for dashed dividers.
 private struct Line: Shape {
     func path(in rect: CGRect) -> Path {
@@ -884,8 +1053,10 @@ private struct Line: Shape {
         items: ServicePlanBuilder.demoItems,
         currentMileage: 32_500
     ).upcomingMilestones.first!
-    return LogMilestoneSheet(milestone: milestone, vehicle: vehicle)
-        .presentationDetents([.large])
+    return Color.gray.sheet(isPresented: .constant(true)) {
+        LogMilestoneSheet(milestone: milestone, vehicle: vehicle)
+    }
+    .environment(AppState())
 }
 
 private enum LogSheetField: Hashable {

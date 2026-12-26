@@ -242,20 +242,10 @@ struct VehicleDocumentsPanel: View {
 
     private func importFile(_ result: Result<URL, Error>) {
         guard case .success(let url) = result else { return }
-        let scoped = url.startAccessingSecurityScopedResource()
-        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-
-        guard let data = try? Data(contentsOf: url) else {
-            importError = "That file couldn’t be read."
-            return
-        }
-        let name = url.deletingPathExtension().lastPathComponent
-        if UTType(filenameExtension: url.pathExtension)?.conforms(to: .pdf) == true {
-            pending = PendingDocument(data: data, kind: .pdf, suggestedTitle: name, category: filter)
-        } else if let image = UIImage(data: data) {
-            pending = PendingDocument(image: image, suggestedTitle: name, category: filter)
-        } else {
-            importError = "Only photos and PDFs can be added."
+        do {
+            pending = try PendingDocument(fileURL: url, category: filter)
+        } catch {
+            importError = error.localizedDescription
         }
     }
 }
@@ -374,6 +364,35 @@ struct PendingDocument: Identifiable {
         self.preview = resized
         self.suggestedTitle = suggestedTitle
         self.category = category
+    }
+}
+
+extension PendingDocument {
+    enum FileError: LocalizedError {
+        case unreadable, unsupported
+
+        var errorDescription: String? {
+            switch self {
+            case .unreadable: return "That file couldn’t be read."
+            case .unsupported: return "Only photos and PDFs can be added."
+            }
+        }
+    }
+
+    /// Reads a photo or PDF picked from Files.
+    init(fileURL url: URL, category: DocumentCategory?) throws {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+
+        guard let data = try? Data(contentsOf: url) else { throw FileError.unreadable }
+        let name = url.deletingPathExtension().lastPathComponent
+        if UTType(filenameExtension: url.pathExtension)?.conforms(to: .pdf) == true {
+            self.init(data: data, kind: .pdf, suggestedTitle: name, category: category)
+        } else if let image = UIImage(data: data) {
+            self.init(image: image, suggestedTitle: name, category: category)
+        } else {
+            throw FileError.unsupported
+        }
     }
 }
 
@@ -502,7 +521,7 @@ struct DocumentDetailsSheet: View {
 
 // MARK: - Camera
 
-private struct CameraCapture: UIViewControllerRepresentable {
+struct CameraCapture: UIViewControllerRepresentable {
     let onFinish: (UIImage?) -> Void
     @Environment(\.dismiss) private var dismiss
 

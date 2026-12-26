@@ -83,17 +83,19 @@ enum LearnPersonalizer {
             var card = LearnCard(topic: topic, subtitle: topic.subtitle, cost: topic.cost)
             guard vehicle != nil, topic.hasMatcher else { return card }
 
-            if let item = items.first(where: { topic.matches(name: $0.name, category: $0.category) }) {
+            let item = items.first { topic.matches(name: $0.name, category: $0.category) }
+            if let item {
                 card.status = item.status
                 if item.estimatedCostHigh > 0 { card.cost = item.estimatedCostDisplay }
             }
 
             if let entry = schedule?.first(where: { topic.matches(name: $0.name, category: $0.category) }) {
-                card.nextDueMiles = entry.occurrences(around: mileage).next
+                // From the last time it was done when we know that, otherwise the schedule's next mileage.
+                card.nextDueMiles = item?.dueMileage ?? entry.occurrences(around: mileage).next
                 if showsInterval, let interval = intervalText(entry) {
                     card.subtitle = interval
                 }
-                if !showsInterval, !card.isUrgent, let next = card.nextDueMiles {
+                if !showsInterval, !card.isUrgent, card.status != .noRecord, let next = card.nextDueMiles {
                     card.detail = "Next at \(shortMiles(next))"
                 }
             }

@@ -58,7 +58,7 @@ appId: steve.kurien.claude-automate
 - tapOn:
     text: "Continue"
 
-# --- Screen 4: Air filter ---
+# --- Screen 4: Engine air filter ---
 - waitForAnimationToEnd:
     timeout: 3000
 - tapOn:
@@ -72,7 +72,21 @@ appId: steve.kurien.claude-automate
 - tapOn:
     text: "Continue"
 
-# --- Screen 5: Transmission ---
+# --- Screen 5: Cabin air filter ---
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    text: "Within the last year"
+- waitForAnimationToEnd:
+    timeout: 500
+- scrollUntilVisible:
+    element:
+      text: "Continue"
+    direction: DOWN
+- tapOn:
+    text: "Continue"
+
+# --- Screen 6: Transmission ---
 - waitForAnimationToEnd:
     timeout: 3000
 - tapOn:

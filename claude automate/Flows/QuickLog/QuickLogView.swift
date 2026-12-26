@@ -724,11 +724,6 @@ struct QuickLogView: View {
             ))
         }
 
-        // Update vehicle mileage if higher
-        if logMileage > (vehicle?.mileage ?? 0) {
-            appState.updateMileage(logMileage)
-        }
-
         dismiss()
     }
 

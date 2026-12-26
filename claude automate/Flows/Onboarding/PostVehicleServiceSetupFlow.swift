@@ -1,7 +1,7 @@
 import SwiftUI
 import Lottie
 
-/// After adding a vehicle, asks 5 baseline service questions (oil, tires,
+/// After adding a vehicle, asks 6 baseline service questions (oil, tires,
 /// brakes, air filter, transmission) to build initial maintenance history.
 struct PostVehicleServiceSetupFlow: View {
     @Environment(AppState.self) private var appState
@@ -19,7 +19,7 @@ struct PostVehicleServiceSetupFlow: View {
     /// False while we're still working out whether to ask about the engine.
     @State private var isEngineSettled = false
 
-    @State private var currentScreen = -1  // -1 = entry; 0...4 = questions
+    @State private var currentScreen = -1  // -1 = entry; 0...5 = questions
     @State private var answers: [String: String] = [:]
     @State private var oilMileage = ""
     @State private var isAnalyzing = false
@@ -27,7 +27,7 @@ struct PostVehicleServiceSetupFlow: View {
 
     /// The engine comes last: its choices take a few seconds to arrive.
     private var screens: [String] {
-        ["oil", "tire", "brake", "air", "transmission"] + (engineOptions.isEmpty ? [] : ["engine"])
+        ["oil", "tire", "brake"] + (vehicle.isElectric ? [] : ["engineAir"]) + ["cabinAir", "transmission"] + (engineOptions.isEmpty ? [] : ["engine"])
     }
 
     private var questionAnimation: Animation {
@@ -296,10 +296,10 @@ struct PostVehicleServiceSetupFlow: View {
                     .frame(maxWidth: .infinity, alignment: .center)
 
                     optionList([
-                        ("within-6m", "Within the last 6 months", "Right on schedule"),
+                        ("within-6m", "Within the last 6 months", "We'll estimate when it's next due"),
                         ("6-12m", "6–12 months ago", "Probably due soon"),
-                        ("over-1y", "More than a year ago", "Likely overdue"),
-                        ("unknown", "I'm not sure", "We'll keep an eye on it")
+                        ("over-1y", "More than a year ago", "May be due"),
+                        ("unknown", "I'm not sure", "No problem, you can add it later")
                     ], key: "tire")
                 }
                 .padding(.horizontal, 20)
@@ -365,7 +365,7 @@ struct PostVehicleServiceSetupFlow: View {
         case "oil": return "drop.fill"
         case "tire": return "tire"
         case "brake": return "circle.hexagongrid.fill"
-        case "air": return "wind"
+        case "engineAir", "cabinAir": return "wind"
         case "transmission": return "gearshape.2.fill"
         case "engine": return "engine.combustion"
         default: return "wrench.and.screwdriver.fill"
@@ -379,7 +379,7 @@ struct PostVehicleServiceSetupFlow: View {
                     .resizable()
                     .scaledToFit()
                     .frame(width: 83, height: 83)
-            } else if screen == "air" {
+            } else if screen == "engineAir" || screen == "cabinAir" {
                 Image("AirFilter")
                     .resizable()
                     .scaledToFit()
@@ -417,7 +417,8 @@ struct PostVehicleServiceSetupFlow: View {
         case "oil": return "Has your oil been changed in the last year?"
         case "tire": return "When did you last rotate your tires?"
         case "brake": return "Have your brakes been serviced?"
-        case "air": return "When was your air filter replaced?"
+        case "engineAir": return "When was your engine air filter replaced?"
+        case "cabinAir": return "When was your cabin air filter replaced?"
         case "transmission": return "Has your transmission fluid ever been serviced or changed?"
         case "engine": return "Which engine does your \(vehicle.model) have?"
         default: return ""
@@ -428,8 +429,9 @@ struct PostVehicleServiceSetupFlow: View {
         switch screen {
         case "oil": return "Check the sticker on your windshield, your dash reminder, or your last service receipt."
         case "tire": return "Usually done every 5,000–7,500 miles, depending on your car"
-        case "brake": return "Pads, rotors, or fluid — any brake work counts"
-        case "air": return "Engine or cabin — either one counts here"
+        case "brake": return "New pads, new rotors or an inspection all count"
+        case "engineAir": return "It keeps dust out of the engine. Shops often check it at an oil change."
+        case "cabinAir": return "It cleans the air you breathe in the car. It's often behind the glove box."
         case "engine": return "Service mileages can differ by engine. It's often on the window sticker or in your owner's manual."
         case "transmission": return "This depends on your vehicle and transmission type. If you're not sure, that's okay!"
         default: return ""
@@ -461,31 +463,31 @@ struct PostVehicleServiceSetupFlow: View {
             }
         case "tire":
             optionList([
-                ("within-6m", "Within the last 6 months", "Right on schedule"),
+                ("within-6m", "Within the last 6 months", "We'll estimate when it's next due"),
                 ("6-12m", "6–12 months ago", "Probably due soon"),
-                ("over-1y", "More than a year ago", "Likely overdue"),
-                ("unknown", "I'm not sure", "We'll keep an eye on it")
+                ("over-1y", "More than a year ago", "May be due"),
+                ("unknown", "I'm not sure", "No problem, you can add it later")
             ], key: "tire")
         case "brake":
             optionList([
-                ("within-1y", "Within the last year", "Should be in good shape"),
+                ("within-1y", "Within the last year", "We'll estimate when it's next due"),
                 ("1-2y", "1–2 years ago", "Worth inspecting soon"),
-                ("over-2y", "More than 2 years ago", "Overdue for inspection"),
-                ("unknown", "I'm not sure", "We'll flag it")
+                ("over-2y", "More than 2 years ago", "Might be time for a look"),
+                ("unknown", "I'm not sure", "No problem, you can add it later")
             ], key: "brake")
-        case "air":
+        case "engineAir", "cabinAir":
             optionList([
-                ("within-1y", "Within the last year", "Likely still good"),
-                ("1-2y", "1–2 years ago", "Probably due"),
-                ("over-2y", "More than 2 years / never", "Definitely time"),
-                ("unknown", "I'm not sure", "We'll estimate for you")
-            ], key: "air")
+                ("within-1y", "Within the last year", "We'll estimate when it's next due"),
+                ("1-2y", "1–2 years ago", "May be coming up"),
+                ("over-2y", "More than 2 years / never", "May be due, depending on your miles"),
+                ("unknown", "I'm not sure", "No problem, you can add it later")
+            ], key: screen)
         case "transmission":
             optionList([
-                ("recent", "Yes, recently", "Likely still good"),
+                ("recent", "Yes, recently", "We'll estimate when it's next due"),
                 ("not-recent", "Yes, but not recently", "May need attention"),
-                ("no", "No / not that I know of", "Worth checking"),
-                ("unknown", "I'm not sure", "We'll factor in mileage")
+                ("no", "No / not that I know of", "We'll go by your mileage"),
+                ("unknown", "I'm not sure", "No problem, you can add it later")
             ], key: "transmission")
         case "engine":
             optionList(
@@ -728,18 +730,17 @@ struct PostVehicleServiceSetupFlow: View {
             oilMileage = ""
         }
         let entries = buildBaselineEntries()
-        let submittedAnswers = answers
-        let submittedOilMileage = oilMileage
+        let engine = answers["engine"]
         isAnalyzing = true
-        Task { await saveAndLookUp(entries, answers: submittedAnswers, oilMileage: submittedOilMileage) }
+        Task { await saveAndLookUp(entries, engine: engine) }
     }
 
     /// Saves the answers and lets the owner into the app; the schedule arrives in the background.
-    private func saveAndLookUp(_ entries: [ServiceLog], answers: [String: String], oilMileage: String) async {
+    private func saveAndLookUp(_ entries: [ServiceLog], engine: String?) async {
         // Finished before we knew whether to ask about the engine: give it a few more seconds.
         for _ in 0..<15 where !isEngineSettled { try? await Task.sleep(for: .seconds(1)) }
         if !engineOptions.isEmpty {
-            guard let choice = answers["engine"] else {
+            guard let choice = engine else {
                 isAnalyzing = false
                 navigationDirection = 1
                 withAnimation(questionAnimation) { currentScreen = screens.count - 1 }
@@ -747,9 +748,8 @@ struct PostVehicleServiceSetupFlow: View {
             }
             useEngine(choice == "unknown" ? nil : choice)
         }
-        // No "needs attention" items yet: nothing can be overdue until there's a schedule.
-        appState.storeBaselineServiceLogsWithAI(entries, items: [], for: vehicle.id)
-        appState.startScheduleLookup(for: vehicle.id, answers: answers, oilMileage: oilMileage)
+        appState.storeSetupAnswers(entries, for: vehicle.id)
+        appState.startScheduleLookup(for: vehicle.id)
         // A car someone already added is ready at once, so don't flash "still looking".
         for _ in 0..<10 where appState.scheduleLookup(for: vehicle.id) != nil {
             try? await Task.sleep(for: .milliseconds(300))
@@ -760,21 +760,21 @@ struct PostVehicleServiceSetupFlow: View {
 
     // MARK: - Build baseline entries
 
-    /// Past services the owner told us about. Skipped, "not sure" and "never done" record nothing.
+    /// Past services the owner told us about. Skipped and "not sure" record nothing.
     private func buildBaselineEntries() -> [ServiceLog] {
         let now = Date()
         let annualMiles = estimateAnnualMiles()
 
-        func entry(_ name: String, _ category: ServiceCategory, monthsAgo: Int?, mileage: Int? = nil) -> ServiceLog? {
-            guard let monthsAgo else { return nil }
+        func entry(_ name: String, _ category: ServiceCategory, monthsAgo: Int?, mileage: Int? = nil, never: Bool = false) -> ServiceLog? {
+            guard let monthsAgo = never ? 0 : monthsAgo else { return nil }
             return ServiceLog(
                 id: UUID(), vehicleId: vehicle.id,
                 name: "[Baseline] \(name)",
                 date: Calendar.current.date(byAdding: .month, value: -monthsAgo, to: now) ?? now,
-                mileage: mileage ?? max(0, vehicle.mileage - annualMiles * monthsAgo / 12),
+                mileage: never ? 0 : mileage ?? max(0, vehicle.mileage - annualMiles * monthsAgo / 12),
                 cost: 0,
                 shop: ServiceLog.baselineShop,
-                notes: "Status: known",
+                notes: never ? ServiceLog.neverDoneNote : mileage == nil ? ServiceLog.roughAnswerNote : ServiceLog.exactAnswerNote,
                 category: category
             )
         }
@@ -789,8 +789,10 @@ struct PostVehicleServiceSetupFlow: View {
             entry("Oil Change", .oil, monthsAgo: oilMonths, mileage: typedOilMiles),
             entry("Tire Rotation", .tires, monthsAgo: ["within-6m": 3, "6-12m": 9, "over-1y": 15][answers["tire"] ?? ""]),
             entry("Brake Service", .brakes, monthsAgo: ["within-1y": 6, "1-2y": 18, "over-2y": 30][answers["brake"] ?? ""]),
-            entry("Air Filter", .filters, monthsAgo: ["within-1y": 6, "1-2y": 18, "over-2y": 30][answers["air"] ?? ""]),
-            entry("Transmission Fluid", .transmission, monthsAgo: ["recent": 6, "not-recent": 36][answers["transmission"] ?? ""]),
+            entry("Engine Air Filter", .filters, monthsAgo: ["within-1y": 6, "1-2y": 18, "over-2y": 30][answers["engineAir"] ?? ""]),
+            entry("Cabin Air Filter", .filters, monthsAgo: ["within-1y": 6, "1-2y": 18, "over-2y": 30][answers["cabinAir"] ?? ""]),
+            entry("Transmission Fluid", .transmission, monthsAgo: ["recent": 6, "not-recent": 36][answers["transmission"] ?? ""],
+                  never: answers["transmission"] == "no"),
         ].compactMap { $0 }
     }
 

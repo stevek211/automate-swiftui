@@ -91,6 +91,7 @@ extension Color {
         switch status {
         case .overdue: return .agDestructive
         case .dueSoon: return .agWarning
+        case .noRecord: return .agMutedForeground
         case .onTrack: return .agSuccess
         case .completed: return .agMutedForeground
         }

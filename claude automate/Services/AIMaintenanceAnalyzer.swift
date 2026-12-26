@@ -1,6 +1,6 @@
 import Foundation
 
-/// Turns a car's schedule into what this owner has due, from their mileage and service history.
+/// Turns a car's schedule into the shape the app uses. `ServiceStatus` works out what's due from it.
 /// The schedule comes from Toyota's guides in our own table (ToyotaScheduleService) or from our
 /// lookup service (CarScheduleService). The app never searches for one itself.
 enum AIMaintenanceAnalyzer {
@@ -41,25 +41,21 @@ enum AIMaintenanceAnalyzer {
 
     // MARK: - Public API
 
-    /// Bundled analyzer result: personalized maintenance items (status/due
-    /// math) + the raw OEM schedule in the flat-list-with-recurrence shape
-    /// that the Service Plan timeline renders from.
+    /// The schedule in the flat-list-with-recurrence shape that the Service Plan
+    /// timeline and the statuses are worked out from, and where it came from.
     struct AnalyzerResult {
-        let items: [MaintenanceItem]
         let schedule: [OEMScheduleItemInput]
         let sources: [OEMScheduleSource]
     }
 
     /// Toyota's guide from our table, for any Toyota it covers.
-    static func analyzeToyota(vehicle: Vehicle, answers: [String: String], oilMileage: String) async -> AnalyzerResult? {
+    static func analyzeToyota(vehicle: Vehicle) async -> AnalyzerResult? {
         guard let guide = await ToyotaScheduleService.schedule(for: vehicle) else { return nil }
-        return result(from: scheduleResponse(from: guide), vehicle: vehicle, answers: answers, oilMileage: oilMileage, brakeMileage: "")
+        return result(from: scheduleResponse(from: guide), vehicle: vehicle)
     }
 
     /// A schedule found by our lookup service (CarScheduleService).
-    static func analyze(
-        found: CarScheduleService.Found, vehicle: Vehicle, answers: [String: String], oilMileage: String
-    ) -> AnalyzerResult {
+    static func analyze(found: CarScheduleService.Found, vehicle: Vehicle) -> AnalyzerResult {
         let items = CarScheduleService.items(from: found, vehicle: vehicle).map { item in
             OEMMaintenanceItem(
                 name: item.name, action: item.action, type: item.type,
@@ -72,43 +68,18 @@ enum AIMaintenanceAnalyzer {
             )
         }
         let schedule = OEMScheduleResponse(sources: [], maintenance_items: items)
-        let plan = result(from: schedule, vehicle: vehicle, answers: answers, oilMileage: oilMileage, brakeMileage: "")
         return AnalyzerResult(
-            items: plan.items.map { item in
-                guard found.source != "none", let label = found.label else { return item }
-                var item = item
-                item.description += " (\(label).)"
-                return item
-            },
-            schedule: plan.schedule,
+            schedule: result(from: schedule, vehicle: vehicle).schedule,
             sources: CarScheduleService.sources(from: found, vehicle: vehicle)
         )
     }
 
-    private static func result(
-        from oemSchedule: OEMScheduleResponse, vehicle: Vehicle, answers: [String: String],
-        oilMileage: String, brakeMileage: String
-    ) -> AnalyzerResult {
-        // Phase 2: Deterministic local personalization (no API call)
-        print("🔧 [AIAnalyzer] Phase 2: Personalizing locally with deterministic math...")
-        let items = personalizeLocally(
-            oemSchedule: oemSchedule,
-            vehicle: vehicle,
-            answers: answers,
-            oilMileage: oilMileage,
-            brakeMileage: brakeMileage
-        )
-
-        print("🔧 [AIAnalyzer] ✅ Mapped \(items.count) personalized maintenance items")
-        for item in items {
-            print("  [\(item.status.rawValue)] \(item.name) — due: \(item.dueMileage.map { "\($0) mi" } ?? "n/a")")
-        }
-
+    private static func result(from oemSchedule: OEMScheduleResponse, vehicle: Vehicle) -> AnalyzerResult {
         let schedule = oemSchedule.maintenance_items.map { oemItemToScheduleInput($0, vehicle: vehicle) }
         let sources = oemSchedule.sources.map {
             OEMScheduleSource(type: $0.type, name: $0.name, url: $0.url)
         }
-        return AnalyzerResult(items: items, schedule: schedule, sources: sources)
+        return AnalyzerResult(schedule: schedule, sources: sources)
     }
 
     private static func scheduleResponse(from guide: ToyotaScheduleService.Guide) -> OEMScheduleResponse {
@@ -126,216 +97,6 @@ enum AIMaintenanceAnalyzer {
                     guide_note: $0.notes, conditional: $0.isConditional
                 )
             }
-        )
-    }
-
-    // MARK: - Phase 2: Deterministic Local Personalization
-
-    private static func personalizeLocally(
-        oemSchedule: OEMScheduleResponse,
-        vehicle: Vehicle,
-        answers: [String: String],
-        oilMileage: String,
-        brakeMileage: String
-    ) -> [MaintenanceItem] {
-        let currentMileage = vehicle.mileage
-
-        // Parse mileage inputs
-        let lastOilMileage = Int(oilMileage.replacingOccurrences(of: ",", with: ""))
-        let lastBrakeMileage = Int(brakeMileage.replacingOccurrences(of: ",", with: ""))
-
-        // Map category → (answer key, last service mileage if available)
-        let categoryToHistory: [String: (answerKey: String, lastMileage: Int?)] = [
-            "oil": ("oilRecency", lastOilMileage),
-            "tires": ("tire", nil),
-            "brakes": ("brake", lastBrakeMileage),
-            "filters": ("air", nil),
-            "battery": ("battery", nil),
-            "transmission": ("transmission", nil),
-        ]
-
-        // Use severe intervals if applicable
-        let severeConditions = ["Snow", "Dust", "Delivery/Rideshare", "City driving"]
-        let hasSevere = vehicle.conditions.contains(where: { severeConditions.contains($0) }) ||
-                        vehicle.usage.contains("Delivery/Rideshare")
-
-        var items: [MaintenanceItem] = []
-
-        for oemItem in oemSchedule.maintenance_items {
-            // Skip items that only apply under severe conditions if user isn't severe.
-            if (oemItem.severe_only ?? false) && !hasSevere {
-                continue
-            }
-
-            // Not a service of its own here: its rule is added to the normal item below.
-            if oemItem.conditional ?? false { continue }
-
-            // Nothing to say about when it's due; the Service Plan lists it as unknown.
-            if oemItem.timing == .unknown { continue }
-
-            // In severe conditions the shorter severe interval replaces the normal one, so the
-            // owner doesn't see the same service twice with two different due mileages.
-            if hasSevere, !(oemItem.severe_only ?? false), let normal = oemItem.repeatMiles,
-               oemSchedule.maintenance_items.contains(where: {
-                   ($0.severe_only ?? false) && $0.name == oemItem.name && $0.action == oemItem.action
-                       && ($0.repeatMiles ?? .max) < normal
-               }) {
-                continue
-            }
-
-            // Schedule shape with gaps filled: a missing first or repeat mileage worked out from
-            // its months, and a typical interval when the OEM gives none (Maintenance Minder cars).
-            let scheduleItem = oemItemToScheduleInput(oemItem, vehicle: vehicle)
-            let interval = scheduleItem.resolvedIntervalMiles ?? 0
-
-            let history = categoryToHistory[oemItem.category]
-            let answer = history.flatMap { answers[$0.answerKey] }
-            let lastMileage = history?.lastMileage
-
-            if interval > 0, let lastMileage {
-                // We have exact mileage — do precise math
-                let nextDue = lastMileage + interval
-                let remaining = nextDue - currentMileage
-                let threshold = Int(Double(interval) * 0.15)
-
-                let status: MaintenanceStatus
-                let description: String
-
-                if currentMileage > nextDue {
-                    let overdueBy = currentMileage - nextDue
-                    status = .overdue
-                    description = "Last serviced at \(lastMileage.formatted()) miles. Was due at ~\(nextDue.formatted()) miles — overdue by ~\(overdueBy.formatted()) miles."
-                } else if remaining <= threshold {
-                    status = .dueSoon
-                    description = "Last serviced at \(lastMileage.formatted()) miles. Due at ~\(nextDue.formatted()) miles — only \(remaining.formatted()) miles remaining."
-                } else {
-                    status = .onTrack
-                    description = "Last serviced at \(lastMileage.formatted()) miles. Next due at ~\(nextDue.formatted()) miles (\(remaining.formatted()) miles remaining)."
-                }
-
-                items.append(makeItem(
-                    oemItem: oemItem, vehicle: vehicle, status: status, dueMileage: nextDue,
-                    description: description + guideAdvice(for: oemItem, in: oemSchedule)
-                ))
-            } else if interval > 0 || scheduleItem.isTimeOnly, let answer, answer != "unknown" {
-                // Time-based answer only — estimate status from the bucket
-                let (status, description) = statusFromTimeBucket(
-                    answer: answer, category: oemItem.category, itemName: oemItem.name,
-                    intervalMiles: interval, intervalMonths: scheduleItem.intervalMonths ?? oemItem.interval_months,
-                    annualMiles: MileageReminder.annualMiles(for: vehicle)
-                )
-                // Estimate next due mileage from current position
-                let estimatedDue = scheduleItem.isTimeOnly ? nil : status == .onTrack ? currentMileage + interval : currentMileage
-                items.append(makeItem(
-                    oemItem: oemItem, vehicle: vehicle, status: status, dueMileage: estimatedDue,
-                    description: description + guideAdvice(for: oemItem, in: oemSchedule)
-                ))
-            } else {
-                // No usable history: place the item on its schedule. It only counts as
-                // overdue if we asked about this kind of service, the user didn't know,
-                // and a scheduled occurrence has already passed. A one-time item that
-                // isn't due yet (spark plugs at 105k on a 56k car) is on track.
-                let result = MaintenanceScheduleMath.scheduleStatus(
-                    for: scheduleItem,
-                    currentMileage: currentMileage,
-                    historyUnknown: history != nil
-                )
-                items.append(makeItem(
-                    oemItem: oemItem, vehicle: vehicle, status: result.status,
-                    dueMileage: result.dueMileage,
-                    description: result.description + guideAdvice(for: oemItem, in: oemSchedule)
-                ))
-            }
-        }
-
-        return items
-    }
-
-    /// The guide's tip for a service, plus any "only if" rule that can bring it forward.
-    private static func guideAdvice(for item: OEMMaintenanceItem, in schedule: OEMScheduleResponse) -> String {
-        let rule = schedule.maintenance_items.first {
-            ($0.conditional ?? false) && $0.name == item.name && $0.action == item.action
-        }
-        let early = (item.severe_only ?? false) ? nil : rule?.guide_note.map {
-            "\($0), have it changed at your next 5,000-mile visit instead."
-                .replacingOccurrences(of: "Only if", with: "If")
-        }
-        return [item.guide_note, early].compactMap { $0 }.map { " " + $0 }.joined()
-    }
-
-    /// Maps a time-bucket answer to a status and description string.
-    private static func statusFromTimeBucket(
-        answer: String, category: String, itemName: String,
-        intervalMiles: Int, intervalMonths: Int?, annualMiles: Int
-    ) -> (MaintenanceStatus, String) {
-        // Estimate how "stale" the service is based on the answer bucket
-        let monthsSinceService: Int
-        switch answer {
-        // Oil buckets
-        case "within-3m": monthsSinceService = 2
-        case "3-6m": monthsSinceService = 5
-        case "6-12m": monthsSinceService = 9
-        case "over-1y": monthsSinceService = 15
-        // Tire buckets
-        case "within-6m", "with-oil": monthsSinceService = 3
-        // Brake buckets
-        case "within-1y": monthsSinceService = 6
-        case "1-2y": monthsSinceService = 18
-        case "2-3y", "over-2y": monthsSinceService = 30
-        case "over-3y": monthsSinceService = 42
-        // Air filter buckets
-        case "within-2y": monthsSinceService = 12
-        case "at-service": monthsSinceService = 6
-        // Battery buckets
-        case "recent": monthsSinceService = 6
-        case "not-recent": monthsSinceService = 36
-        case "no": monthsSinceService = 60
-        case "2023-2024": monthsSinceService = 24
-        case "before-2023": monthsSinceService = 36
-        case "original": monthsSinceService = 60
-        default: monthsSinceService = 24
-        }
-
-        // No time in the guide: work out how long this owner takes to drive the interval.
-        let intervalMo = intervalMonths ?? (intervalMiles > 0 ? max(1, intervalMiles * 12 / max(1, annualMiles)) : 12)
-        let bucketLabel = answer.replacingOccurrences(of: "-", with: " ")
-        // Services the guide schedules only by time have no mileage to show.
-        let interval = intervalMiles <= 0 ? "\(intervalMo)-month"
-            : intervalMonths == nil ? "\(intervalMiles.formatted())-mile"
-            : "\(intervalMiles.formatted())-mile / \(intervalMo)-month"
-
-        if monthsSinceService > intervalMo + 3 {
-            return (.overdue,
-                    "Last serviced approximately \(bucketLabel) ago. \(interval) interval — likely overdue. Recommend service soon.")
-        } else if monthsSinceService >= intervalMo - 2 {
-            return (.dueSoon,
-                    "Last serviced approximately \(bucketLabel) ago. \(interval) interval — coming due soon.")
-        } else {
-            return (.onTrack,
-                    "Last serviced approximately \(bucketLabel) ago. \(interval) interval — on track.")
-        }
-    }
-
-    /// Helper to construct a MaintenanceItem from an OEM item.
-    private static func makeItem(
-        oemItem: OEMMaintenanceItem, vehicle: Vehicle,
-        status: MaintenanceStatus, dueMileage: Int?, description: String
-    ) -> MaintenanceItem {
-        // Our schedules carry no cost or DIY estimates.
-        // The Service Maintenance Timeline task will decide whether to remove these
-        // fields from MaintenanceItem or backfill them from another source.
-        MaintenanceItem(
-            id: UUID(),
-            vehicleId: vehicle.id,
-            name: oemItem.name,
-            status: status,
-            dueDate: nil,
-            dueMileage: dueMileage,
-            description: description,
-            estimatedCostLow: 0,
-            estimatedCostHigh: 0,
-            category: "ai-\(oemItem.category)",
-            diyDifficulty: 3
         )
     }
 

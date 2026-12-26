@@ -19,7 +19,7 @@ struct ServicePlanScreen: View {
                 oemItems: items,
                 sources: appState.oemSources(for: vehicle.id),
                 serviceLogs: logs,
-                serviceLogCount: logs.count
+                serviceLogCount: logs.filter { $0.notes != ServiceLog.notCheckedNote }.count
             )
         } else {
             NoScheduleView(vehicle: vehicle, state: appState.scheduleLookup(for: vehicle.id)?.state ?? .failed) {

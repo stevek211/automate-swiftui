@@ -319,7 +319,7 @@ struct HomeView: View {
                 icon: "home-icon-wrench",
                 value: summary.nextServiceMileage?.formatted() ?? "—",
                 unit: summary.nextServiceMileage == nil ? nil : "mi",
-                label: "Next service"
+                label: summary.isNextServiceOverdue ? "Was due at" : "Next service"
             )
         }
     }
@@ -481,6 +481,7 @@ struct HomeVehicleSummary {
     /// No alerts and nothing to judge the car against: the logbook explains why.
     let opensLogbook: Bool
     let nextServiceMileage: Int?
+    var isNextServiceOverdue: Bool { nextServiceMileage.map { $0 < mileage } ?? false }
     let mileageUpdatedText: String
     /// True after MileageReminder.staleAfterDays (28) without an update, or when unknown.
     let mileageIsStale: Bool
@@ -508,39 +509,22 @@ struct HomeVehicleSummary {
             mileageUpdatedText = "Odometer not confirmed yet"
         }
 
-        let overdue = appState.overdueItems(for: vehicle.id).count
-        let dueSoon = appState.dueSoonItems(for: vehicle.id).count
-        opensLogbook = overdue + dueSoon == 0 && !appState.canTellWhatsDue(for: vehicle.id)
-        if overdue > 0 {
-            statusText = overdue == 1 ? "1 overdue" : "\(overdue) overdue"
-        } else if dueSoon > 0 {
-            statusText = "Due soon"
-        } else if !appState.isDemo, (appState.oemSchedule(for: vehicle.id) ?? []).isEmpty {
-            // Nothing to judge the car against yet, so don't say it's fine.
-            let lookup = appState.scheduleLookup(for: vehicle.id)
-            statusText = lookup?.isForTomorrow == true ? "Waiting" : lookup?.isWaiting == true ? "Loading…" : "No schedule"
-        } else if opensLogbook {
-            // Only the car's own dashboard knows what's due.
-            statusText = "See logbook"
-        } else {
-            statusText = "All good"
-        }
+        statusText = appState.statusSummary(for: vehicle.id)
+        opensLogbook = appState.maintenanceItems(for: vehicle.id).isEmpty && !appState.canTellWhatsDue(for: vehicle.id)
 
         nextServiceMileage = Self.nextServiceMileage(vehicle: vehicle, appState: appState)
     }
 
-    /// Next milestone from the same plan the Service Logbook shows, so Home and the
-    /// logbook always agree.
+    /// The earliest mileage something is due, from the same statuses shown beside it. It's in the
+    /// past when something is overdue. The logbook's visits follow the guide's fixed schedule
+    /// instead, so its next visit can differ.
     private static func nextServiceMileage(vehicle: Vehicle, appState: AppState) -> Int? {
-        let current = vehicle.mileage
-        if let schedule = appState.oemSchedule(for: vehicle.id), !schedule.isEmpty {
-            let plan = ServicePlanBuilder.build(items: schedule, currentMileage: current)
-            if let next = plan.upcomingMilestones.first?.mileage { return next }
-        }
-        return appState.maintenanceItems(for: vehicle.id)
-            .compactMap(\.dueMileage)
-            .filter { $0 > current }
-            .min()
+        if let due = appState.maintenanceItems(for: vehicle.id).compactMap(\.dueMileage).min() { return due }
+        // Nothing has a due mileage yet (no record of anything): the guide's next visit.
+        guard let schedule = appState.oemSchedule(for: vehicle.id) else { return nil }
+        var plan = ServicePlanBuilder.build(items: schedule, currentMileage: vehicle.mileage)
+        plan.visitsDone = ServiceStatus.visitsDone(plan.milestones, logs: appState.serviceLogs(for: vehicle.id))
+        return plan.upcomingMilestones.first?.mileage
     }
 }
 

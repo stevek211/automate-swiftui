@@ -118,20 +118,18 @@ struct ServicePlanMilestone: Identifiable, Hashable {
 struct ServicePlan {
     let milestones: [ServicePlanMilestone]
     let currentMileage: Int
+    /// Mileages of visits already logged, which can be ahead of the odometer
+    /// (see `ServiceStatus.visitsDone`).
+    var visitsDone: Set<Int> = []
 
-    /// Index of the first milestone strictly greater than `currentMileage`
-    /// (i.e. "next"). Returns `milestones.count` if we're past everything.
-    var nextMilestoneIndex: Int {
-        milestones.firstIndex(where: { $0.mileage > currentMileage }) ?? milestones.count
+    private func isBehind(_ milestone: ServicePlanMilestone) -> Bool {
+        milestone.mileage <= currentMileage || visitsDone.contains(milestone.mileage)
     }
 
-    var completedMilestones: ArraySlice<ServicePlanMilestone> {
-        milestones.prefix(nextMilestoneIndex)
-    }
+    /// Visits the odometer has passed, and ones done early.
+    var completedMilestones: [ServicePlanMilestone] { milestones.filter(isBehind) }
 
-    var upcomingMilestones: ArraySlice<ServicePlanMilestone> {
-        milestones.suffix(from: nextMilestoneIndex)
-    }
+    var upcomingMilestones: [ServicePlanMilestone] { milestones.filter { !isBehind($0) } }
 
     /// Miles remaining until the next milestone (0 if none).
     var milesUntilNext: Int {
