@@ -21,6 +21,10 @@ supabase secrets set --env-file supabase/functions/.env --project-ref <project>
 ```
 
 Dev is `zncdbuvgeufqkqbpsqbe`, prod is `nlugowdxamlfrfyfygjd`.
+All three are on both since 2026-12-26.
+
+Don't run a plain `supabase db push` on prod: the four `20261224` migrations are for dev only (prod got the same things from
+`supabase/prod/`), so it would fail on them. Push from a copy of the folder without those four.
 
 Builds before this one contain the CarAPI keys. Once those builds are retired, make new keys
 at CarAPI, set them here, and cancel the old ones. The Xcode Cloud variables `CARAPI_TOKEN`

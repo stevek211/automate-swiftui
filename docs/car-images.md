@@ -1,8 +1,8 @@
 # Car pictures: OpenAI instead of IMAGIN.studio
 
-Status (2026-12-26): built on the `openai-car-images` branch and deployed to **dev** only. The photo library (section 10) is on
-dev too, with every photo license allowed there for testing. So are
-the Garage illustrations (section 11). Production has none of this. Four real pictures were made with the
+Status (2026-12-26): on `main`, and deployed to **dev** and **production**, with the Garage illustrations (section 11). Both have
+every photo set of the library (section 10) in the database. Dev may use every license. Production may use only public domain
+photos, and only those are uploaded there: the 2023 Accord EX and the 2024 Impreza. Four real pictures were made with the
 same code run on a Mac: 2020 M2 CS, 2025 Camry LE, 2018 F-150 XLT, 2019 Civic Sport hatchback. All had the right body, generation
 and factory paint. Small badges and wheel-center logos are slightly garbled up close. Prices are from OpenAI's site.
 
