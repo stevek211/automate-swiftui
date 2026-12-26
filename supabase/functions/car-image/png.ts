@@ -118,6 +118,16 @@ export function findCar({ width, height, data }: Pixels, [narrowest, widest] = C
   return box;
 }
 
+/// Whether a placed studio photo has its soft ground shadow: dark, partly see-through pixels low in the picture.
+/// In 18 real pictures, those without one had up to 1,200 (the car's own edges) and those with one at least 9,800.
+export function hasShadow({ width, height, data }: Pixels): boolean {
+  let soft = 0;
+  for (let i = Math.floor(height * 0.8) * width * 4; i < data.length; i += 4) {
+    if (data[i + 3] >= 10 && data[i + 3] < 200 && Math.max(data[i], data[i + 1], data[i + 2]) < 60) soft++;
+  }
+  return soft >= width * height / 180; // 4,000 on the standard canvas
+}
+
 /// Scales and moves the car onto the standard canvas, keeping its shadow.
 export function placeCar(from: Pixels, car: Box, canvas = CANVAS): Pixels {
   const { width, height } = canvas;

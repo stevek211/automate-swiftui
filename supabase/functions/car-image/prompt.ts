@@ -205,14 +205,16 @@ ${bullets([
     "Realistic paint finish and metallic reflections",
     "Preserve the intended manufacturer paint color",
     "Realistic glass and interior visibility",
-    "Subtle natural contact shadow beneath tires",
+    // Asked for together with an empty background, so say plainly that the shadow stays. hasShadow checks for it.
+    "ALWAYS include a soft contact shadow on the ground under the whole car: darkest where the tires touch and beneath the body, fading out smoothly just past the tires",
     "Clean, realistic body panel reflections",
   ])}
 
 BACKGROUND
 ${bullets([
-    "Fully transparent alpha background",
-    "No visible floor or horizon",
+    "Fully transparent alpha background everywhere except the car and its soft shadow",
+    "The shadow is partly transparent black directly on the transparent background. A car without it is unfinished",
+    "No floor surface, ground color, reflection or horizon",
     "No scenery or environment",
     "No people",
     "No license plates",

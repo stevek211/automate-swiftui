@@ -138,12 +138,16 @@ struct VehicleDetailView: View {
             .padding(.horizontal, 16)
             .padding(.bottom, 8)
 
-            VehicleImageView(vehicle: current, size: 224)
-                .frame(width: 224, height: 144)
-                .shadow(color: .black.opacity(0.1), radius: 3, x: 0, y: 4)
-                .shadow(color: .black.opacity(0.04), radius: 8, x: 0, y: 10)
-                // The photo has empty space above the car; pull it up under the name.
-                .padding(.top, -24)
+            // The photo brings its own ground shadow.
+            CarPhoto(vehicle: current) {
+                Image("car-illustration")
+                    .resizable()
+                    .aspectRatio(contentMode: .fit)
+                    .opacity(0.6)
+            }
+            .frame(width: 224, height: 224 / CarPhoto<EmptyView>.aspect)
+            .padding(.bottom, 8)
+            .accessibilityHidden(true) // the name is right above
 
             OdometerView(mileage: current.mileage)
                 .frame(minHeight: 73.4)

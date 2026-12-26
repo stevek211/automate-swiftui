@@ -14,7 +14,7 @@ import { carApiGet } from "../_shared/carapi.ts";
 import { ask, hasKey, IMAGE_MODEL, makeImage, OpenAIError, RESERVE } from "./openai.ts";
 import { ANGLES, CHECK_SCHEMA, checkPrompt, type Checks, imagePrompt, verdict } from "./prompt.ts";
 import { pickReference, type Reference, referencePrompt, type ReferenceSet } from "./references.ts";
-import { decodePNG, encodePNG, findCar, onGray, placeCar } from "./png.ts";
+import { decodePNG, encodePNG, findCar, hasShadow, onGray, placeCar } from "./png.ts";
 import {
   type Answer, ANSWER_INSTRUCTIONS, ANSWER_SCHEMA, buildSpec, cacheKey, type CatalogColor, catalogColors, parseRequest,
   type Request as CarRequest, type Spec, specKey,
@@ -24,6 +24,8 @@ declare const EdgeRuntime: { waitUntil(work: Promise<unknown>): void };
 
 const BUCKET = "car-images";
 const PHOTOS = "car-references";
+/// The error of a picture that is fine apart from its missing shadow. It is made once more, and used if that goes wrong.
+const NO_SHADOW = "no ground shadow";
 
 type Admin = ReturnType<typeof adminClient>;
 
@@ -101,6 +103,13 @@ async function referencePhotos(admin: Admin, spec: Spec, licenses: string[]): Pr
   return { reference, photos: await download(admin, rows.map((r) => r.path)) };
 }
 
+/// The last try, if only its shadow was missing: good enough to show when there is nothing better.
+async function shadowless(admin: Admin, key: string): Promise<string | null> {
+  const { data, error } = await admin.from("car_images").select("path, error").eq("cache_key", key).maybeSingle();
+  if (error) throw new Error(`car_images: ${error.message}`);
+  return data?.error === NO_SHADOW ? data.path : null;
+}
+
 /// One paid try at a picture. Always reports back, so the row is never left "working".
 async function make(admin: Admin, key: string, spec: Spec, angle: number, attempt: number, licenses: string[]) {
   const began = Date.now();
@@ -108,9 +117,10 @@ async function make(admin: Admin, key: string, spec: Spec, angle: number, attemp
     outcome: "error" as "ready" | "rejected" | "error",
     path: null as string | null, review: false, checks: null as unknown, error: null as string | null, free: false, dollars: 0,
   };
-  const { size, canvas, examples = [] } = ANGLES[angle];
-  let photosFailed: string | null = null;
+  const { size, canvas, examples = [], drawn } = ANGLES[angle];
+  let photosFailed: string | null = null, spare: string | null = null;
   try {
+    if (attempt > 1) spare = await shadowless(admin, key);
     // Without the examples the style would be off, so there is no picture yet and it is tried again later.
     const style = await download(admin, examples);
     // Without its photos a car still gets a picture, marked for a person to look at.
@@ -147,6 +157,11 @@ async function make(admin: Admin, key: string, spec: Spec, angle: number, attemp
         result.review = true;
         result.error = `not checked: ${e instanceof Error ? e.message : e}`;
       }
+      if (!drawn && result.outcome === "ready" && !hasShadow(placed)) {
+        result.review = true;
+        result.error = NO_SHADOW;
+        if (attempt === 1) result.outcome = "rejected";
+      }
     } catch (e) {
       result.error = e instanceof Error ? e.message : String(e);
     }
@@ -161,7 +176,14 @@ async function make(admin: Admin, key: string, spec: Spec, angle: number, attemp
     result.free = e instanceof OpenAIError ? e.free : !result.dollars; // stopped before anything was paid for
     if (e instanceof OpenAIError && !e.free && !result.dollars) result.dollars = RESERVE.image; // assume the worst
   }
-  if (photosFailed) {
+  if (spare && result.outcome !== "ready") {
+    result.outcome = "ready";
+    result.path = spare;
+    result.review = true;
+    result.error = `${NO_SHADOW}, and the next try failed: ${result.error}`;
+  }
+  // A try with no shadow keeps that exact error, which shadowless looks for.
+  if (photosFailed && !(result.outcome === "rejected" && result.error === NO_SHADOW)) {
     result.review = true;
     result.error = [photosFailed, result.error].filter(Boolean).join("; ");
   }
@@ -204,8 +226,12 @@ Deno.serve(async (req) => {
         return json({ status: "working", shades });
       case "working":
         return json({ status: "working", shades });
-      default:
+      default: {
+        // No second try for now (a limit, or switched off): show the one without a shadow meanwhile.
+        const path = await shadowless(admin, key);
+        if (path) return json({ status: "ready", url: admin.storage.from(BUCKET).getPublicUrl(path).data.publicUrl, shades });
         return json({ status: "unavailable", reason: claim.reason ?? claim.state, shades });
+      }
     }
   } catch (e) {
     console.error("car-image failed:", e);

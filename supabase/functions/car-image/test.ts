@@ -3,7 +3,7 @@
 // stand-ins, so this costs nothing and touches no project.
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import { PGlite } from "npm:@electric-sql/pglite@0.3";
-import { CANVAS, decodePNG, encodePNG, findCar, type Pixels, placeCar, SQUARE } from "./png.ts";
+import { CANVAS, decodePNG, encodePNG, findCar, hasShadow, type Pixels, placeCar, SQUARE } from "./png.ts";
 import { imagePrompt, verdict } from "./prompt.ts";
 import { pickReference, referencePrompt, type ReferenceSet } from "./references.ts";
 import { type Answer, buildSpec, cacheKey, parseRequest, pickColor, type Spec, specKey } from "./spec.ts";
@@ -20,6 +20,13 @@ function block(width: number, height: number, left: number, top: number, w: numb
   const data = new Uint8Array(width * height * 4);
   for (let y = top; y < top + h; y++) for (let x = left; x < left + w; x++) data.set([31, 95, 168, 255], (y * width + x) * 4);
   return { width, height, data };
+}
+
+/// The same, standing on a soft shadow.
+function shaded(p: Pixels): Pixels {
+  const car = findCar(p) as { left: number; top: number; width: number; height: number }, data = p.data.slice();
+  for (let y = car.top + car.height; y < car.top + car.height + 25; y++) for (let x = car.left + 100; x < car.left + car.width - 100; x++) data[(y * p.width + x) * 4 + 3] = 90;
+  return { ...p, data };
 }
 
 Deno.test("requests: real names pass, prompts and private fields don't", () => {
@@ -114,6 +121,14 @@ Deno.test("pictures: survive a round trip, and faults are caught", async () => {
   assert(Math.abs(tall.height - SQUARE.carHeight) <= 2 && Math.abs(tall.top + tall.height - SQUARE.ground) <= 2, JSON.stringify(tall));
 });
 
+Deno.test("pictures: a missing shadow is noticed", () => {
+  const bare = block(1536, 768, 140, 200, 1250, 400), box = { left: 140, top: 200, width: 1250, height: 400 };
+  assertEquals([hasShadow(placeCar(bare, box)), hasShadow(placeCar(shaded(bare), box))], [false, true]);
+  const s = buildSpec(M2, [], ANSWER);
+  assert(imagePrompt(s, 45).includes("ALWAYS include a soft contact shadow"));
+  assert(!/No visible floor|Fully transparent alpha background"/.test(imagePrompt(s, 45)));
+});
+
 Deno.test("the whole function", async (t) => {
   const db = new PGlite();
   // The parts of Supabase the migration expects.
@@ -129,7 +144,7 @@ Deno.test("the whole function", async (t) => {
   const people = [crypto.randomUUID(), crypto.randomUUID()];
   for (const p of people) await db.query("insert into auth.users values ($1)", [p]);
 
-  let images = 0, storageDown = false, prompts: string[] = [], sent: number[] = [], photosDown = false, picture = block(1536, 768, 140, 200, 1250, 400);
+  let images = 0, storageDown = false, prompts: string[] = [], sent: number[] = [], photosDown = false, picture = shaded(block(1536, 768, 140, 200, 1250, 400));
   let checks: Record<string, string> = { ...GOOD }, imageStatus = 200, answer: Answer = ANSWER;
   const files = new Map<string, Uint8Array>();
   let background: Promise<unknown>[] = [];
@@ -262,6 +277,35 @@ Deno.test("the whole function", async (t) => {
     await get({ ...M2, year: 2018 }); await settle();
     assertEquals((await one("select error from car_images where cache_key like '2018%'")).error, "the car is cut off at the edge");
     picture = good;
+  });
+  await t.step("a picture without its shadow is made once more, and never lost", async () => {
+    await db.exec("update car_image_settings set images_per_person = 50");
+    const good = picture, bare = block(1536, 768, 140, 200, 1250, 400);
+    const row = (year: number) => one(`select * from car_images where cache_key like '${year}%'`);
+    const twice = async (year: number, between: () => unknown) => {
+      const before = images, car = { ...M2, year };
+      picture = bare;
+      await get(car); await settle();
+      const first = await row(year);
+      assertEquals([first.status, first.error], ["queued", "no ground shadow"]);
+      await between();
+      await get(car); await settle();
+      const last = await get(car);
+      picture = good; checks = { ...GOOD }; imageStatus = 200;
+      return { first, last, made: images - before, now: await row(year) };
+    };
+    let r = await twice(2001, () => picture = good); // the second has one
+    assertEquals([r.last.status, r.made, r.now.needs_review, r.now.error, r.now.path !== r.first.path], ["ready", 2, false, null, true]);
+    r = await twice(2002, () => {}); // neither has one: used, for a person to look at
+    assertEquals([r.last.status, r.made, r.now.needs_review, r.now.error, r.now.path !== r.first.path], ["ready", 2, true, "no ground shadow", true]);
+    for (const [year, spoil] of [[2003, () => checks = { ...GOOD, view: "no" }], [2004, () => imageStatus = 429], [2005, () => imageStatus = 400]] as const) {
+      r = await twice(year, spoil); // the second is worse or never comes: the first is used
+      assertEquals([r.last.status, r.now.path, r.now.needs_review], ["ready", r.first.path, true]);
+      assert(String(r.now.error).startsWith("no ground shadow, and the next try failed"), String(r.now.error));
+    }
+    r = await twice(2006, () => db.exec("update car_image_settings set enabled = false")); // no second try allowed yet
+    assertEquals([r.last.status, r.last.url.endsWith(String(r.first.path)), r.made, r.now.status], ["ready", true, 1, "queued"]);
+    await db.exec("update car_image_settings set enabled = true");
   });
   await t.step("an outage costs nothing, uses up no try, and waits five minutes", async () => {
     const before = images, car = { ...M2, year: 2017 };

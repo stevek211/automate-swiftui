@@ -25,6 +25,9 @@ and factory paint. Small badges and wheel-center logos are slightly garbled up c
 
 - The function replies at once and works on in the background. The app asks again every 4 seconds.
 - Every car ends up at most 90% of the width with its lowest tire on the same line. Code does this, not the prompt, so it always holds.
+- Every studio photo should have a soft ground shadow, which is part of the picture: the app adds none. `hasShadow` (`png.ts`) counts dark,
+  partly see-through pixels low in the picture. Without a shadow the picture is made once more (error `no ground shadow`), and the
+  first one is used if the second goes wrong or isn't allowed yet. Garage illustrations aren't checked for this.
 - The phone keeps each picture and asks once a day whether there is a better one. A dropped connection doesn't end the
   wait, and a passing failure is tried again after 5 minutes. Reasons are in the device log, category `CarImage`.
 - Two pictures per car, in two styles: 45 (studio photo, front three-quarter, nose left) on Home and the car's page, and 0
@@ -94,7 +97,7 @@ write the tables. Deleting an account removes that person's usage counts; the pi
 | Risk | What helps | What's left |
 |---|---|---|
 | Wrong wheels, badges or facelift | Generation, the model years with the same front end, and a pickup's cab are in the prompt; doubts flagged | The main risk. In a test of 15 Toyotas, a 2025 Corolla got the pre-2023 grille in most tries whatever the wording, and the checking model passed one. Reference photos fixed it, for the 55 cars we have photos of (section 10) |
-| Checking model misses a fault | Transparency, cropping and size are checked by code | View, doors and generation are a model's opinion |
+| Checking model misses a fault | Transparency, cropping, size and the shadow are checked by code | View, doors and generation are a model's opinion |
 | Color a bit off | RGB value in the prompt when known | Metallic paint varies with light |
 | Runaway cost | $5 a day, 12 new pictures (6 cars) per person per day, 2 tries each, off switch | Set a budget in OpenAI too |
 | Supabase stops a slow job | Taken over after 5 minutes, up to 2 tries | The free plan's time limit is close to OpenAI's 2 minutes |
