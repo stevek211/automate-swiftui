@@ -1,4 +1,4 @@
-# Car pictures: OpenAI instead of IMAGIN.studio
+# Car pictures
 
 Status (2026-12-26): on `main`, and deployed to **dev** and **production**, with the Garage illustrations (section 11). Both have
 every photo set of the library (section 10) in the database. Dev may use every license. Production may use only public domain
@@ -8,9 +8,9 @@ and factory paint. Small badges and wheel-center logos are slightly garbled up c
 
 ## 1. What was there
 
-- The app built an IMAGIN.studio web address from year, make, model, body style and color, and showed it directly:
+- The app showed another company's stock pictures directly, by year, make, model, body style and color:
   no backend, no saved copies, trim ignored.
-- It used IMAGIN's free demo key. Those photos now come back with a large IMAGIN watermark, on `main` as well.
+- Those pictures came from a free demo and carried a large watermark.
 - Already in place and reused: sign-in checks for Edge Functions, CarAPI (factory color names with RGB values, but
   **no paint codes**), VIN lookup for trim and body style, Supabase storage.
 - CarAPI's free plan covers 2015-2020 only. Cars outside that get no factory color list.
@@ -90,7 +90,6 @@ write the tables. Deleting an account removes that person's usage counts; the pi
 1. Deploy to dev (below) and try 20-30 varied cars. Look at each one.
 2. Tune the prompt. Raise `image_version` to remake them.
 3. Deploy to prod **before** releasing the app. Until then the app shows the car illustration.
-4. IMAGIN is already gone from this branch, since its photos are watermarked.
 
 ## 9. Risks
 
