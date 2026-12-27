@@ -19,6 +19,11 @@ extension Font {
         .custom(weight.fontName, size: size)
     }
 
+    /// Audiowide, used only for the REEVVV wordmark on Home.
+    static func audiowide(size: CGFloat) -> Font {
+        .custom("Audiowide-Regular", size: size)
+    }
+
     /// Quicksand at `size` by default, scaling with the user's Dynamic Type
     /// setting like the system text style closest to that size.
     static func quicksandScaled(_ weight: QuicksandWeight, size: CGFloat) -> Font {

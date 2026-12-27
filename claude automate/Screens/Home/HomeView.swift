@@ -5,6 +5,7 @@ import SwiftUI
 private extension Color {
     static var homeInk: Color { theme.heading }              // headings, values
     static var homeInkSoft: Color { theme.heading.opacity(0.8) }
+    static var homeTopBarIcon: Color { Color(hex: "3C3C43") } // neutral charcoal, same in every palette
     static var homeSubtitle: Color { theme.mutedText }
     static var homeLabel: Color { theme.mutedText }
     static var homeHairline: Color { theme.hairline }
@@ -78,12 +79,12 @@ struct HomeView: View {
     /// Name on the left, plain icons on the right.
     private func header(vehicle: Vehicle?) -> some View {
         HStack(spacing: 4) {
-            // Temporary text until there's a real logo.
-            Text("Reevvv")
-                .font(.system(size: 28, weight: .black, design: .serif))
-                .tracking(-0.8)
-                .foregroundStyle(Color.homeInk)
+            Text("REEVVV")
+                .font(.audiowide(size: 24))
+                .tracking(1.44) // 6%
+                .foregroundStyle(Color.homeInkSoft)
                 .lineLimit(1)
+                .accessibilityLabel("Reevvv") // so VoiceOver doesn't spell out the capitals
                 .accessibilityAddTraits(.isHeader)
             Spacer()
             // Nothing to switch between with one car; Garage has "Add Another Car".
@@ -105,7 +106,7 @@ struct HomeView: View {
     private func bellButton(alertCount: Int) -> some View {
         Button { appState.showServiceAlerts = true } label: {
             Image("home-topbar-bell")
-                .foregroundStyle(Color.homeInk)
+                .foregroundStyle(Color.homeTopBarIcon)
                 .frame(width: 44, height: 44)
                 .overlay(alignment: .topTrailing) {
                     if alertCount > 0 {
@@ -644,7 +645,7 @@ private struct VehicleSwitcherButton: View {
             }
         } label: {
             Image("home-topbar-car-switcher")
-                .foregroundStyle(Color.homeInk)
+                .foregroundStyle(Color.homeTopBarIcon)
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }
