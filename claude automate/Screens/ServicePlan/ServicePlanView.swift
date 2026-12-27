@@ -129,11 +129,6 @@ struct ServicePlanView: View {
                         .padding(.horizontal, 20)
                         .padding(.bottom, 20)
                 }
-                if usesDealerMileages {
-                    ScheduleLabelBanner(label: "\(vehicle.make) leaves timing to your dashboard, so some mileages here are estimates. If your dashboard shows a message first, follow that.")
-                        .padding(.horizontal, 20)
-                        .padding(.bottom, 20)
-                }
                 statsRow
                 dividerLine
                 onRecordRow
@@ -179,6 +174,9 @@ struct ServicePlanView: View {
             Text(vehicle.model)
                 .font(.quicksand(.semibold, size: 18))
                 .foregroundStyle(ServicePlanPalette.textPrimary)
+            if usesDealerMileages {
+                MaintenanceMinderNote(make: vehicle.make, sources: sources)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 20)
@@ -440,27 +438,11 @@ struct ServicePlanView: View {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
                             ForEach(milestone.replacements) { item in
-                                Text(item.name)
-                                    .font(.quicksand(.regular, size: 13))
-                                    .foregroundStyle(ServicePlanPalette.tealDeep)
-                                    .padding(.horizontal, 14)
-                                    .padding(.vertical, 7)
-                                    .background(ServicePlanPalette.bg)
-                                    .clipShape(Capsule())
-                                    .overlay(
-                                        Capsule()
-                                            .strokeBorder(ServicePlanPalette.chipSage, lineWidth: 0.5)
-                                    )
+                                ReplacementChip(item: item)
                             }
                         }
                     }
                     .padding(.bottom, 16)
-                }
-
-                // The oil mileage varies most between dealers, so the spread is always in view.
-                if let oil = milestone.dueItems.first(where: { $0.category == "oil" }), let note = oil.typicalMileageNote {
-                    ServiceItemNote(text: "\(oil.name): \(note.prefix(1).lowercased() + note.dropFirst())")
-                        .padding(.bottom, 16)
                 }
 
                 // Log this service button
@@ -838,7 +820,8 @@ struct ServicePlanView: View {
             return "We couldn't find a guide from \(vehicle.make), so these mileages come from dealer and repair sites that agree."
         }
         if usesDealerMileages {
-            return "Based on \(vehicle.make)'s guide, which leaves most timing to your dashboard. Mileages marked as estimates are what dealers and car sites usually say."
+            // Only Honda and Acura get these mileages, and Maintenance Minder is their name for the reminder.
+            return "Your \(vehicle.make) lets you know when it needs service through Maintenance Minder. We include estimated mileages to help you plan ahead, but your dashboard reminders take priority."
         }
         if usesTypicalIntervals {
             return "Based on manufacturer recommendations. Your car uses a dashboard maintenance reminder instead of fixed mileages for some services, so those are shown at typical intervals."
@@ -964,6 +947,137 @@ private struct SourceLinkRow: View {
 }
 
 // MARK: - Odometer Edit Sheet
+
+/// A part to replace. When its mileage is an estimate, an ⓘ opens the usual range.
+private struct ReplacementChip: View {
+    let item: ServicePlanItem
+    @State private var showInterval = false
+
+    var body: some View {
+        if let interval = item.typicalIntervalText {
+            Button { showInterval = true } label: { chip(hasInfo: true) }
+                .buttonStyle(.plain)
+                .accessibilityHint(interval)
+                .popover(isPresented: $showInterval) {
+                    Text(interval)
+                        .font(.quicksand(.medium, size: 13))
+                        .foregroundStyle(ServicePlanPalette.textPrimary)
+                        .fixedSize()
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 12)
+                        .presentationCompactAdaptation(.popover)
+                        .presentationBackground(ServicePlanPalette.cardBg) // the default lets the card's text show through
+                }
+        } else {
+            chip(hasInfo: false)
+        }
+    }
+
+    private func chip(hasInfo: Bool) -> some View {
+        HStack(spacing: 6) {
+            Text(item.name)
+                .font(.quicksand(.regular, size: 13))
+            if hasInfo {
+                Image(systemName: "info.circle")
+                    .font(.system(size: 12))
+                    .accessibilityHidden(true)
+            }
+        }
+        .foregroundStyle(ServicePlanPalette.tealDeep)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 7)
+        .background(ServicePlanPalette.bg)
+        .clipShape(Capsule())
+        .overlay(Capsule().strokeBorder(ServicePlanPalette.chipSage, lineWidth: 0.5))
+    }
+}
+
+/// Honda and Acura: one quiet line under the car's name. The rest is in the sheet it opens.
+private struct MaintenanceMinderNote: View {
+    let make: String
+    let sources: [OEMScheduleSource]
+    @State private var showDetails = false
+
+    var body: some View {
+        Button { showDetails = true } label: {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Image(systemName: "info.circle")
+                    .font(.system(size: 12))
+                    .accessibilityHidden(true)
+                Text("\(make) uses Maintenance Minder, so most service mileages are estimates. \(Text("Learn more").fontWeight(.semibold).foregroundStyle(ServicePlanPalette.teal))")
+                    .font(.quicksand(.medium, size: 13))
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .foregroundStyle(ServicePlanPalette.textMuted)
+            .padding(.top, 8)
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .topLeading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .sheet(isPresented: $showDetails) { MaintenanceMinderSheet(make: make, sources: sources) }
+    }
+}
+
+private struct MaintenanceMinderSheet: View {
+    let make: String
+    let sources: [OEMScheduleSource]
+    @Environment(\.dismiss) private var dismiss
+    @State private var height: CGFloat = 320
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                HStack(spacing: 0) {
+                    Text("How \(make) schedules maintenance")
+                        .font(.quicksand(.medium, size: 20))
+                        .foregroundStyle(ServicePlanPalette.textPrimary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8) // narrower phones
+                        .accessibilityAddTraits(.isHeader)
+                    Spacer(minLength: 8)
+                    Button { dismiss() } label: {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(ServicePlanPalette.textMuted)
+                            .frame(width: 32, height: 32)
+                            .background(ServicePlanPalette.neutralChipBg)
+                            .clipShape(Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Close")
+                }
+                Text("\(make) uses Maintenance Minder, a built-in system that monitors your driving conditions and alerts you on your dashboard when service is due.")
+                VStack(alignment: .leading, spacing: 8) {
+                    Image(make.lowercased() == "acura" ? "maintenance-minder-acura" : "maintenance-minder-honda")
+                        .resizable()
+                        .scaledToFit()
+                        .clipShape(RoundedRectangle(cornerRadius: 8))
+                        .accessibilityLabel("Dashboard showing a wrench, a service due soon message, and maintenance codes")
+                    Text("Example of a Maintenance Minder reminder. Your dashboard may look different.")
+                        .font(.quicksand(.medium, size: 12))
+                }
+                Text("Because of this, \(make)’s maintenance guide doesn’t specify fixed mileage intervals for most services.")
+                Text("To help you plan ahead, Reevvv provides mileage estimates based on common dealership recommendations.")
+                Text("Your dashboard reminders take priority over these estimates.")
+                    .font(.quicksand(.bold, size: 15))
+                ForEach(sources.filter { !$0.name.isEmpty }) { SourceLinkRow(source: $0) }
+            }
+            .font(.quicksand(.medium, size: 15))
+            .foregroundStyle(ServicePlanPalette.textMuted)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 20)
+            .padding(.top, 28)
+            .padding(.bottom, 16)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .presentationDetents([.height(height)])
+        .presentationDragIndicator(.visible)
+        .presentationBackground(.white)
+    }
+}
 
 /// Owns its keyboard focus, so focus ends with the sheet instead of lingering
 /// on the Service Plan screen and flashing the keyboard back up after dismissal.

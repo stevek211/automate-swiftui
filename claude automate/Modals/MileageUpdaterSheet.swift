@@ -55,14 +55,9 @@ struct MileageUpdaterSheet: View {
     }
 
     private func lastUpdatedHint(_ vehicle: Vehicle) -> String {
-        guard let updated = vehicle.mileageUpdatedAt else {
+        guard let when = vehicle.mileageUpdatedAgo() else {
             return "Check the number on your dashboard. Keeping it current keeps your service plan accurate."
         }
-        let formatter = RelativeDateTimeFormatter()
-        formatter.unitsStyle = .full
-        let when = Calendar.current.isDateInToday(updated)
-            ? "today"
-            : formatter.localizedString(for: updated, relativeTo: .now)
         return "Last updated \(when). Check the number on your dashboard — keeping it current keeps your service plan accurate."
     }
 

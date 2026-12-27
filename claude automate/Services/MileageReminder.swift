@@ -19,14 +19,9 @@ enum MileageReminder {
         }
     }
 
-    static func daysSinceUpdate(_ vehicle: Vehicle, now: Date = .now) -> Int? {
-        guard let updated = vehicle.mileageUpdatedAt else { return nil }
-        return Calendar.current.dateComponents([.day], from: updated, to: now).day
-    }
-
     /// Stale after `staleAfterDays`, or when we don't know when it was last updated.
     static func isStale(_ vehicle: Vehicle, now: Date = .now) -> Bool {
-        guard let days = daysSinceUpdate(vehicle, now: now) else { return true }
+        guard let days = vehicle.daysSinceMileageUpdate(now: now) else { return true }
         return days >= staleAfterDays
     }
 

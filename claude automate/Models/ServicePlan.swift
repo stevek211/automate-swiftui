@@ -77,8 +77,8 @@ struct ServicePlanItem: Identifiable, Hashable {
     var note: String? = nil
     /// Only needed when `note` applies, so it isn't counted or logged as due.
     var isConditional = false
-    /// See `OEMScheduleItemInput.typicalMileageNote`.
-    var typicalMileageNote: String? = nil
+    /// See `OEMScheduleItemInput.typicalIntervalText`.
+    var typicalIntervalText: String? = nil
 }
 
 struct ServicePlanMilestone: Identifiable, Hashable {

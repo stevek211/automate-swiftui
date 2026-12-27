@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 
 // MARK: - Home palette (Figma "Automate — Screens & Type" › Home, node 3:2)
@@ -19,6 +20,9 @@ struct HomeView: View {
     /// Which Vehicle Detail tab to push; nil = not showing.
     @State private var detailDestination: VehicleDetailView.MaintenanceView?
     @State private var showServicePlan = false
+    @Environment(\.scenePhase) private var scenePhase
+    /// Moves on when the app is reopened or a new day starts, so "last updated today" can't linger.
+    @State private var now = Date.now
 
     var body: some View {
         ScrollView {
@@ -34,6 +38,8 @@ struct HomeView: View {
         }
         .scrollIndicators(.hidden)
         .appBackground()
+        .onChange(of: scenePhase) { _, phase in if phase == .active { now = .now } }
+        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: RunLoop.main)) { _ in now = .now }
         .toolbar(.hidden, for: .navigationBar)
         .navigationDestination(item: $detailDestination) { tab in
             if let vehicle = appState.selectedVehicle ?? appState.vehicles.first {
@@ -53,7 +59,7 @@ struct HomeView: View {
     // MARK: - Layout
 
     private func content(for vehicle: Vehicle) -> some View {
-        let summary = HomeVehicleSummary(vehicle: vehicle, appState: appState)
+        let summary = HomeVehicleSummary(vehicle: vehicle, appState: appState, now: now)
 
         return VStack(alignment: .leading, spacing: 0) {
             header(vehicle: vehicle)
@@ -189,7 +195,7 @@ struct HomeView: View {
         .homeCard(cornerRadius: 20)
     }
 
-    /// Fresh: "Odometer updated 3 weeks ago · Update". After 28 days: a one-tap check-in.
+    /// Fresh: "Odometer last updated 3 days ago · Update". After 28 days: a one-tap check-in.
     @ViewBuilder
     private func mileageFreshnessRow(_ summary: HomeVehicleSummary, vehicle: Vehicle) -> some View {
         if summary.mileageIsStale {
@@ -498,17 +504,8 @@ struct HomeVehicleSummary {
         estimatedMileage = MileageReminder.estimatedMileage(for: vehicle, now: now)
         annualMiles = MileageReminder.annualMiles(for: vehicle)
 
-        if let updated = vehicle.mileageUpdatedAt {
-            if Calendar.current.isDate(updated, inSameDayAs: now) {
-                mileageUpdatedText = "Odometer updated today"
-            } else {
-                let formatter = RelativeDateTimeFormatter()
-                formatter.unitsStyle = .full
-                mileageUpdatedText = "Odometer updated \(formatter.localizedString(for: updated, relativeTo: now))"
-            }
-        } else {
-            mileageUpdatedText = "Odometer not confirmed yet"
-        }
+        mileageUpdatedText = vehicle.mileageUpdatedAgo(now: now).map { "Odometer last updated \($0)" }
+            ?? "Odometer not confirmed yet"
 
         statusText = appState.statusSummary(for: vehicle.id)
         opensLogbook = appState.maintenanceItems(for: vehicle.id).isEmpty && !appState.canTellWhatsDue(for: vehicle.id)

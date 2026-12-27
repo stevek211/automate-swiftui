@@ -135,6 +135,29 @@ checkCount("nor is 'Not checked' in a visit saved before", plan, oldVisit, 2)
 let both = [svc("Drive belt", every: 7_500), svc("Drive belt", "inspect", every: 7_500)]
 checkCount("replaced, but its inspection not checked", both, [visit("Drive belt", 22_100, for: 22_500), inspected("Drive belt", "Not checked")], 1)
 
+// How long ago the odometer was updated: calendar days, not hours
+func checkAgo(_ what: String, _ updated: String?, _ now: String, _ want: String?, phoneIn zone: String = "America/Chicago") {
+    var calendar = Calendar(identifier: .gregorian); calendar.timeZone = TimeZone(identifier: "America/Chicago")!
+    let parser = DateFormatter(); parser.locale = Locale(identifier: "en_US_POSIX")
+    parser.calendar = calendar; parser.timeZone = calendar.timeZone; parser.dateFormat = "yyyy-MM-dd HH:mm"
+    var c = car(31_000); c.mileageUpdatedAt = updated.map { parser.date(from: $0)! }
+    let moment = parser.date(from: now)!
+    calendar.timeZone = TimeZone(identifier: zone)! // times above are Chicago's; the phone may be elsewhere
+    let got = c.mileageUpdatedAgo(now: moment, calendar: calendar)
+    if got != want { failures += 1; print("FAIL \(what): got \(got ?? "nothing")") } else { print("ok   \(what)") }
+}
+checkAgo("updated this morning", "2026-12-27 00:05", "2026-12-27 23:55", "today")
+checkAgo("late last night is yesterday", "2026-12-26 23:00", "2026-12-27 08:00", "yesterday")
+checkAgo("two dates ago, under 48 hours", "2026-12-25 23:00", "2026-12-27 08:00", "2 days ago")
+checkAgo("over a week stays in days", "2026-12-17 12:00", "2026-12-27 08:00", "10 days ago")
+checkAgo("across the new year", "2026-12-30 12:00", "2027-01-02 08:00", "3 days ago")
+checkAgo("across the clocks changing", "2026-03-07 12:00", "2026-03-09 00:30", "2 days ago")
+checkAgo("clock set back since", "2026-12-28 12:00", "2026-12-27 08:00", "today")
+checkAgo("one Chicago day, but past midnight in between in London", "2026-12-26 17:00", "2026-12-26 19:00", "yesterday", phoneIn: "Europe/London")
+checkAgo("overnight in Chicago, same day in Honolulu", "2026-12-26 23:00", "2026-12-27 01:00", "today", phoneIn: "Pacific/Honolulu")
+checkAgo("5 days, then opened in Tokyo", "2026-12-21 20:00", "2026-12-26 20:00", "5 days ago", phoneIn: "Asia/Tokyo")
+checkAgo("never recorded", nil, "2026-12-27 08:00", nil)
+
 // Ids and older saved data
 let savedBefore = #"{"id":"49C87D89-03C4-450C-9DBB-9E11E5FFD003","vehicleId":"49C87D89-03C4-450C-9DBB-9E11E5FFD003","name":"Oil","date":0,"mileage":1,"cost":0,"category":"Oil"}"#
 if (try? JSONDecoder().decode(ServiceLog.self, from: Data(savedBefore.utf8))) == nil { failures += 1; print("FAIL older saved logs load") } else { print("ok   older saved logs load") }
@@ -153,6 +176,11 @@ let hondaRange = OEMScheduleItemInput.make(name: "Transmission fluid", action: "
                                            firstDueMiles: nil, subsequentIntervalMiles: nil, timing: .dashboard, rangeMiles: [30_000, 90_000])
 let hondaBrakeFluid = OEMScheduleItemInput.make(name: "Brake fluid", action: "replace", category: "", type: "recurring", intervalMiles: nil,
                                                 firstDueMiles: nil, subsequentIntervalMiles: nil, intervalMonths: 36, timing: .dashboard)
+var ranged = hondaTires; ranged.rangeMiles = [5_000, 10_000]
+ok("an estimate with a range shows it", ranged.typicalIntervalText == "Typical interval: 5,000–10,000 miles")
+var rangedOnce = hondaCoolant; rangedOnce.rangeMiles = [30_000, 60_000]
+ok("a one-time estimate's range is for later changes", rangedOnce.typicalIntervalText == "Typical interval after this: 30,000–60,000 miles")
+ok("no range, nothing to show", hondaTires.typicalIntervalText == nil && hondaRange.typicalIntervalText == nil)
 let civic = [typical("Oil & filter change", every: 7_500, category: "oil"), hondaTires, typical("Engine air filter", every: 30_000),
              typical("Spark plugs", every: 100_000), hondaCoolant, hondaRange, hondaBrakeFluid]
 let civicItems = ServiceStatus.items(for: car(101_000), schedule: civic, logs: [])

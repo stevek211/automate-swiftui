@@ -30,7 +30,7 @@ enum ServicePlanBuilder {
                     ServicePlanItem(
                         name: input.name, action: input.action, category: input.category,
                         note: input.note, isConditional: input.conditional ?? false,
-                        typicalMileageNote: input.typicalMileageNote
+                        typicalIntervalText: input.typicalIntervalText
                     )
                 )
             }

@@ -44,6 +44,14 @@ extension OEMScheduleItemInput {
         return [intervalMiles, firstDueMiles, subsequentIntervalMiles].allSatisfy { ($0 ?? 0) <= 0 }
     }
 
+    /// "Typical interval: 5,000–10,000 miles", when the mileage is what dealers usually say.
+    var typicalIntervalText: String? {
+        guard typicalMileageNote != nil, let rangeMiles, rangeMiles.count == 2 else { return nil }
+        let span = "\(rangeMiles[0].formatted())–\(rangeMiles[1].formatted()) miles"
+        // A one-time service's range is for the changes after the first.
+        return (type == .oneTime ? "Typical interval after this: " : "Typical interval: ") + span
+    }
+
     /// The guide's wording for a time-only service: "Every 3 years",
     /// "At 3 years, then every 2 years". nil for services with a mileage.
     var timeIntervalText: String? {

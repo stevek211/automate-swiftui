@@ -135,8 +135,10 @@ struct VehicleDetailView: View {
                 .font(.quicksandScaled(.bold, size: 18))
                 .foregroundStyle(Color.vdInk)
                 .multilineTextAlignment(.center)
-            .padding(.horizontal, 16)
-            .padding(.bottom, 8)
+                // Lines up with the top bar's 44pt circles, and stays clear of them.
+                .frame(minHeight: 44)
+                .padding(.horizontal, 68)
+                .padding(.bottom, 26.5)
 
             // The photo brings its own ground shadow.
             CarPhoto(vehicle: current) {
@@ -153,7 +155,7 @@ struct VehicleDetailView: View {
                 .frame(minHeight: 73.4)
         }
         .frame(maxWidth: .infinity)
-        .padding(.top, 48)
+        .padding(.top, 8)  // same as topBar
         .padding(.bottom, 64)
         .background(
             LinearGradient(colors: [.vdHeroTop, .vdPage], startPoint: .top, endPoint: .bottom)

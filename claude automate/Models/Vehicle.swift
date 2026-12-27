@@ -20,6 +20,21 @@ struct Vehicle: Identifiable, Hashable, Codable {
     /// When `mileage` was last entered or updated. nil for vehicles saved
     /// before this was tracked (decodes as nil from older persisted data).
     var mileageUpdatedAt: Date? = nil
+    /// Calendar days since then, so last night counts as 1 this morning. nil when unknown.
+    func daysSinceMileageUpdate(now: Date = .now, calendar: Calendar = .current) -> Int? {
+        guard let updated = mileageUpdatedAt else { return nil }
+        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: updated), to: calendar.startOfDay(for: now)).day
+        return days.map { max(0, $0) }
+    }
+    /// "today", "yesterday" or "5 days ago". nil when unknown.
+    func mileageUpdatedAgo(now: Date = .now, calendar: Calendar = .current) -> String? {
+        switch daysSinceMileageUpdate(now: now, calendar: calendar) {
+        case nil: nil
+        case 0: "today"
+        case 1: "yesterday"
+        case let days?: "\(days) days ago"
+        }
+    }
     /// One of `bodyStyleOptions`, from the VIN lookup or the picker. Picks the
     /// right body in the car picture; nil when unknown.
     var bodyStyle: String? = nil
