@@ -141,5 +141,35 @@ if (try? JSONDecoder().decode(ServiceLog.self, from: Data(savedBefore.utf8))) ==
 let ids = (0..<2).map { _ in ServiceStatus.items(for: car(42_000), schedule: [oil, trans, oil], logs: []).map(\.id) }
 if ids[0] != ids[1] || Set(ids[0]).count != 3 { failures += 1; print("FAIL ids are stable and unique") } else { print("ok   ids are stable and unique") }
 
+// Honda and Acura: the dashboard decides, so mileages are what dealers usually say
+func ok(_ what: String, _ passed: Bool) { if !passed { failures += 1 }; print("\(passed ? "ok  " : "FAIL") \(what)") }
+let estimate = "Estimate, not from Honda"
+func typical(_ name: String, _ action: String = "replace", every: Int?, first: Int? = nil, category: String = "") -> OEMScheduleItemInput {
+    .make(name: name, action: action, category: category, type: every == nil ? "one_time" : "recurring", intervalMiles: every,
+          firstDueMiles: first ?? every, subsequentIntervalMiles: nil, note: estimate, typicalMileageNote: estimate)
+}
+let hondaTires = typical("Tire rotation", "rotate", every: 7_500), hondaCoolant = typical("Engine coolant", every: nil, first: 120_000)
+let hondaRange = OEMScheduleItemInput.make(name: "Transmission fluid", action: "replace", category: "", type: "recurring", intervalMiles: nil,
+                                           firstDueMiles: nil, subsequentIntervalMiles: nil, timing: .dashboard, rangeMiles: [30_000, 90_000])
+let hondaBrakeFluid = OEMScheduleItemInput.make(name: "Brake fluid", action: "replace", category: "", type: "recurring", intervalMiles: nil,
+                                                firstDueMiles: nil, subsequentIntervalMiles: nil, intervalMonths: 36, timing: .dashboard)
+let civic = [typical("Oil & filter change", every: 7_500, category: "oil"), hondaTires, typical("Engine air filter", every: 30_000),
+             typical("Spark plugs", every: 100_000), hondaCoolant, hondaRange, hondaBrakeFluid]
+let civicItems = ServiceStatus.items(for: car(101_000), schedule: civic, logs: [])
+ok("no history: nothing is called overdue", civicItems.count == 5 && !civicItems.contains { $0.status == .overdue })
+check("no history: tire rotation is 'no record'", item(hondaTires, 100_000), .noRecord)
+check("a known rotation can become overdue", item(hondaTires, 100_000, [log("Tire Rotation", 90_000)]), .overdue, 97_500)
+check("coolant comes up at 120,000", item(hondaCoolant, 119_000), .dueSoon, 120_000)
+check("coolant done: no made-up next mileage", item(hondaCoolant, 125_000, [log("Coolant Flush", 120_500)]), .onTrack)
+ok("every estimate says so", civicItems.allSatisfy { $0.description.contains(estimate) })
+check("a range gives no status", item(hondaRange, 100_000), nil)
+let civicPlan = ServicePlanBuilder.build(items: civic, currentMileage: 100_000)
+ok("timeline: next is 105,000, then 112,500 and 120,000", Array(civicPlan.upcomingMilestones.map(\.mileage).prefix(3)) == [105_000, 112_500, 120_000])
+ok("timeline: 120,000 has oil, tires, air filter and coolant", civicPlan.milestones.first { $0.mileage == 120_000 }?.items.count == 4)
+ok("timeline: ranges and time limits stay off it", !civicPlan.milestones.flatMap(\.items).contains { ["Transmission fluid", "Brake fluid"].contains($0.name) })
+ok("brake fluid shows the guide's limit", hondaBrakeFluid.timeIntervalText == "At least every 3 years")
+let savedSchedule = #"{"name":"Tire rotation","action":"rotate","category":"tires","type":"recurring","severeOnly":false,"timing":"dashboard"}"#
+ok("older saved schedules load", (try? JSONDecoder().decode(OEMScheduleItemInput.self, from: Data(savedSchedule.utf8)))?.timing == .dashboard)
+
 print(failures == 0 ? "\nAll passed" : "\n\(failures) failed")
 exit(failures == 0 ? 0 : 1)

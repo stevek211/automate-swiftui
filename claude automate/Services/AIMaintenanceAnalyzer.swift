@@ -30,6 +30,8 @@ enum AIMaintenanceAnalyzer {
         var guide_note: String? = nil
         var conditional: Bool? = nil
         var timing: OEMScheduleItemInput.Timing? = nil
+        var typicalMileageNote: String? = nil
+        var rangeMiles: [Int]? = nil
 
         var repeatMiles: Int? { interval_miles ?? subsequent_interval_miles }
     }
@@ -64,7 +66,8 @@ enum AIMaintenanceAnalyzer {
                 subsequent_interval_miles: item.type == "recurring_after_first" ? item.everyMiles : nil,
                 subsequent_interval_months: nil,
                 severe_only: nil, severe_condition: nil, category: item.category, notes: nil,
-                guide_note: item.note, timing: item.timing
+                guide_note: item.note, timing: item.timing,
+                typicalMileageNote: item.typicalMileageNote, rangeMiles: item.rangeMiles
             )
         }
         let schedule = OEMScheduleResponse(sources: [], maintenance_items: items)
@@ -125,7 +128,9 @@ enum AIMaintenanceAnalyzer {
                 note: item.guide_note,
                 conditional: item.conditional,
                 intervalMonths: item.type == "one_time" ? nil : everyMonths,
-                firstDueMonths: firstMonths ?? (item.type == "one_time" ? everyMonths : nil)
+                firstDueMonths: firstMonths ?? (item.type == "one_time" ? everyMonths : nil),
+                timing: item.timing,
+                rangeMiles: item.rangeMiles
             )
         }
 
@@ -149,7 +154,9 @@ enum AIMaintenanceAnalyzer {
             severeOnly: item.severe_only ?? false,
             note: item.guide_note,
             conditional: item.conditional,
-            timing: item.timing
+            timing: item.timing,
+            typicalMileageNote: item.typicalMileageNote,
+            rangeMiles: item.rangeMiles
         )
     }
 }

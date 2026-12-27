@@ -67,7 +67,7 @@ enum ServiceStatus {
         switch last {
         case .at(let miles, let isEstimate, _):
             history = "Last done at \(isEstimate ? "around " : "")\(miles.formatted()) miles\(isEstimate ? ", going by your answer" : "")."
-            guard let interval, interval > 0 else { return (.onTrack, nil, history + " It's only scheduled once.") }
+            guard let interval, interval > 0 else { return (.onTrack, nil, history + (entry.typicalMileageNote == nil ? " It's only scheduled once." : "")) }
             // Done long before the first scheduled time: that first time still stands.
             due = miles < first ? max(first, miles + interval) : miles + interval
         case .never:

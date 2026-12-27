@@ -30,10 +30,12 @@ struct ServicePlanView: View {
     private var usesTypicalIntervals = false
     /// No source gives this car's oil mileage, so a typical one is shown (see CarScheduleService).
     private var usesTypicalOil = false
+    /// The carmaker leaves timing to the dashboard, so some mileages are what dealers usually say.
+    private var usesDealerMileages = false
     /// Services the guide schedules only by time, so they have no place on the mileage timeline.
     private var timeBasedServices: [TimeBasedService] = []
     /// Services the car's dashboard decides, and ones we couldn't settle. No mileage is shown for either.
-    private var dashboardServices: [String] = []
+    private var dashboardServices: [DashboardService] = []
     private var unknownServices: [String] = []
 
     @Environment(AppState.self) private var appState
@@ -73,12 +75,14 @@ struct ServicePlanView: View {
         self.minimumMileage = vehicle.mileage
         self.usesTypicalIntervals = oemItems.contains { $0.usesTypicalInterval && !($0.severeOnly && !severeDuty) }
         self.usesTypicalOil = oemItems.contains { $0.category == "oil" && $0.note?.hasPrefix("Typical mileage") == true }
+        self.usesDealerMileages = oemItems.contains { $0.typicalMileageNote != nil }
         self.timeBasedServices = oemItems.compactMap { item in
             guard let interval = item.timeIntervalText, !(item.conditional ?? false),
                   !item.severeOnly || severeDuty else { return nil }
             return TimeBasedService(name: item.name, action: item.action, category: item.category, interval: interval)
         }
-        self.dashboardServices = oemItems.filter { $0.timing == .dashboard }.map(\.name)
+        self.dashboardServices = oemItems.filter { $0.timing == .dashboard && !$0.isTimeOnly }
+            .map { DashboardService(name: $0.name, action: $0.action, category: $0.category, rangeMiles: $0.rangeMiles) }
         self.unknownServices = oemItems.filter { $0.timing == .unknown }.map(\.name)
         self._currentMileage = State(initialValue: vehicle.mileage)
     }
@@ -122,6 +126,11 @@ struct ServicePlanView: View {
                 vehicleHeader
                 if let label = sources.compactMap(\.label).first {
                     ScheduleLabelBanner(label: label)
+                        .padding(.horizontal, 20)
+                        .padding(.bottom, 20)
+                }
+                if usesDealerMileages {
+                    ScheduleLabelBanner(label: "\(vehicle.make) leaves timing to your dashboard, so some mileages here are estimates. If your dashboard shows a message first, follow that.")
                         .padding(.horizontal, 20)
                         .padding(.bottom, 20)
                 }
@@ -336,11 +345,7 @@ struct ServicePlanView: View {
             }
 
             if !dashboardServices.isEmpty {
-                ServicesWithoutMileage(
-                    title: "YOUR DASHBOARD DECIDES",
-                    detail: "Your car tells you when these are due.",
-                    names: dashboardServices
-                )
+                DashboardServicesSection(services: dashboardServices)
             }
 
             if !unknownServices.isEmpty {
@@ -450,6 +455,12 @@ struct ServicePlanView: View {
                         }
                     }
                     .padding(.bottom, 16)
+                }
+
+                // The oil mileage varies most between dealers, so the spread is always in view.
+                if let oil = milestone.dueItems.first(where: { $0.category == "oil" }), let note = oil.typicalMileageNote {
+                    ServiceItemNote(text: "\(oil.name): \(note.prefix(1).lowercased() + note.dropFirst())")
+                        .padding(.bottom, 16)
                 }
 
                 // Log this service button
@@ -825,6 +836,9 @@ struct ServicePlanView: View {
         }
         if sources.contains(where: { $0.type == "dealer" && $0.label != nil }) {
             return "We couldn't find a guide from \(vehicle.make), so these mileages come from dealer and repair sites that agree."
+        }
+        if usesDealerMileages {
+            return "Based on \(vehicle.make)'s guide, which leaves most timing to your dashboard. Mileages marked as estimates are what dealers and car sites usually say."
         }
         if usesTypicalIntervals {
             return "Based on manufacturer recommendations. Your car uses a dashboard maintenance reminder instead of fixed mileages for some services, so those are shown at typical intervals."

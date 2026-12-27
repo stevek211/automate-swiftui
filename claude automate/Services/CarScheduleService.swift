@@ -20,6 +20,10 @@ enum CarScheduleService {
         let every_miles: Int?
         let first_months: Int?
         let every_months: Int?
+        /// The longest a guide allows for a service it otherwise leaves to the dashboard.
+        var at_least_every_months: Int? = nil
+        /// What dealers and car sites say when they don't agree on one mileage: [lowest, highest].
+        var range_miles: [Int]? = nil
         let one_time: Bool?
         let dashboard_reminder: Bool?
         let only_if_equipped: String?
@@ -96,6 +100,8 @@ enum CarScheduleService {
         var everyMonths: Int? = nil
         var timing: OEMScheduleItemInput.Timing? = nil
         var note: String? = nil
+        var typicalMileageNote: String? = nil
+        var rangeMiles: [Int]? = nil
     }
 
     /// Our service keys in the order they're listed, with the app's names.
@@ -144,16 +150,24 @@ enum CarScheduleService {
                 case "typical": typicalOilNote(for: vehicle, dashboardDecides: service.dashboard_reminder == true)
                 default: service.dashboard_reminder == true ? "Your dashboard may remind you sooner" : nil as String?
                 }
-                note = [note, advice].compactMap { $0 }.joined(separator: ". ")
+                // Honda and Acura: every such mileage comes from dealers, and says so.
+                let isHonda = ["honda", "acura"].contains(vehicle.make.lowercased())
+                let typicalNote = service.basis == "typical" && isHonda
+                    ? dealerMileageNote(for: vehicle, range: service.range_miles, isOnce: service.one_time == true) : nil
+                note = [note, typicalNote ?? advice].compactMap { $0 }.joined(separator: ". ")
                 if note?.isEmpty == true { note = nil }
                 guard service.one_time != true, let every = service.every_miles, every > 0 else {
                     var once = item("one_time")
                     once.firstMiles = first
+                    once.typicalMileageNote = typicalNote
+                    once.rangeMiles = service.range_miles
                     return once
                 }
                 var repeating = item(first == every ? "recurring" : "recurring_after_first")
                 repeating.firstMiles = first
                 repeating.everyMiles = every
+                repeating.typicalMileageNote = typicalNote
+                repeating.rangeMiles = service.range_miles
                 return repeating
             case "months":
                 guard let every = service.every_months ?? service.first_months else { return unsure(item("recurring")) }
@@ -164,6 +178,8 @@ enum CarScheduleService {
             case "dashboard_reminder":
                 var reminder = item("recurring")
                 reminder.timing = .dashboard
+                reminder.everyMonths = service.at_least_every_months
+                reminder.rangeMiles = service.range_miles
                 return reminder
             case "not_scheduled":
                 return nil // the guide doesn't schedule it, so there is nothing to show
@@ -184,6 +200,15 @@ enum CarScheduleService {
         dashboardDecides
             ? "Typical mileage. \(vehicle.make) lets your dashboard decide, so go sooner if it tells you to"
             : "Typical mileage. We couldn't confirm the exact one for your car, so check your owner's manual"
+    }
+
+    /// "Estimate, not from Honda. Dealers say 5,000 to 10,000 miles". For a one-time service the
+    /// range is for the changes after the first.
+    private static func dealerMileageNote(for vehicle: Vehicle, range: [Int]?, isOnce: Bool) -> String {
+        let start = "Estimate, not from \(vehicle.make)"
+        guard let range, range.count == 2 else { return start }
+        let span = "\(range[0].formatted()) to \(range[1].formatted()) miles"
+        return start + (isOnce ? ". After this, most say every \(span)" : ". Dealers say \(span)")
     }
 
     /// We looked and couldn't settle it: listed as unknown, never given a guessed mileage.

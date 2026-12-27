@@ -331,6 +331,25 @@ class AppState {
         addMissingOilChanges()
         backfillBodyStyles()
         resumeScheduleLookups()
+        refreshHondaSchedules()
+    }
+
+    /// Hondas and Acuras saved while nearly every service was left to the dashboard get the newer
+    /// shared schedule. Only the schedule changes; logged services stay.
+    private func refreshHondaSchedules() {
+        guard !isDemo else { return }
+        let usual: Set = ["Tire rotation", "Engine air filter", "Spark plugs", "Engine coolant"] // these now have a mileage
+        let user = activeUserId
+        for vehicle in vehicles where ["honda", "acura"].contains(vehicle.make.lowercased()) && scheduleLookups[vehicle.id] == nil {
+            guard (oemSchedules[vehicle.id] ?? []).contains(where: { $0.timing == .dashboard && usual.contains($0.name) }) else { continue }
+            Task { @MainActor [weak self] in
+                guard case .ready(let found)? = try? await CarScheduleService.ask(for: vehicle), found.source != "none",
+                      let self, self.activeUserId == user, self.vehicles.contains(where: { $0.id == vehicle.id }) else { return }
+                let result = AIMaintenanceAnalyzer.analyze(found: found, vehicle: vehicle)
+                self.oemSchedules[vehicle.id] = result.schedule
+                self.oemSources[vehicle.id] = result.sources
+            }
+        }
     }
 
     /// Cars saved before body style was stored get it from their VIN, so the

@@ -48,6 +48,8 @@ extension OEMScheduleItemInput {
     /// "At 3 years, then every 2 years". nil for services with a mileage.
     var timeIntervalText: String? {
         guard isTimeOnly else { return nil }
+        // The dashboard decides, but the guide sets a longest time.
+        if timing == .dashboard, let most = intervalMonths, most > 0 { return "At least every \(Self.duration(most))" }
         guard let every = intervalMonths, every > 0 else {
             return firstDueMonths.map { "Once, at \(Self.duration($0))" }
         }

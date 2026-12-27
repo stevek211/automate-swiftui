@@ -77,6 +77,8 @@ struct ServicePlanItem: Identifiable, Hashable {
     var note: String? = nil
     /// Only needed when `note` applies, so it isn't counted or logged as due.
     var isConditional = false
+    /// See `OEMScheduleItemInput.typicalMileageNote`.
+    var typicalMileageNote: String? = nil
 }
 
 struct ServicePlanMilestone: Identifiable, Hashable {
@@ -194,6 +196,11 @@ struct OEMScheduleItemInput: Codable, Hashable {
     /// The first time it's due, when that differs from the repeat ("at 3 years, then every 2").
     var firstDueMonths: Int? = nil
     var timing: Timing? = nil
+    /// Set when the carmaker leaves this to the dashboard and the mileage is what dealers usually
+    /// say. Shown wherever the mileage is, so it's never taken for the carmaker's.
+    var typicalMileageNote: String? = nil
+    /// What dealers and car sites say when they don't agree on one mileage: [lowest, highest].
+    var rangeMiles: [Int]? = nil
 
     /// Convenience factory from the raw strings our schedules use.
     static func make(
@@ -209,7 +216,9 @@ struct OEMScheduleItemInput: Codable, Hashable {
         conditional: Bool? = nil,
         intervalMonths: Int? = nil,
         firstDueMonths: Int? = nil,
-        timing: Timing? = nil
+        timing: Timing? = nil,
+        typicalMileageNote: String? = nil,
+        rangeMiles: [Int]? = nil
     ) -> OEMScheduleItemInput {
         OEMScheduleItemInput(
             name: name,
@@ -224,7 +233,9 @@ struct OEMScheduleItemInput: Codable, Hashable {
             conditional: conditional,
             intervalMonths: intervalMonths,
             firstDueMonths: firstDueMonths,
-            timing: timing
+            timing: timing,
+            typicalMileageNote: typicalMileageNote,
+            rangeMiles: rangeMiles
         )
     }
 }

@@ -191,10 +191,10 @@ enum LearnPersonalizer {
         switch entry.type {
         case .oneTime:
             guard let first = entry.resolvedFirstDueMiles else { return nil }
-            return "Once, at \(shortMiles(first))"
+            return entry.typicalMileageNote == nil ? "Once, at \(shortMiles(first))" : "First at about \(shortMiles(first))"
         case .recurring, .recurringAfterFirst:
             guard let interval = entry.resolvedIntervalMiles else { return nil }
-            let prefix = entry.usesTypicalInterval ? "About every" : "Every"
+            let prefix = entry.usesTypicalInterval || entry.typicalMileageNote != nil ? "About every" : "Every"
             if entry.type == .recurringAfterFirst,
                let first = entry.resolvedFirstDueMiles, first != interval {
                 return "First at \(shortMiles(first)), then every \(shortMiles(interval))"

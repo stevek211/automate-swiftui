@@ -53,6 +53,30 @@ def oil(c, services, text=""):
     return {**services, "engine_oil": new}
 
 
+# Honda and Acura guides give no mileages for normal driving: the car's dashboard decides. These come from Honda and Acura dealers and
+# car sites (RESULTS-HONDA.md). A service gets one mileage only where most sources agree; the rest get the range they give, never a mileage.
+HONDA_MILES = {"engine_oil": 7500, "tire_rotation": 7500, "engine_air_filter": 30000, "spark_plugs": 100000, "coolant": 120000}
+HONDA_ONCE = {"coolant"}          # sources agree on the first change only; its range is for the ones after that
+HONDA_RANGE = {"engine_oil": [5000, 10000], "coolant": [50000, 60000], "transmission_fluid": [30000, 90000], "cabin_filter": [15000, 30000],
+               "brake_inspection": [5000, 20000], "drive_belt": [15000, 100000], "differential_fluid": [15000, 60000], "timing_belt": [100000, 105000]}
+V6 = re.compile(r"(?i)\bV-?6\b|\b6[- ]cyl")
+
+
+def honda(c, services):
+    """Adds those mileages and ranges to services the guide leaves to the dashboard. Whatever a guide states itself is never touched."""
+    if c["make"] not in ("Honda", "Acura") or electric(c): return services
+    out = {}
+    for k, x in services.items():
+        if x.get("due") == "dashboard_reminder" or (x.get("basis") == "typical" and x.get("dashboard_reminder")):
+            x = dict(x)
+            if k in HONDA_MILES:
+                x.update(due="miles", first_miles=HONDA_MILES[k], every_miles=HONDA_MILES[k], status="typical", basis="typical", dashboard_reminder=True)
+                if k in HONDA_ONCE: x["one_time"] = True
+            if k in HONDA_RANGE and (k != "timing_belt" or V6.search(c.get("engine") or "")): x["range_miles"] = HONDA_RANGE[k]
+        out[k] = x
+    return out
+
+
 def pages(d):
     """The guide's text, as saved when it was read."""
     for end in (".web.json", ".pdf.json"):
@@ -67,7 +91,7 @@ def guide(c):
     for a in range(3):
         try:
             B.one(c, False); d = json.load(open(f))
-            return {**d, "services": oil(c, d["services"], pages(d))} if d["status"] == "ok" else None
+            return {**d, "services": honda(c, oil(c, d["services"], pages(d)))} if d["status"] == "ok" else None
         except Exception as e:
             if "refusing to answer" in str(e): return None
             if a == 2 or "spending limit" in str(e): raise
@@ -96,7 +120,10 @@ def neighbors(c):
         vs = [part(d["services"][k]) for d in got.values()]
         if all(v == vs[0] for v in vs): out[k] = {**vs[0], "status": "estimate"}
         else: out[k] = {"due": "unknown", "status": "years_disagree", "years": dict(zip(map(str, got), vs))}
-    out = oil(c, out)
+    for k, x in out.items():          # "at least every 3 years", when every year's guide says it
+        ms = [d["services"][k].get("at_least_every_months") for d in got.values()]
+        if x["due"] == "dashboard_reminder" and all(ms): x["at_least_every_months"] = min(ms)
+    out = honda(c, oil(c, out))
     return {"services": out, "guides": {str(y): d["guide"]["url"] for y, d in got.items()}}, note
 
 
@@ -125,7 +152,8 @@ def check(r):
         assert r["label"] and all(x["status"] != "from_guide" for x in r["services"].values())
     if r["source"] == "dealers": assert set(r["services"]) <= set(MAIN)
     if r["source"] == "none": assert not r["services"]
-    if r["source"] == "carmaker": assert all(x["status"] in ("from_guide", "estimate") or (k == "engine_oil" and x["status"] == "typical") for k, x in r["services"].items())
+    if r["source"] == "carmaker": assert all(x["status"] in ("from_guide", "estimate") or (x["status"] == "typical" and (k == "engine_oil" or (k in HONDA_MILES and r["car"]["make"] in ("Honda", "Acura")))) for k, x in r["services"].items())
+    assert all(x.get("basis") != "typical" or x["status"] != "from_guide" for x in r["services"].values()), "a typical mileage is never the guide's"
     if r["source"] != "none":          # with no schedule at all, the app adds the oil change itself
         o = r["services"].get("engine_oil")
         assert o is None if electric(r["car"]) else o and o["due"] == "miles" and o["every_miles"] in OIL_OK, "a car with an engine must have an oil change mileage"

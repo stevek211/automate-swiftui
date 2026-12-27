@@ -149,6 +149,74 @@ struct ScheduleLabelBanner: View {
     }
 }
 
+/// A service the car's dashboard decides, with what dealers and car sites say if we know it.
+struct DashboardService: Identifiable, Hashable {
+    let name: String
+    let action: ServiceAction
+    let category: String
+    let rangeMiles: [Int]?
+
+    var id: String { "\(name)|\(action.rawValue)" }
+
+    var rangeText: String? {
+        guard let rangeMiles, rangeMiles.count == 2 else { return nil }
+        return "\(rangeMiles[0].formatted()) to \(rangeMiles[1].formatted()) mi"
+    }
+}
+
+struct DashboardServicesSection: View {
+    let services: [DashboardService]
+
+    private var hasRanges: Bool { services.contains { $0.rangeText != nil } }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("FOLLOW YOUR DASHBOARD")
+                .font(.quicksand(.regular, size: 15))
+                .foregroundStyle(ServicePlanPalette.textMuted)
+                .accessibilityAddTraits(.isHeader)
+            Text("Your car tells you when these are due." + (hasRanges ? " Dealers and car sites don't agree on one mileage, so we show the range they give." : ""))
+                .font(.quicksand(.regular, size: 13))
+                .foregroundStyle(ServicePlanPalette.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            VStack(spacing: 0) {
+                ForEach(services) { service in
+                    HStack(spacing: 10) {
+                        ServiceItemIconView(name: service.name, category: service.category)
+                        Text(service.name)
+                            .font(.quicksand(.regular, size: 15))
+                            .foregroundStyle(ServicePlanPalette.textPrimary)
+                        Spacer(minLength: 8)
+                        if let range = service.rangeText {
+                            Text(range)
+                                .font(.quicksand(.semibold, size: 13))
+                                .foregroundStyle(ServicePlanPalette.textPrimary)
+                                .multilineTextAlignment(.trailing)
+                        }
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(minHeight: 44)
+                    .accessibilityElement(children: .combine)
+                    .overlay(alignment: .bottom) {
+                        Rectangle()
+                            .fill(Color.black.opacity(0.15))
+                            .frame(height: 0.75)
+                    }
+                }
+            }
+            .overlay(alignment: .top) {
+                Rectangle()
+                    .fill(ServicePlanPalette.borderLight)
+                    .frame(height: 0.75)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 20)
+        .padding(.bottom, 24)
+    }
+}
+
 /// Services with no mileage to show, and why.
 struct ServicesWithoutMileage: View {
     let title: String
