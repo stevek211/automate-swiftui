@@ -219,6 +219,17 @@ extension View {
             if formatted != text.wrappedValue { text.wrappedValue = formatted }
         }
     }
+
+    /// Tidies a cost box once typing pauses: adds commas and keeps two decimals. A box being
+    /// typed in doesn't show text reformatted on each key, so the commas would be missing until Done.
+    func costCommas(_ text: Binding<String>) -> some View {
+        task(id: text.wrappedValue) {
+            try? await Task.sleep(for: .milliseconds(250))
+            guard !Task.isCancelled else { return }
+            let formatted = formattedCostInput(text.wrappedValue)
+            if formatted != text.wrappedValue { text.wrappedValue = formatted }
+        }
+    }
 }
 
 /// Adds thousands separators while typing a dollar amount ("1234.5" → "1,234.5").

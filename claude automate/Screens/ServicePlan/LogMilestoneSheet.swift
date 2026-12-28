@@ -13,6 +13,29 @@ enum InspectionState: CaseIterable, Equatable {
         case .needsAttention: return ServiceLog.checkedNotePrefix + "needs attention"
         }
     }
+
+    /// Short name on the choice button.
+    var choiceTitle: String {
+        switch self {
+        case .notChecked:     return "Not checked"
+        case .allGood:        return "All good"
+        case .needsAttention: return "Needs attention"
+        }
+    }
+}
+
+/// Colors for the Log Service sheet (Figma: Log Service · Refresh).
+private enum LogSheetStyle {
+    static var label: Color { Color.theme.mutedText }
+    static var placeholder: Color { Color.theme.mutedText.opacity(0.85) }
+    static var outline: Color { Color.theme.border }
+    static var itemFill: Color { Color.theme.background }
+    static var disabledFill: Color { Color.theme.surfaceAlt }
+    static var green: Color { Color.theme.brandDeep }
+    static var greenFill: Color { Color.theme.success.opacity(0.13) }
+    // No palette token matches these, so they're fixed design colors.
+    static let attention = Color(hex: "934229")
+    static let attentionFill = Color(hex: "FBE6D9")
 }
 
 private struct PendingServiceItemRemoval: Identifiable, Equatable {
@@ -28,7 +51,7 @@ private struct PendingServiceItemRemoval: Identifiable, Equatable {
 
 // MARK: - Log Milestone Sheet
 
-/// The "Log Service" sheet (Figma: Log Service Modal w/ Inspections).
+/// The "Log Service" sheet (Figma: Log Service · Refresh).
 /// Each service item has its own cost; Total Cost is their running sum.
 struct LogMilestoneSheet: View {
     let milestone: ServicePlanMilestone
@@ -42,8 +65,6 @@ struct LogMilestoneSheet: View {
 
     @State private var selectedDate = Date()
     @State private var showDatePicker = false
-    /// Grey (default "today") until the user picks a date, then ink.
-    @State private var datePicked = false
     @State private var shop: String = ""
     @State private var serviceMileageText: String
     @State private var inspectionStates: [UUID: InspectionState] = [:]
@@ -59,9 +80,11 @@ struct LogMilestoneSheet: View {
     /// The field being edited. While set, a Done bar sits above the keyboard and the field is scrolled into view.
     @FocusState private var focusedField: LogSheetField?
     @State private var keyboardVisible = false
-    /// Measured heights of the handle + header and of the whole form. The sheet is sized from these.
+    /// Measured heights of the handle + header, the whole form, and the total + Save bar.
+    /// The sheet is sized from these.
     @State private var topHeight: CGFloat = 0
     @State private var formHeight: CGFloat = 0
+    @State private var footerHeight: CGFloat = 0
     /// Photo or PDF of the receipt. Only stored once the user taps Save.
     @State private var receipt: PendingDocument?
     @State private var showReceiptSources = false
@@ -70,11 +93,6 @@ struct LogMilestoneSheet: View {
     @State private var showCamera = false
     @State private var photoItem: PhotosPickerItem?
     @State private var receiptError: String?
-
-    /// Width of the per-item cost field, and the gap between it and the
-    /// remove button, so cost fields line up across every row.
-    private let costFieldWidth: CGFloat = 72
-    private let costToRemoveGap: CGFloat = 39
 
     init(
         milestone: ServicePlanMilestone,
@@ -146,14 +164,17 @@ struct LogMilestoneSheet: View {
     /// Hugs the content, up to 90% of the screen; past that the form scrolls.
     /// Zero until the content has been measured.
     private var sheetHeight: CGFloat {
-        guard topHeight > 0, formHeight > 0 else { return 0 }
-        let contentHeight = topHeight + formHeight
-        let window = UIApplication.shared.connectedScenes
-            .compactMap { ($0 as? UIWindowScene)?.keyWindow }
-            .first
+        guard topHeight > 0, formHeight > 0, footerHeight > 0 else { return 0 }
+        let contentHeight = topHeight + formHeight + footerHeight
         guard let window else { return contentHeight }
         // A detent's height leaves out the bottom safe area, so take it off the cap too.
         return min(contentHeight, window.bounds.height * 0.9 - window.safeAreaInsets.bottom)
+    }
+
+    private var window: UIWindow? {
+        UIApplication.shared.connectedScenes
+            .compactMap { ($0 as? UIWindowScene)?.keyWindow }
+            .first
     }
 
     private var editContent: some View {
@@ -168,8 +189,8 @@ struct LogMilestoneSheet: View {
                 ScrollView {
                     formContent
                         .padding(.horizontal, 20)
-                        .padding(.top, 16)
-                        .padding(.bottom, 20)
+                        .padding(.top, 22)
+                        .padding(.bottom, 44)
                         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { newHeight in
                             // The first measurement sets the opening size, so it isn't animated.
                             withAnimation(formHeight == 0 ? nil : Self.resizeAnimation) { formHeight = newHeight }
@@ -198,7 +219,11 @@ struct LogMilestoneSheet: View {
                     }
                 }
             }
-            if focusedField != nil && keyboardVisible {
+            if !keyboardVisible {
+                totalAndSaveBar
+                    .fixedSize(horizontal: false, vertical: true)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { footerHeight = $0 }
+            } else if focusedField != nil {
                 // Sits just above the keyboard: number pads have no return key.
                 keyboardDoneBar
             }
@@ -214,214 +239,220 @@ struct LogMilestoneSheet: View {
         }
     }
 
-    // MARK: - Drag Handle
+    // MARK: - Header
 
     private var dragHandle: some View {
-        HStack {
-            Capsule()
-                .fill(Color.theme.borderStrong)
-                .frame(width: 40, height: 4)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.top, 12)
-        .padding(.bottom, 8)
+        Capsule()
+            .fill(Color.theme.borderStrong)
+            .frame(width: 40, height: 4)
+            .frame(maxWidth: .infinity)
+            .frame(height: 23)
     }
 
     private var visitName: String { title ?? "\(milestone.mileage.formatted()) mi service" }
 
-    // MARK: - Header
-
     private var header: some View {
-        HStack(alignment: .center) {
+        HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("LOG SERVICE")
-                    .font(.quicksand(.medium, size: 13))
-                    .tracking(1.8)
-                    .foregroundStyle(Color.theme.mutedText)
+                    .font(.quicksand(.bold, size: 11))
+                    .tracking(1.25)
+                    .foregroundStyle(LogSheetStyle.label)
                 Text(visitName)
-                    .font(.quicksand(.medium, size: 20))
+                    .font(.quicksand(.semibold, size: 22))
                     .foregroundStyle(ServicePlanPalette.textPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
-
-            Spacer()
+            .frame(maxWidth: .infinity, alignment: .leading)
 
             Button { dismiss() } label: {
                 Image("logservice-icon-close")
-                    .frame(width: 32, height: 32)
-                    .contentShape(Circle())
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            // A 44pt tap area around the 34pt circle.
+            .padding(-5)
             .accessibilityLabel("Close")
         }
         .padding(.horizontal, 20)
-        .padding(.bottom, 16)
-        .overlay(alignment: .bottom) {
-            Rectangle()
-                .fill(ServicePlanPalette.borderLight)
-                .frame(height: 0.75)
-        }
+        .frame(minHeight: 57)
+        .padding(.bottom, 1)
+        .overlay(alignment: .bottom) { divider }
+    }
+
+    private var divider: some View {
+        Rectangle()
+            .fill(LogSheetStyle.outline)
+            .frame(height: 1)
     }
 
     // MARK: - Form Content
 
     private var formContent: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            dateAndMileageRow
-            shopField
-            whatWasDoneSection
-            totalCostField
+        VStack(alignment: .leading, spacing: 28) {
+            VStack(alignment: .leading, spacing: 14) {
+                dateAndMileageRow
+                if showDatePicker { datePicker }
+                shopField
+            }
+            servicesCompletedSection
             receiptField
-            saveButton
         }
     }
 
     // MARK: Date + Mileage
 
     private var dateAndMileageRow: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .top, spacing: 16) {
-                fieldColumn(label: "DATE") {
-                    Button {
-                        focusedField = nil
-                        withAnimation(Self.resizeAnimation) { showDatePicker.toggle() }
-                    } label: {
-                        HStack(spacing: 8) {
-                            underlined {
-                                Text(selectedDate.formatted(.dateTime.month(.abbreviated).day().year()))
-                                    .font(.quicksand(.regular, size: 16))
-                                    .foregroundStyle(datePicked ? ServicePlanPalette.textPrimary : Color.theme.faintText)
-                            }
-                            Image("logservice-icon-calendar")
-                        }
-                        .contentShape(Rectangle())
+        HStack(alignment: .top, spacing: 12) {
+            labeledField("Date") {
+                Button {
+                    focusedField = nil
+                    withAnimation(Self.resizeAnimation) { showDatePicker.toggle() }
+                } label: {
+                    HStack(spacing: 9) {
+                        Image("logservice-icon-calendar")
+                            .foregroundStyle(LogSheetStyle.label)
+                            .frame(width: 16, height: 17)
+                        Text(selectedDate.formatted(.dateTime.month(.abbreviated).day().year()))
+                            .font(.quicksand(.medium, size: 16))
+                            .foregroundStyle(ServicePlanPalette.textPrimary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Date, \(selectedDate.formatted(date: .long, time: .omitted))")
+                    .outlinedInput(active: showDatePicker)
                 }
-
-                fieldColumn(label: "SERVICE MILEAGE*", focusing: .mileage) {
-                    HStack(spacing: 8) {
-                        underlined {
-                            TextField("", text: $serviceMileageText)
-                                .mileageCommas($serviceMileageText)
-                                .font(.quicksand(.regular, size: 16))
-                                .foregroundStyle(ServicePlanPalette.textPrimary)
-                                .keyboardType(.numberPad)
-                                .textFieldStyle(.plain)
-                                .monospacedDigit()
-                                .focused($focusedField, equals: .mileage)
-                                .id(LogSheetField.mileage)
-                        }
-                        Text("mi")
-                            .font(.quicksand(.regular, size: 14))
-                            .foregroundStyle(Color.theme.mutedText)
-                    }
-                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Date, \(selectedDate.formatted(date: .long, time: .omitted))")
             }
 
-            if showDatePicker {
-                DatePicker("", selection: $selectedDate, in: ...Date(), displayedComponents: .date)
-                    .datePickerStyle(.graphical)
-                    .labelsHidden()
-                    .tint(ServicePlanPalette.teal)
-                    .onChange(of: selectedDate) { _, _ in
-                        datePicked = true
-                        withAnimation(Self.resizeAnimation) { showDatePicker = false }
-                    }
-                    .transition(.opacity.combined(with: .move(edge: .top)))
+            labeledField("Mileage *", focusing: .mileage) {
+                HStack(spacing: 9) {
+                    TextField(
+                        "",
+                        text: $serviceMileageText,
+                        prompt: Text("Enter miles")
+                            .font(.quicksand(.regular, size: 16))
+                            .foregroundStyle(LogSheetStyle.placeholder)
+                    )
+                    .mileageCommas($serviceMileageText)
+                    .font(.quicksand(.medium, size: 16))
+                    .foregroundStyle(ServicePlanPalette.textPrimary)
+                    .keyboardType(.numberPad)
+                    .textFieldStyle(.plain)
+                    .monospacedDigit()
+                    .focused($focusedField, equals: .mileage)
+                    .accessibilityLabel("Mileage, required")
+                    Text("mi")
+                        .font(.quicksand(.medium, size: 14))
+                        .foregroundStyle(LogSheetStyle.label)
+                }
+                .outlinedInput(active: focusedField == .mileage)
+                .id(LogSheetField.mileage)
             }
+            .frame(width: 168)
         }
+    }
+
+    private var datePicker: some View {
+        DatePicker("", selection: $selectedDate, in: ...Date(), displayedComponents: .date)
+            .datePickerStyle(.graphical)
+            .labelsHidden()
+            .tint(ServicePlanPalette.teal)
+            .onChange(of: selectedDate) { _, _ in
+                withAnimation(Self.resizeAnimation) { showDatePicker = false }
+            }
+            .transition(.opacity.combined(with: .move(edge: .top)))
     }
 
     // MARK: Shop
 
     private var shopField: some View {
-        fieldColumn(label: "SHOP", focusing: .shop) {
-            underlined {
-                TextField(
-                    "",
-                    text: $shop,
-                    prompt: Text("e.g. Jiffy Lube").foregroundStyle(Color.theme.faintText)
-                )
-                .font(.quicksand(.regular, size: 16))
-                .foregroundStyle(ServicePlanPalette.textPrimary)
-                // Shop names are proper nouns: autocorrect flags them and its
-                // replacement popovers swallow the next tap.
-                .autocorrectionDisabled()
-                .textInputAutocapitalization(.words)
-                .submitLabel(.next)
-                .onSubmit { focusedField = firstCostField }
-                .focused($focusedField, equals: .shop)
-                .id(LogSheetField.shop)
-            }
-        }
-    }
-
-    // MARK: Total Cost
-
-    /// Read-only: the running sum of every item's cost.
-    private var totalCostField: some View {
-        fieldColumn(label: "TOTAL COST") {
-            underlined {
-                Text("$ \(formattedAmount(totalCost))")
+        labeledField("Shop (optional)", focusing: .shop) {
+            TextField(
+                "",
+                text: $shop,
+                prompt: Text("e.g. Jiffy Lube")
                     .font(.quicksand(.regular, size: 16))
-                    .monospacedDigit()
-                    .foregroundStyle(ServicePlanPalette.textPrimary)
-                    .contentTransition(.numericText())
-                    .animation(.easeOut(duration: 0.15), value: totalCost)
-            }
+                    .foregroundStyle(LogSheetStyle.placeholder)
+            )
+            .font(.quicksand(.medium, size: 16))
+            .foregroundStyle(ServicePlanPalette.textPrimary)
+            // Shop names are proper nouns: autocorrect flags them and its
+            // replacement popovers swallow the next tap.
+            .autocorrectionDisabled()
+            .textInputAutocapitalization(.words)
+            .submitLabel(.next)
+            .onSubmit { focusedField = firstCostField }
+            .focused($focusedField, equals: .shop)
+            .accessibilityLabel("Shop, optional")
+            .outlinedInput(active: focusedField == .shop)
+            .id(LogSheetField.shop)
         }
-        .accessibilityElement(children: .combine)
     }
 
     // MARK: Receipt
 
     /// Optional photo or PDF. Tapping it again swaps the file; the x takes it off.
     private var receiptField: some View {
-        fieldColumn(label: "RECEIPT") {
-            underlined {
-                HStack(spacing: 8) {
-                    Button {
-                        focusedField = nil
-                        showReceiptSources = true
-                    } label: {
-                        HStack(spacing: 8) {
-                            Image("doc-icon-upload")
-                                .renderingMode(.template)
-                                .resizable()
-                                .frame(width: 16, height: 16)
-                                .foregroundStyle(Color.theme.mutedText)
-                            Text(receiptLabel)
-                                .font(.quicksand(.regular, size: 16))
-                                .foregroundStyle(receipt == nil ? Color.theme.faintText : ServicePlanPalette.textPrimary)
-                                .lineLimit(1)
-                                .truncationMode(.middle)
-                            Spacer(minLength: 0)
-                        }
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(receipt == nil ? "Add a receipt photo or PDF" : "Receipt, \(receiptLabel)")
-                    .confirmationDialog("Add a receipt", isPresented: $showReceiptSources, titleVisibility: .visible) {
-                        if UIImagePickerController.isSourceTypeAvailable(.camera) {
-                            Button("Take Photo") { showCamera = true }
-                        }
-                        Button("Choose from Photos") { showPhotoPicker = true }
-                        Button("Choose File") { showFileImporter = true }
-                    }
-
-                    if receipt != nil {
-                        removeButton(label: "Remove receipt") { receipt = nil }
+        HStack(spacing: 0) {
+            Button {
+                focusedField = nil
+                showReceiptSources = true
+            } label: {
+                HStack(spacing: 12) {
+                    Image("logservice-icon-receipt")
+                        .foregroundStyle(receipt == nil ? ServicePlanPalette.textPrimary : LogSheetStyle.green)
+                        .frame(width: 14, height: 18)
+                    Text(receiptLabel)
+                        .font(.quicksand(.semibold, size: 15))
+                        .foregroundStyle(ServicePlanPalette.textPrimary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    if receipt == nil {
+                        Text("Photo or PDF")
+                            .font(.quicksand(.medium, size: 13))
+                            .foregroundStyle(LogSheetStyle.label)
+                            .lineLimit(1)
+                        Image("logservice-icon-arrow")
+                            .foregroundStyle(LogSheetStyle.label)
+                            .frame(width: 5, height: 10)
                     }
                 }
-                // Same height with or without the x, so the sheet doesn't shift.
-                .frame(height: 24)
+                .padding(.leading, 17)
+                .padding(.trailing, receipt == nil ? 17 : 0)
+                .frame(minHeight: 58)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(receipt == nil ? "Add a receipt photo or PDF" : "Receipt, \(receiptLabel)")
+            .confirmationDialog("Add a receipt", isPresented: $showReceiptSources, titleVisibility: .visible) {
+                if UIImagePickerController.isSourceTypeAvailable(.camera) {
+                    Button("Take Photo") { showCamera = true }
+                }
+                Button("Choose from Photos") { showPhotoPicker = true }
+                Button("Choose File") { showFileImporter = true }
+            }
+
+            if receipt != nil {
+                Button { receipt = nil } label: {
+                    Image("logservice-icon-receipt-remove")
+                        .foregroundStyle(LogSheetStyle.label)
+                        // 12pt x, 17pt in from the edge.
+                        .frame(width: 46, height: 58)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Remove receipt")
             }
         }
+        .outlined(radius: 14)
     }
 
     private var receiptLabel: String {
-        guard let receipt else { return "Add photo or PDF" }
+        guard let receipt else { return "Add receipt" }
         return receipt.suggestedTitle ?? "Photo added"
     }
 
@@ -434,302 +465,366 @@ struct LogMilestoneSheet: View {
         receipt = PendingDocument(image: image, category: .receipts)
     }
 
-    // MARK: Save
+    // MARK: - Total + Save
+
+    /// Stays put under the form, so the total and Save are always in view.
+    private var totalAndSaveBar: some View {
+        VStack(spacing: 9) {
+            totalRow
+            saveButton
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 11)
+        // The home indicator's space is already enough room under Save.
+        .padding(.bottom, (window?.safeAreaInsets.bottom ?? 0) > 0 ? 0 : 18)
+        .background(.white)
+        .overlay(alignment: .top) { divider }
+    }
+
+    /// The running sum of every item's cost. Tapping it goes to the costs that make it up.
+    private var totalRow: some View {
+        Button(action: editCosts) {
+            HStack(spacing: 10) {
+                Text("Total cost")
+                    .font(.quicksand(.semibold, size: 16))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Text("$\(formattedAmount(totalCost))")
+                    .font(.quicksand(.bold, size: 21))
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
+                    .animation(.easeOut(duration: 0.15), value: totalCost)
+                Image("logservice-icon-edit")
+                    .foregroundStyle(LogSheetStyle.label)
+                    .frame(width: 14, height: 14)
+            }
+            .foregroundStyle(ServicePlanPalette.textPrimary)
+            .frame(minHeight: 32)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Total cost, $\(formattedAmount(totalCost))")
+        .accessibilityHint("Edits the item costs")
+    }
+
+    /// Puts the cursor in the first item without a cost, or the first item if they all
+    /// have one. With no items left, opens the row for adding one.
+    private func editCosts() {
+        let keys = visibleCostKeys
+        if let key = keys.first(where: { itemCostTexts[$0] == nil }) ?? keys.first {
+            focusedField = .itemCost(key)
+        } else {
+            withAnimation(Self.resizeAnimation) { showAddItem = true }
+            focusedField = .newItem
+        }
+    }
 
     private var saveButton: some View {
         Button { save() } label: {
-            Text("Save")
-                .font(.quicksand(.semibold, size: 14))
-                .foregroundStyle(.white)
+            Text("Save service")
+                .font(.quicksand(.semibold, size: 17))
+                .foregroundStyle(canSave ? .white : LogSheetStyle.placeholder)
                 .frame(maxWidth: .infinity)
-                .frame(height: 44)
-                .background(canSave ? ServicePlanPalette.textPrimary : ServicePlanPalette.dotColor.opacity(0.55))
-                .clipShape(RoundedRectangle(cornerRadius: 14))
+                .frame(height: 50)
+                .background(canSave ? ServicePlanPalette.textPrimary : LogSheetStyle.disabledFill)
+                .clipShape(RoundedRectangle(cornerRadius: 16))
         }
-        .buttonStyle(.plain)
+        // Not .plain: that fades a disabled button on top of its grey.
+        .buttonStyle(ScaleButtonStyle())
         .disabled(!canSave)
     }
 
-    // MARK: - What Was Done
+    // MARK: - Services Completed
 
-    private var whatWasDoneSection: some View {
+    private var servicesCompletedSection: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("SERVICES COMPLETED:")
+            Text("Services completed")
+                .font(.quicksand(.bold, size: 18))
+                .foregroundStyle(ServicePlanPalette.textPrimary)
+                .accessibilityAddTraits(.isHeader)
+
+            Text(visibleCostKeys.isEmpty
+                 ? "You can save this visit without any items."
+                 : "Remove any work that wasn’t done.")
                 .font(.quicksand(.medium, size: 14))
-                .tracking(1.62)
-                .foregroundStyle(Color.theme.mutedText)
+                .foregroundStyle(LogSheetStyle.label)
 
-            if !visibleReplacements.isEmpty {
-                replacementsSection
-            }
-
-            if !visibleServices.isEmpty {
-                servicesSection
-            }
-
-            if !visibleInspections.isEmpty {
-                inspectionsSection
-            }
-
-            if !customItems.isEmpty {
-                customItemsSection
-            }
-
-            if !openConditionals.isEmpty {
-                conditionalsSection
-            }
-
-            addAnotherItemRow
-                .padding(.top, 10)
-        }
-    }
-
-    private func groupHeader(_ title: String) -> some View {
-        Text(title)
-            .font(.quicksand(.medium, size: 12))
-            .tracking(1.44)
-            .foregroundStyle(Color.theme.mutedText)
-    }
-
-    // MARK: Replacements
-
-    /// "Do it" items (perform, rotate, clean, adjust). Listed as done, like
-    /// replacements; the user removes any that weren't done.
-    private var servicesSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            groupHeader("SERVICES")
-
-            ForEach(visibleServices) { item in
-                itemRow(item.name, costKey: costKey(for: item)) {
-                    pendingRemoval = PendingServiceItemRemoval(name: item.name, source: .milestone(item.id))
-                }
-                .padding(.vertical, 8)
-            }
-        }
-    }
-
-    private var replacementsSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            groupHeader("REPLACEMENTS")
-
-            ForEach(visibleReplacements) { item in
-                itemRow(item.name, costKey: costKey(for: item)) {
-                    pendingRemoval = PendingServiceItemRemoval(name: item.name, source: .milestone(item.id))
-                }
-                .padding(.vertical, 8)
-            }
-        }
-    }
-
-    // MARK: If Needed
-
-    private var conditionalsSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            groupHeader("ONLY IF NEEDED")
-
-            ForEach(openConditionals) { item in
-                HStack(spacing: 12) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        itemName(item.name)
-                        if let note = item.note { ServiceItemNote(text: note) }
-                    }
-                    Button("Add") {
-                        withAnimation(Self.resizeAnimation) { _ = addedConditionalIDs.insert(item.id) }
-                    }
-                        .font(.quicksand(.semibold, size: 14))
-                        .foregroundStyle(ServicePlanPalette.teal)
-                        .frame(minWidth: 44, minHeight: 44)
-                        .contentShape(Rectangle())
-                        .accessibilityLabel("Add \(item.name)")
-                }
-            }
-        }
-    }
-
-    // MARK: Inspections
-
-    private var inspectionsSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            groupHeader("INSPECTIONS")
-
+            ForEach(visibleReplacements) { milestoneRow($0, kind: "Replacement") }
+            // "Do it" items (perform, rotate, clean, adjust). Listed as done, like
+            // replacements; the user removes any that weren't done.
+            ForEach(visibleServices) { milestoneRow($0, kind: "Service") }
             ForEach(visibleInspections) { item in
-                VStack(alignment: .leading, spacing: 8) {
-                    itemRow(item.name, costKey: costKey(for: item)) {
-                        pendingRemoval = PendingServiceItemRemoval(name: item.name, source: .milestone(item.id))
-                    }
-
-                    // 3-state radio
-                    VStack(alignment: .leading, spacing: 6) {
-                        ForEach(InspectionState.allCases, id: \.label) { option in
-                            let selected = (inspectionStates[item.id] ?? .notChecked) == option
-                            Button {
-                                inspectionStates[item.id] = option
-                            } label: {
-                                HStack(spacing: 8) {
-                                    ZStack {
-                                        Circle()
-                                            .strokeBorder(Color.theme.faintText, lineWidth: 1.5)
-                                            .frame(width: 16, height: 16)
-                                        if selected {
-                                            Circle()
-                                                .fill(ServicePlanPalette.textPrimary)
-                                                .frame(width: 8, height: 8)
-                                        }
-                                    }
-                                    Text(option.label)
-                                        .font(.quicksand(.medium, size: 14))
-                                        .foregroundStyle(ServicePlanPalette.textSecondary)
-                                }
-                                .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityAddTraits(selected ? .isSelected : [])
-                        }
-                    }
-                    .padding(.leading, 4)
+                milestoneRow(item, kind: "Inspection") { inspectionChoices(for: item) }
+            }
+            ForEach(customItems, id: \.self) { name in
+                itemCard(name, kind: "Other", category: "", costKey: customCostKey(name)) {
+                    pendingRemoval = PendingServiceItemRemoval(name: name, source: .custom(name))
                 }
             }
+            ForEach(openConditionals) { conditionalCard($0) }
+
+            addAnotherItem
         }
+        .padding(.top, 4)
     }
 
-    // MARK: Custom Items
+    // MARK: Item Cards
 
-    private var customItemsSection: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            ForEach(customItems, id: \.self) { item in
-                itemRow(item, costKey: customCostKey(item)) {
-                    pendingRemoval = PendingServiceItemRemoval(name: item, source: .custom(item))
+    private func milestoneRow<Extra: View>(
+        _ item: ServicePlanItem,
+        kind: String,
+        @ViewBuilder extra: () -> Extra = { EmptyView() }
+    ) -> some View {
+        itemCard(item.name, kind: kind, category: item.category, costKey: costKey(for: item), onRemove: {
+            pendingRemoval = PendingServiceItemRemoval(name: item.name, source: .milestone(item.id))
+        }, extra: extra)
+    }
+
+    /// One service: icon, kind and name, its cost, and the remove button.
+    private func itemCard<Extra: View>(
+        _ name: String,
+        kind: String,
+        category: String,
+        costKey: String,
+        onRemove: @escaping () -> Void,
+        @ViewBuilder extra: () -> Extra = { EmptyView() }
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 9) {
+                Image(categoryIcon(name: name, category: category))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(kind)
+                        .font(.quicksand(.medium, size: 12))
+                        .foregroundStyle(LogSheetStyle.label)
+                    Text(name)
+                        .font(.quicksand(.semibold, size: 15))
+                        .foregroundStyle(ServicePlanPalette.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                .padding(.vertical, 8)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityElement(children: .combine)
+                costField(key: costKey, name: name)
+                removeButton(name: name, action: onRemove)
             }
+            .frame(minHeight: 44)
+            extra()
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 11)
+        .background(LogSheetStyle.itemFill, in: RoundedRectangle(cornerRadius: 16))
+    }
+
+    /// The three icons in the design: a drop for oil, a disc for brakes and tires, tools for the rest.
+    private func categoryIcon(name: String, category: String) -> String {
+        switch ServiceItemIcon.asset(name: name, category: category) {
+        case "service-icon-oil": return "logservice-icon-category-drop"
+        case "service-icon-brakes", "service-icon-tire": return "logservice-icon-category-disc"
+        default: return "logservice-icon-category-tools"
         }
     }
 
-    // MARK: Row Pieces
-
-    /// One service line: name, its cost, and the remove button.
-    private func itemRow(_ name: String, costKey: String, onRemove: @escaping () -> Void) -> some View {
-        HStack(spacing: 0) {
-            itemName(name)
-                .padding(.trailing, 12)
-            costField(key: costKey)
-                .padding(.trailing, costToRemoveGap)
-            removeButton(action: onRemove)
-        }
-    }
-
-    private func itemName(_ name: String) -> some View {
-        Text(name)
-            .font(.quicksand(.medium, size: 14))
-            .foregroundStyle(ServicePlanPalette.textPrimary)
-            .lineLimit(2)
-            .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    /// "$ 0.00" cost input for one item.
-    private func costField(key: String) -> some View {
+    /// "$ 0.00" cost input for one item. The text never shrinks: "9,999.99" fits, and longer amounts scroll.
+    private func costField(key: String, name: String) -> some View {
         let text = Binding(
             get: { itemCostTexts[key] ?? "" },
-            set: { newValue in
-                let formatted = formattedCostInput(newValue)
-                itemCostTexts[key] = formatted.isEmpty ? nil : formatted
-            }
+            set: { itemCostTexts[key] = $0.isEmpty ? nil : $0 }
         )
         let field = LogSheetField.itemCost(key)
 
         return HStack(spacing: 4) {
             Text("$")
+                .font(.quicksand(.medium, size: 14))
+                .foregroundStyle(LogSheetStyle.label)
+                .fixedSize()
             TextField("", text: text, prompt: Text("0.00").foregroundStyle(ServicePlanPalette.textPrimary))
+                .font(.quicksand(.semibold, size: 15))
                 .foregroundStyle(ServicePlanPalette.textPrimary)
+                .multilineTextAlignment(.trailing)
                 .keyboardType(.decimalPad)
                 .monospacedDigit()
                 .focused($focusedField, equals: field)
+                .costCommas(text)
         }
-        .font(.quicksand(.regular, size: 14))
-        .foregroundStyle(ServicePlanPalette.textPrimary)
-        .frame(width: costFieldWidth, height: 20, alignment: .leading)
-        .padding(.bottom, 4)
-        .overlay(alignment: .bottom) {
-            Rectangle()
-                .fill(Color.theme.borderStrong)
-                .frame(height: 0.75)
-        }
+        .padding(.horizontal, 9)
+        .frame(width: 112, height: 38)
+        .outlined(radius: 10, active: focusedField == field)
         .contentShape(Rectangle())
         .onTapGesture { focusedField = field }
         .id(field)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Cost")
+        .accessibilityLabel("\(name) cost")
     }
 
-    private func removeButton(label: String = "Remove service item", action: @escaping () -> Void) -> some View {
+    private func removeButton(name: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            ZStack {
-                Image("logservice-icon-remove-a")
-                Image("logservice-icon-remove-b")
+            Image("logservice-icon-remove")
+                .foregroundStyle(LogSheetStyle.label)
+                .padding(.trailing, 12)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        // The tap area runs to the edge of the card.
+        .padding(.trailing, -12)
+        .accessibilityLabel("Remove \(name)")
+    }
+
+    // MARK: Inspection Result
+
+    private func inspectionChoices(for item: ServicePlanItem) -> some View {
+        // The design's widths, scaled to the card so all three fit on narrower phones.
+        GeometryReader { proxy in
+            let unit = (proxy.size.width - 10) / 328
+            HStack(spacing: 5) {
+                inspectionChoice(.notChecked, for: item).frame(width: 107 * unit)
+                inspectionChoice(.allGood, for: item).frame(width: 88 * unit)
+                inspectionChoice(.needsAttention, for: item).frame(width: 133 * unit)
             }
-            .frame(width: 14, height: 14)
-            .padding(.vertical, 8)
-            .padding(.horizontal, 4)
+        }
+        .frame(height: 44)
+    }
+
+    private func inspectionChoice(_ option: InspectionState, for item: ServicePlanItem) -> some View {
+        let selected = (inspectionStates[item.id] ?? .notChecked) == option
+        let colors: (text: Color, fill: Color) = switch option {
+        case _ where !selected: (LogSheetStyle.label, .white)
+        case .notChecked: (.white, ServicePlanPalette.textPrimary)
+        case .allGood: (LogSheetStyle.green, LogSheetStyle.greenFill)
+        case .needsAttention: (LogSheetStyle.attention, LogSheetStyle.attentionFill)
+        }
+        return Button {
+            inspectionStates[item.id] = option
+        } label: {
+            HStack(spacing: 5) {
+                if selected && option == .allGood {
+                    Image("logservice-icon-check")
+                        .frame(width: 12, height: 9)
+                }
+                Text(option.choiceTitle)
+                    .font(.quicksand(selected ? .bold : .medium, size: 13))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
+            .foregroundStyle(colors.text)
+            .frame(maxWidth: .infinity)
+            .frame(height: 40)
+            .background(colors.fill, in: RoundedRectangle(cornerRadius: 11))
+            .overlay {
+                if !selected {
+                    RoundedRectangle(cornerRadius: 11).strokeBorder(LogSheetStyle.outline, lineWidth: 1)
+                }
+            }
+            .frame(height: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .padding(.horizontal, -4)
-        .accessibilityLabel(label)
+        .accessibilityLabel("\(item.name), \(option.choiceTitle)")
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    // MARK: Only If Needed
+
+    private func conditionalCard(_ item: ServicePlanItem) -> some View {
+        HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Only if needed")
+                    .font(.quicksand(.semibold, size: 12))
+                    .foregroundStyle(LogSheetStyle.label)
+                Text(item.name)
+                    .font(.quicksand(.semibold, size: 15))
+                    .foregroundStyle(ServicePlanPalette.textPrimary)
+                if let note = item.note {
+                    Text(note)
+                        .font(.quicksand(.medium, size: 13))
+                        .foregroundStyle(LogSheetStyle.label)
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            Button {
+                withAnimation(Self.resizeAnimation) { _ = addedConditionalIDs.insert(item.id) }
+            } label: {
+                Text("Add")
+                    .font(.quicksand(.bold, size: 14))
+                    .foregroundStyle(LogSheetStyle.green)
+                    .frame(width: 60, height: 36)
+                    .background(LogSheetStyle.greenFill, in: RoundedRectangle(cornerRadius: 10))
+                    .frame(height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Add \(item.name)")
+        }
+        .padding(.leading, 15)
+        .padding(.trailing, 20)
+        .padding(.vertical, 14)
+        .outlined(radius: 14)
     }
 
     // MARK: - Add Another Item
 
-    private var addAnotherItemRow: some View {
-        VStack(alignment: .leading, spacing: 0) {
+    private var canAddItem: Bool {
+        !newItemDraft.trimmingCharacters(in: .whitespaces).isEmpty
+    }
+
+    private var addAnotherItem: some View {
+        VStack(alignment: .leading, spacing: 10) {
             Button {
                 withAnimation(Self.resizeAnimation) { showAddItem.toggle() }
                 // Opening the row puts the cursor straight in the name field.
                 focusedField = showAddItem ? .newItem : nil
             } label: {
-                HStack {
+                HStack(spacing: 10) {
+                    Image(showAddItem ? "logservice-icon-cancel" : "logservice-icon-plus")
+                        .frame(width: 14, height: 14)
                     Text("Add another item")
-                        .font(.quicksand(.medium, size: 14))
-                        .foregroundStyle(Color.theme.faintText)
-                    Spacer()
-                    Image("logservice-icon-plus")
-                        .rotationEffect(.degrees(showAddItem ? 45 : 0))
+                        .font(.quicksand(.bold, size: 15))
                 }
-                .padding(.vertical, 12)
+                .foregroundStyle(LogSheetStyle.green)
+                .padding(.horizontal, 5)
+                .frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityLabel(showAddItem ? "Cancel adding an item" : "Add another item")
 
             if showAddItem {
-                HStack(spacing: 12) {
-                    TextField("Service item name", text: $newItemDraft)
-                        .font(.quicksand(.regular, size: 14))
-                        .foregroundStyle(ServicePlanPalette.textPrimary)
-                        .focused($focusedField, equals: .newItem)
-                        .submitLabel(.done)
-                        .onSubmit { addCustomItem() }
+                HStack(spacing: 10) {
+                    TextField(
+                        "",
+                        text: $newItemDraft,
+                        prompt: Text("Service item name")
+                            .font(.quicksand(.regular, size: 15))
+                            .foregroundStyle(LogSheetStyle.label)
+                    )
+                    .font(.quicksand(.medium, size: 15))
+                    .foregroundStyle(ServicePlanPalette.textPrimary)
+                    .focused($focusedField, equals: .newItem)
+                    .submitLabel(.done)
+                    .onSubmit { addCustomItem() }
+                    .accessibilityLabel("Service item name")
+                    .outlinedInput(radius: 12, active: focusedField == .newItem)
 
                     Button {
                         addCustomItem()
                     } label: {
                         Text("Add")
-                            .font(.quicksand(.semibold, size: 12))
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 6)
-                            .background(ServicePlanPalette.textPrimary)
-                            .clipShape(RoundedRectangle(cornerRadius: 8))
+                            .font(.quicksand(.semibold, size: 15))
+                            .foregroundStyle(canAddItem ? LogSheetStyle.green : LogSheetStyle.label)
+                            .frame(width: 72, height: 48)
+                            .background(
+                                canAddItem ? LogSheetStyle.greenFill : LogSheetStyle.itemFill,
+                                in: RoundedRectangle(cornerRadius: 12)
+                            )
+                            .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(ScaleButtonStyle())
+                    .disabled(!canAddItem)
                 }
-                .padding(.bottom, 12)
                 .id(LogSheetField.newItem)
                 .transition(.opacity.combined(with: .move(edge: .top)))
             }
-        }
-        .overlay(alignment: .top) {
-            Line()
-                .stroke(Color.theme.borderStrong, style: StrokeStyle(lineWidth: 0.75, dash: [3, 3]))
-                .frame(height: 0.75)
         }
     }
 
@@ -768,37 +863,24 @@ struct LogMilestoneSheet: View {
     // MARK: - Field Helpers
 
     /// A label above its input. With `focusing`, a tap anywhere in the column
-    /// (label, prefix, underline) focuses that field, not just the text line.
-    private func fieldColumn<Content: View>(
-        label: String,
+    /// (label, unit, box) focuses that field, not just the text line.
+    private func labeledField<Content: View>(
+        _ label: String,
         focusing field: LogSheetField? = nil,
         @ViewBuilder content: () -> Content
     ) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 6) {
             Text(label)
-                .font(.quicksand(.medium, size: 13))
-                .tracking(1.62)
-                .foregroundStyle(Color.theme.mutedText)
+                .font(.quicksand(.semibold, size: 13))
+                .foregroundStyle(LogSheetStyle.label)
+                .accessibilityHidden(true)
             content()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.top, 9)
         .contentShape(Rectangle())
         .onTapGesture {
             if let field { focusedField = field }
         }
-    }
-
-    /// The thin underline used under every input in the sheet.
-    private func underlined<Content: View>(@ViewBuilder content: () -> Content) -> some View {
-        content()
-            .frame(maxWidth: .infinity, minHeight: 24, alignment: .leading)
-            .padding(.bottom, 4)
-            .overlay(alignment: .bottom) {
-                Rectangle()
-                    .fill(Color.theme.borderStrong)
-                    .frame(height: 0.75)
-            }
     }
 
     private func removeConfirmationPopup(_ removal: PendingServiceItemRemoval) -> some View {
@@ -1019,13 +1101,25 @@ private struct AnimatedSheetHeight: ViewModifier, Animatable {
     }
 }
 
-/// A horizontal line for dashed dividers.
-private struct Line: Shape {
-    func path(in rect: CGRect) -> Path {
-        Path { path in
-            path.move(to: CGPoint(x: rect.minX, y: rect.midY))
-            path.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
-        }
+private extension View {
+    /// A white box with a rounded outline, darker while it's being edited.
+    func outlined(radius: CGFloat, active: Bool = false) -> some View {
+        background(.white, in: RoundedRectangle(cornerRadius: radius))
+            .overlay {
+                RoundedRectangle(cornerRadius: radius)
+                    .strokeBorder(
+                        active ? ServicePlanPalette.textPrimary : LogSheetStyle.outline,
+                        lineWidth: active ? 1.7 : 1
+                    )
+            }
+    }
+
+    /// The 48pt outlined box around the date, mileage, shop and item name.
+    func outlinedInput(radius: CGFloat = 13, active: Bool = false) -> some View {
+        padding(.horizontal, 13)
+            .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+            .outlined(radius: radius, active: active)
+            .contentShape(Rectangle())
     }
 }
 
