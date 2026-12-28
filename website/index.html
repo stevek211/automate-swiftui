@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Reevvv: car maintenance by the mile</title>
+<meta name="description" content="Reevvv is an iPhone app that tells you what your car needs next, by the mile. Service plan, service log, warning lights and car lessons in one place.">
+<meta name="theme-color" content="#1c55dc">
+<link rel="icon" href="img/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Audiowide&family=Dela+Gothic+One&family=Quicksand:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" } }</script>
+</head>
+<body>
+<a class="skip" href="#due">Skip to what it does</a>
+
+<div class="loader" aria-hidden="true">
+  <img src="img/icon.png" alt="" width="104" height="104">
+  <p>Warming up the turbos…</p>
+  <i></i>
+</div>
+
+<canvas id="film" aria-hidden="true"></canvas>
+
+<header>
+  <nav aria-label="Main">
+    <a class="mark" href="#top" aria-label="Reevvv, back to top"><img src="img/logo.svg" alt="" width="1776" height="320"></a>
+    <div class="links"><a href="#due"><span>What it does</span></a><a href="#get"><span>Get the app</span></a></div>
+  </nav>
+</header>
+
+<div class="sfx s-pass" lang="ja" aria-hidden="true">ヴォォォン</div>
+<div class="sfx s-gate" lang="ja" aria-hidden="true">ギャギャッ</div>
+<div class="sfx s-open" lang="ja" aria-hidden="true">シャッ!</div>
+
+<p class="odo"><span id="odo">47,230</span> mi</p>
+
+<main>
+  <section id="top" class="hero" data-scene>
+    <div class="pin">
+      <div class="title">
+        <p class="ja" lang="ja" aria-hidden="true">走り続けろ。</p>
+        <h1>Keep it revving.</h1>
+        <p class="lede">Reevvv is the iPhone app that knows what your car needs next, by the mile.</p>
+      </div>
+      <a class="down" href="#open" aria-label="Scroll down"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M12 4v15M5.5 12.5L12 19l6.5-6.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+    </div>
+  </section>
+
+  <section id="open" class="open" data-scene>
+    <div class="pin"><h2>Open the app.</h2></div>
+  </section>
+
+  <section id="due" class="shot" data-scene>
+    <div class="pin">
+      <div class="panel">
+        <p class="ja" lang="ja" aria-hidden="true">次の整備</p>
+        <h2>See what’s due, by the mile</h2>
+        <p>Reevvv checks your odometer against your car’s service schedule, then shows what’s overdue, what’s next, and the mileage it’s due at.</p>
+      </div>
+      <figure><div class="phone" data-side="1"><img src="img/home.jpg" width="804" height="1748" alt="Reevvv home screen for a 1997 Toyota Supra at 47,230 miles, with the next service at 50,000 miles"></div></figure>
+    </div>
+  </section>
+
+  <section id="plan" class="shot flip" data-scene>
+    <div class="pin">
+      <div class="panel">
+        <p class="ja" lang="ja" aria-hidden="true">整備計画</p>
+        <h2>The whole road ahead</h2>
+        <p>Every service visit, laid out by mileage, from the next oil change to the big 60,000. When a mileage is only an estimate, Reevvv labels it.</p>
+      </div>
+      <figure><div class="phone" data-side="-1"><img loading="lazy" src="img/plan.jpg" width="804" height="1748" alt="Service logbook with 2,770 miles to the next service, and upcoming visits at 55,000, 60,000 and 65,000 miles"></div></figure>
+    </div>
+  </section>
+
+  <section id="log" class="shot" data-scene>
+    <div class="pin">
+      <div class="panel">
+        <p class="ja" lang="ja" aria-hidden="true">記録</p>
+        <h2>Log it while the hood’s still warm</h2>
+        <p>Add the date, the mileage and the shop. Put a price on each job, note what the inspection found, and attach the receipt.</p>
+      </div>
+      <figure><div class="phone" data-side="1"><img loading="lazy" src="img/log.jpg" width="804" height="1748" alt="Logging a 50,000 mile service with an oil change, a tire rotation and a brake inspection"></div></figure>
+    </div>
+  </section>
+
+  <section id="lights" class="shot flip" data-scene>
+    <div class="pin">
+      <div class="panel">
+        <p class="ja" lang="ja" aria-hidden="true">警告灯</p>
+        <h2>That light on the dash? Look it up</h2>
+        <p>Find the symbol. See what it means, whether you can keep driving, what usually causes it, and what the fix tends to cost.</p>
+      </div>
+      <figure><div class="phone" data-side="-1"><img loading="lazy" src="img/light.jpg" width="804" height="1748" alt="Check Engine details: what it means, what to do, estimated cost and common causes"></div></figure>
+    </div>
+  </section>
+
+  <section id="learn" class="shot" data-scene>
+    <div class="pin">
+      <div class="panel">
+        <p class="ja" lang="ja" aria-hidden="true">学ぶ</p>
+        <h2>Get to know your car</h2>
+        <p>Short guides and hands-on lessons on engines, brakes and suspension, picked for the car in your garage and the job coming up next.</p>
+      </div>
+      <figure><div class="phone" data-side="1"><img loading="lazy" src="img/learn.jpg" width="804" height="1748" alt="Learn about your Supra: an oil change guide, plus lessons on the engine, brakes, tires, battery, cooling and suspension"></div></figure>
+    </div>
+  </section>
+
+  <section id="get" class="end" data-scene>
+    <div class="pin">
+      <div class="title">
+        <p class="ja" lang="ja" aria-hidden="true">準備完了</p>
+        <h2>50,000 miles. You’re ready.</h2>
+        <p class="lede">Your cars, their paperwork and every service they’ve had, in one garage.</p>
+        <p class="soon">Coming soon to iPhone</p>
+      </div>
+    </div>
+  </section>
+</main>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

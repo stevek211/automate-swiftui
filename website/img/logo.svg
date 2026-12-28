@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1776 320" width="1776" height="320" role="img" aria-label="Reevvv">
+<g fill="#fff" fill-rule="evenodd">
+<path d="M42 158 126 55Q170 2 232 2H500L450 68H247Q203 68 175 104L150 137Q134 158 110 158Z"/>
+<path transform="rotate(180 250 160)" d="M42 158 126 55Q170 2 232 2H500L450 68H247Q203 68 175 104L150 137Q134 158 110 158Z"/>
+<circle cx="250" cy="160" r="68" fill="#D4E5B8"/>
+<path d="M565 256V65H618L622 92Q646 52 695 63V118Q628 110 628 166V256Z"/>
+<path id="e" d="M904 175H758C767 216 815 221 836 195L899 198C883 239 850 261 803 261C742 261 701 219 701 160S744 59 804 59C873 59 912 109 904 175ZM759 139H846C836 96 770 96 759 139Z"/>
+<use href="#e" x="215"/>
+<path id="v" d="M1121 65H1185L1226 185L1268 65H1332L1256 256H1197Z"/>
+<use href="#v" x="222"/><use href="#v" x="444"/>
+</g></svg>
