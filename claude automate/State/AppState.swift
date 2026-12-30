@@ -40,6 +40,22 @@ class AppState {
     }
     var showOnboarding = false
 
+    /// Whether receipts may be sent to OpenAI to be read. nil until this person has been asked.
+    var sendsReceiptsToOpenAI: Bool? {
+        didSet {
+            guard let uid = activeUserId, sendsReceiptsToOpenAI != oldValue else { return }
+            UserDefaults.standard.set(sendsReceiptsToOpenAI, forKey: "sendsReceiptsToOpenAI_\(uid.uuidString)")
+        }
+    }
+
+    /// The server only reads receipts for people with a real login. Everyone else's are read on the phone.
+    var canSendReceiptsToOpenAI: Bool {
+        #if DEBUG
+        if EdgeFunctions.debugReceiptServer != nil { return true }
+        #endif
+        return activeUserId != nil && SupabaseManager.signedInUserId == activeUserId
+    }
+
     // MARK: - User Data (starts EMPTY for new users)
 
     // Vehicles
@@ -314,6 +330,7 @@ class AppState {
     /// All persistence files are scoped to this userId.
     func configure(for userId: UUID) {
         activeUserId = userId
+        sendsReceiptsToOpenAI = UserDefaults.standard.object(forKey: "sendsReceiptsToOpenAI_\(userId.uuidString)") as? Bool
 
         // Load this user's persisted data (empty arrays if new user)
         vehicles = loadVehicles() ?? []
@@ -450,6 +467,7 @@ class AppState {
     func clear() {
         MileageReminderScheduler.cancelAll()
         activeUserId = nil
+        sendsReceiptsToOpenAI = nil
         vehicles = []
         serviceLogs = []
         documents = []

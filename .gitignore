@@ -25,3 +25,6 @@ evals/.build/
 
 # Copies of licensed car photos, made by supabase/car-photos/prepare.py
 supabase/car-photos/files/
+
+# Real invoices used to test receipt reading, and replies about them
+evals/receipt-tests/private/

@@ -219,9 +219,33 @@ struct SettingsView: View {
                 }
                 .buttonStyle(ScaleButtonStyle())
 
+                if appState.canSendReceiptsToOpenAI { receiptsRow }
+
                 linkRow("Privacy", icon: "settings-icon-shield") {}
             }
         }
+    }
+
+    private var receiptsRow: some View {
+        HStack(spacing: 12) {
+            rowIcon("icon-document-search", size: 20)
+            VStack(alignment: .leading, spacing: 4) {
+                rowTitle("Read receipts with OpenAI", weight: .bold)
+                Text("Sends the receipts you scan. When off, they’re read on this iPhone, which misses more.")
+                    .font(.quicksand(.regular, size: 14))
+                    .foregroundStyle(muted)
+                    .lineSpacing(4)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Toggle("Read receipts with OpenAI", isOn: Binding(
+                get: { appState.sendsReceiptsToOpenAI == true },
+                set: { appState.sendsReceiptsToOpenAI = $0 }
+            ))
+            .toggleStyle(SettingsSwitchStyle())
+        }
+        .padding(.vertical, 12)
+        .frame(minHeight: 56)
     }
 
     private var serviceHistoryCard: some View {

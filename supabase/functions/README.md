@@ -7,6 +7,7 @@ Server code the app calls with the signed-in user's session.
 | `delete-account` | Deletes the caller's files, their rows in every table, then their login | none |
 | `carapi` | Passes make, model, trim and color lookups to CarAPI.app | `CARAPI_TOKEN`, `CARAPI_SECRET` |
 | `car-image` | Finds or makes the shared picture of a car ([how it works](../../docs/car-images.md)) | `OPENAI_API_KEY`, and the two above |
+| `receipt-read` | Has OpenAI read the pages of a shop receipt. Keeps nothing from them | `OPENAI_API_KEY` |
 
 The CarAPI keys are in `supabase/functions/.env` on Steve's Mac (not in git).
 
@@ -21,7 +22,16 @@ supabase secrets set --env-file supabase/functions/.env --project-ref <project>
 ```
 
 Dev is `zncdbuvgeufqkqbpsqbe`, prod is `nlugowdxamlfrfyfygjd`.
-All three are on both since 2026-12-26.
+The first three are on both since 2026-12-26. `receipt-read` is only on dev, since 2026-12-29.
+
+`receipt-read` needs the tables in `migrations/20261229130000_receipt_reads.sql`, and does nothing until it's switched on:
+
+```sql
+update receipt_read_settings set enabled = true;
+```
+
+The limits (20 receipts a day each, $5 a day in all) are in the same table. While it's off or over a limit,
+the app reads receipts on the phone. Before changing `prompt.json` or the model, test with `evals/receipt-tests/compare/run.sh`.
 
 Don't run a plain `supabase db push` on prod: the four `20261224` migrations are for dev only (prod got the same things from
 `supabase/prod/`), so it would fail on them. Push from a copy of the folder without those four.

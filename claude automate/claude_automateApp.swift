@@ -105,6 +105,8 @@ struct RootView: View {
                 appState.isDemo = true
                 appState.selectedVehicleId = appState.vehicles.first?.id
                 showOnboarding = false
+                // `-scanReceipt <path>`: go straight to scanning that photo or PDF (see QuickLogView).
+                appState.showQuickLog = ProcessInfo.processInfo.arguments.contains("-scanReceipt")
                 return
             }
             // `-showOnboarding`: open the onboarding/auth screens even when signed in (UI checks only).

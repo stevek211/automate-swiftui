@@ -1,4 +1,5 @@
 import SwiftUI
+import PDFKit
 import PhotosUI
 import QuickLook
 import QuickLookThumbnailing
@@ -355,6 +356,8 @@ struct PendingDocument: Identifiable {
     let preview: UIImage?
     let suggestedTitle: String?
     let category: DocumentCategory?
+    /// The original file's name, such as "IMG_0482.jpg", when it's known.
+    var fileName: String?
 
     init(data: Data, kind: VehicleDocument.Kind, suggestedTitle: String? = nil, category: DocumentCategory?) {
         self.data = data
@@ -372,6 +375,20 @@ struct PendingDocument: Identifiable {
         self.preview = resized
         self.suggestedTitle = suggestedTitle
         self.category = category
+    }
+
+    /// Photos of one document, in order. Several are kept together as a PDF.
+    init(pages: [UIImage], category: DocumentCategory?) {
+        guard pages.count > 1 else {
+            self.init(image: pages.first ?? UIImage(), category: category)
+            return
+        }
+        let document = PDFDocument()
+        for image in pages {
+            guard let page = PDFPage(image: image.resized(maxDimension: 2400), options: [.compressionQuality: 0.8]) else { continue }
+            document.insert(page, at: document.pageCount)
+        }
+        self.init(data: document.dataRepresentation() ?? Data(), kind: .pdf, category: category)
     }
 }
 
@@ -401,14 +418,16 @@ extension PendingDocument {
         } else {
             throw FileError.unsupported
         }
+        fileName = url.lastPathComponent
     }
 }
 
 private extension UIImage {
+    /// Upright, and no bigger than this.
     func resized(maxDimension: CGFloat) -> UIImage {
         let longest = max(size.width, size.height)
-        guard longest > maxDimension else { return self }
-        let ratio = maxDimension / longest
+        guard longest > maxDimension || imageOrientation != .up else { return self }
+        let ratio = min(1, maxDimension / longest)
         let target = CGSize(width: size.width * ratio, height: size.height * ratio)
         let format = UIGraphicsImageRendererFormat.default()
         format.scale = 1

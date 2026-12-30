@@ -23,7 +23,14 @@ struct QuickLogView: View {
     @State private var serviceCostTexts: [String: String] = [:]
     @State private var shop = ""
     @State private var receiptPhoto: PhotosPickerItem?
-    @State private var receiptImageData: Data?
+    /// Photo or PDF of the receipt. Only stored once the user saves.
+    @State private var receipt: PendingDocument?
+    /// The receipt being scanned.
+    @State private var scan: PendingDocument?
+    /// The finished service, shown as its receipt.
+    @State private var saved: ServiceReceipt?
+    /// Measured, so the first step's short sheet hugs its content at any text size.
+    @State private var chooseHeight: CGFloat = 340
     @State private var editingReview = false
     @State private var showDiscardConfirm = false
     /// The text field being edited, if any. While set, the bottom bar is hidden so it can't cover the field.
@@ -35,15 +42,69 @@ struct QuickLogView: View {
     var progressIndex: Int { progressSteps.firstIndex(of: step) ?? -1 }
 
     var body: some View {
+        ZStack(alignment: .top) {
+            if let saved, let vehicle {
+                SavedReceiptView(receipt: saved, vehicle: vehicle, onDone: { dismiss() })
+            } else if step == .choose {
+                ScrollView {
+                    LogServiceMethodSheet(
+                        onClose: { dismiss() },
+                        onManual: startEntry,
+                        onReceipt: { scan = $0 }
+                    )
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { chooseHeight = $0 }
+                }
+                .scrollBounceBehavior(.basedOnSize)
+            } else {
+                entryFlow
+            }
+        }
+        .onAppear {
+            mileageText = vehicle.map { $0.mileage.formatted() } ?? ""
+        }
+        #if DEBUG
+        .task {
+            let args = ProcessInfo.processInfo.arguments
+            guard let index = args.firstIndex(of: "-scanReceipt"), index + 1 < args.count else { return }
+            try? await Task.sleep(for: .seconds(1)) // let this sheet finish opening
+            // Several photos of one visit are separated by commas.
+            let paths = args[index + 1].split(separator: ",").map(String.init)
+            scan = paths.count > 1
+                ? PendingDocument(pages: paths.compactMap(UIImage.init(contentsOfFile:)), category: .receipts)
+                : try? PendingDocument(fileURL: URL(filePath: paths[0]), category: .receipts)
+        }
+        #endif
+        .presentationDetents(step == .choose ? [.height(chooseHeight)] : [.large])
+        .presentationDragIndicator(.hidden)
+        .presentationCornerRadius(30)
+        .presentationBackground(Color.agBackground)
+        .fullScreenCover(item: $scan) { document in
+            if let vehicle {
+                ReceiptScanFlow(
+                    document: document,
+                    vehicle: vehicle,
+                    onCancel: { scan = nil },
+                    onManual: {
+                        receipt = document
+                        startEntry()
+                        scan = nil
+                    },
+                    onClose: { dismiss() }
+                )
+            }
+        }
+    }
+
+    private func startEntry() {
+        withAnimation(.spring(duration: 0.25)) { step = .services }
+    }
+
+    private var entryFlow: some View {
         NavigationStack {
             VStack(spacing: 0) {
                 // Header
                 HStack {
-                    if step != .choose {
-                        BackButton(action: goBack)
-                    } else {
-                        Spacer().frame(width: 44)
-                    }
+                    BackButton(action: goBack)
 
                     Spacer()
 
@@ -55,8 +116,7 @@ struct QuickLogView: View {
                     Spacer()
 
                     Button {
-                        if step == .choose { dismiss() }
-                        else { showDiscardConfirm = true }
+                        showDiscardConfirm = true
                     } label: {
                         Image(icon: "xmark")
                             .font(.system(size: 14))
@@ -66,30 +126,29 @@ struct QuickLogView: View {
                             .clipShape(Circle())
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel("Close")
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 20)
                 .padding(.bottom, 12)
 
                 // Progress dots
-                if step != .choose {
-                    HStack(spacing: 8) {
-                        ForEach(Array(progressSteps.enumerated()), id: \.offset) { index, _ in
-                            Capsule()
-                                .fill(index <= progressIndex ? Color.agPrimary : Color.agMuted)
-                                .frame(width: index <= progressIndex ? 32 : 16, height: 6)
-                        }
+                HStack(spacing: 8) {
+                    ForEach(Array(progressSteps.enumerated()), id: \.offset) { index, _ in
+                        Capsule()
+                            .fill(index <= progressIndex ? Color.agPrimary : Color.agMuted)
+                            .frame(width: index <= progressIndex ? 32 : 16, height: 6)
                     }
-                    .padding(.bottom, 16)
-                    .animation(.spring(duration: 0.3), value: progressIndex)
                 }
+                .padding(.bottom, 16)
+                .animation(.spring(duration: 0.3), value: progressIndex)
 
                 // Content
                 ScrollViewReader { proxy in
                     ScrollView {
                         VStack(spacing: 20) {
                             switch step {
-                            case .choose: chooseView
+                            case .choose: EmptyView()
                             case .services: servicesView
                             case .details: detailsView
                             case .review: reviewView
@@ -116,7 +175,7 @@ struct QuickLogView: View {
             }
             .background(Color.agBackground)
             .navigationBarHidden(true)
-            .swipeBack(isEnabled: step != .choose, action: goBack)
+            .swipeBack(isEnabled: true, action: goBack)
             .scrollDismissesKeyboard(.interactively)
             .toolbar {
                 // Number pads have no return key, so give them a way to close the keyboard.
@@ -127,9 +186,6 @@ struct QuickLogView: View {
                             .font(.quicksandScaled(.semibold, size: 16))
                     }
                 }
-            }
-            .onAppear {
-                mileageText = vehicle.map { $0.mileage.formatted() } ?? ""
             }
         }
         .confirmationDialog("Discard changes?", isPresented: $showDiscardConfirm) {
@@ -152,90 +208,6 @@ struct QuickLogView: View {
         }
     }
 
-    // MARK: - Choose Step
-
-    var chooseView: some View {
-        VStack(spacing: 16) {
-            VStack(spacing: 6) {
-                Text("Log Service")
-                    .font(.quicksandScaled(.bold, size: 26))
-                    .foregroundStyle(Color.agForeground)
-                Text("How would you like to log it?")
-                    .font(.quicksandScaled(.regular, size: 16))
-                    .foregroundStyle(Color.agMutedForeground)
-            }
-            .padding(.top, 16)
-
-            // Upload receipt (placeholder — no AI processing yet)
-            Button {
-                // In future: camera/photo + AI extraction
-                // For now, go straight to manual
-                withAnimation(.spring(duration: 0.25)) { step = .services }
-            } label: {
-                HStack(spacing: 16) {
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 12)
-                            .fill(Color.agPrimary.opacity(0.1))
-                            .frame(width: 52, height: 52)
-                        Image(systemName: "camera.fill")
-                            .font(.system(size: 22))
-                            .foregroundStyle(Color.agPrimary)
-                    }
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Upload Receipt Photo")
-                            .font(.quicksandScaled(.bold, size: 17))
-                            .foregroundStyle(Color.agForeground)
-                        Text("Coming soon — auto-extract services & cost")
-                            .font(.quicksandScaled(.regular, size: 14))
-                            .foregroundStyle(Color.agMutedForeground)
-                    }
-                    Spacer()
-                }
-                .padding(20)
-                .background(Color.agPrimary.opacity(0.05))
-                .clipShape(RoundedRectangle(cornerRadius: 16))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 16)
-                        .strokeBorder(Color.agPrimary.opacity(0.3), style: StrokeStyle(lineWidth: 2, dash: [8, 4]))
-                )
-            }
-            .buttonStyle(ScaleButtonStyle())
-
-            // Manual entry
-            Button {
-                withAnimation(.spring(duration: 0.25)) { step = .services }
-            } label: {
-                HStack(spacing: 16) {
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 12)
-                            .fill(Color.agMuted)
-                            .frame(width: 52, height: 52)
-                        Image(systemName: "pencil")
-                            .font(.system(size: 22))
-                            .foregroundStyle(Color.agMutedForeground)
-                    }
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Enter Manually")
-                            .font(.quicksandScaled(.bold, size: 17))
-                            .foregroundStyle(Color.agForeground)
-                        Text("Select services and fill in details yourself")
-                            .font(.quicksandScaled(.regular, size: 14))
-                            .foregroundStyle(Color.agMutedForeground)
-                    }
-                    Spacer()
-                }
-                .padding(20)
-                .background(Color.agCard)
-                .clipShape(RoundedRectangle(cornerRadius: 16))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 16)
-                        .strokeBorder(Color.agBorder, lineWidth: 1)
-                )
-            }
-            .buttonStyle(ScaleButtonStyle())
-        }
-    }
-
     // MARK: - Services Step
 
     var servicesView: some View {
@@ -249,6 +221,13 @@ struct QuickLogView: View {
                     .foregroundStyle(Color.agMutedForeground)
             }
             .frame(maxWidth: .infinity)
+
+            if receipt != nil {
+                Label("Receipt added. It’ll be saved with this service.", icon: "checkmark.circle")
+                    .font(.quicksandScaled(.medium, size: 13))
+                    .foregroundStyle(Color.agSuccess)
+                    .frame(maxWidth: .infinity)
+            }
 
             // Service grid
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
@@ -331,6 +310,7 @@ struct QuickLogView: View {
                                         .foregroundStyle(Color.agPrimary.opacity(0.6))
                                 }
                                 .buttonStyle(.plain)
+                                .accessibilityLabel("Remove \(service)")
                             }
                             .padding(.horizontal, 10)
                             .padding(.vertical, 4)
@@ -388,28 +368,50 @@ struct QuickLogView: View {
                     .id(QuickLogField.mileage)
             }
 
-            // Receipt photo
-            detailField(label: "RECEIPT PHOTO (OPTIONAL)") {
-                PhotosPicker(selection: $receiptPhoto, matching: .images) {
-                    HStack(spacing: 8) {
-                        Image(systemName: "camera.fill")
-                            .font(.system(size: 14))
-                            .foregroundStyle(Color.agPrimary)
-                        Text(receiptImageData != nil ? "Photo added" : "Add photo")
-                            .font(.quicksandScaled(.medium, size: 14))
-                            .foregroundStyle(receiptImageData != nil ? Color.agSuccess : Color.agPrimary)
+            // Receipt photo or PDF
+            detailField(label: "RECEIPT (OPTIONAL)") {
+                HStack(spacing: 8) {
+                    PhotosPicker(selection: $receiptPhoto, matching: .images) {
+                        HStack(spacing: 8) {
+                            Image(icon: "camera.fill")
+                                .font(.system(size: 14))
+                                .foregroundStyle(Color.agPrimary)
+                            Text(receiptLabel)
+                                .font(.quicksandScaled(.medium, size: 14))
+                                .foregroundStyle(receipt != nil ? Color.agSuccess : Color.agPrimary)
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                        }
+                    }
+                    if receipt != nil {
+                        Spacer(minLength: 0)
+                        Button { receipt = nil } label: {
+                            Image(icon: "xmark")
+                                .font(.system(size: 12, weight: .medium))
+                                .foregroundStyle(Color.agMutedForeground)
+                                .frame(width: 36, height: 36)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Remove receipt")
                     }
                 }
             }
-
         }
-        .onChange(of: receiptPhoto) { _, newValue in
+        .onChange(of: receiptPhoto) { _, item in
+            guard let item else { return }
+            receiptPhoto = nil
             Task {
-                if let data = try? await newValue?.loadTransferable(type: Data.self), UIImage(data: data) != nil {
-                    receiptImageData = data
+                if let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data) {
+                    receipt = PendingDocument(image: image, category: .receipts)
                 }
             }
         }
+    }
+
+    private var receiptLabel: String {
+        guard let receipt else { return "Add photo" }
+        return receipt.suggestedTitle ?? "Photo added"
     }
 
     // MARK: - Costs
@@ -632,7 +634,7 @@ struct QuickLogView: View {
                 }
 
                 // Vehicle context
-                if let vehicle, step != .choose {
+                if let vehicle {
                     Text("Logging for **\(vehicle.displayName)**")
                         .font(.quicksandScaled(.regular, size: 11))
                         .foregroundStyle(Color.agMutedForeground)
@@ -709,8 +711,8 @@ struct QuickLogView: View {
         let logMileage = Int(mileageText.filter(\.isNumber)) ?? vehicle?.mileage ?? 0
         let trimmedShop = shop.trimmingCharacters(in: .whitespaces)
         let receiptId = saveReceipt(vehicleId: vehicleId, shop: trimmedShop)
-        for service in selectedServices {
-            appState.addServiceLog(ServiceLog(
+        let logs = selectedServices.map { service in
+            ServiceLog(
                 id: UUID(),
                 vehicleId: vehicleId,
                 name: service,
@@ -721,22 +723,21 @@ struct QuickLogView: View {
                 notes: nil,
                 category: .inferred(from: service),
                 receiptDocumentId: receiptId
-            ))
+            )
         }
-
-        dismiss()
+        logs.forEach(appState.addServiceLog)
+        withAnimation(.easeInOut(duration: 0.25)) { saved = ServiceReceipt(services: logs) }
     }
 
-    /// Saves the receipt photo, if one was added, as a Receipt in the
+    /// Saves the receipt photo or PDF, if one was added, as a Receipt in the
     /// vehicle's Documents and returns its id so the visit can link to it.
     func saveReceipt(vehicleId: UUID, shop: String) -> UUID? {
-        guard let receiptImageData, let image = UIImage(data: receiptImageData) else { return nil }
-        let photo = PendingDocument(image: image, category: .receipts)
+        guard let receipt else { return nil }
         let place = shop.isEmpty ? "Service" : shop
         let title = "\(place) · \(date.formatted(.dateTime.month(.abbreviated).day().year()))"
         return appState.addDocument(
             vehicleId: vehicleId, title: title, category: .receipts,
-            kind: photo.kind, data: photo.data
+            kind: receipt.kind, data: receipt.data
         )?.id
     }
 

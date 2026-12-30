@@ -350,9 +350,11 @@ struct HomeView: View {
             VStack(spacing: 14) {
                 HomeServiceTile(
                     image: "home-log-service",
-                    imageSize: 62,
+                    imageSize: 42,
                     title: "Log service",
-                    subtitle: "Record maintenance done"
+                    subtitle: "Scan a receipt to autofill details",
+                    spacing: 2,
+                    bottomInset: 14
                 ) { appState.showQuickLog = true }
 
                 HomeServiceTile(
@@ -695,11 +697,13 @@ private struct HomeServiceTile: View {
     let imageSize: CGFloat
     let title: String
     let subtitle: String
+    var spacing: CGFloat = 4
+    var bottomInset: CGFloat = 16
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: spacing) {
                 Image(image)
                     .resizable()
                     .frame(width: imageSize, height: imageSize)
@@ -714,7 +718,7 @@ private struct HomeServiceTile: View {
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .homeTilePadding()
+            .homeTilePadding(bottom: bottomInset)
             .homeCard(cornerRadius: 22)
         }
         .buttonStyle(ScaleButtonStyle())
@@ -725,9 +729,9 @@ private struct HomeServiceTile: View {
 
 private extension View {
     /// Shared insets for the picture-over-title tiles.
-    func homeTilePadding() -> some View {
+    func homeTilePadding(bottom: CGFloat = 16) -> some View {
         self
-            .padding(EdgeInsets(top: 13, leading: 17, bottom: 16, trailing: 14))
+            .padding(EdgeInsets(top: 13, leading: 17, bottom: bottom, trailing: 14))
             .frame(maxWidth: .infinity, alignment: .topLeading)
     }
 

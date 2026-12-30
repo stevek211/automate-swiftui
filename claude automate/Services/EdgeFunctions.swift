@@ -27,4 +27,46 @@ enum EdgeFunctions {
         let status = (response as? HTTPURLResponse)?.statusCode ?? -1
         guard status == 200 else { throw DeleteAccountError.refused(status: status) }
     }
+
+    private struct ReceiptReply: Decodable {
+        let status: String
+        let answer: ReceiptAnswer?
+    }
+
+    /// Has OpenAI read the pages of one visit. nil when the server can't right now, such as over a daily limit.
+    static func readReceipt(pages: [Data]) async throws -> ReceiptAnswer? {
+        var request = try await receiptRequest()
+        let boundary = "receipt-\(UUID().uuidString)"
+        request.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
+        var body = Data()
+        for page in pages {
+            // No real file name: it can say where or when the photo was taken.
+            body += Data("--\(boundary)\r\nContent-Disposition: form-data; name=\"page\"; filename=\"page.jpg\"\r\nContent-Type: image/jpeg\r\n\r\n".utf8)
+            body += page + Data("\r\n".utf8)
+        }
+        request.httpBody = body + Data("--\(boundary)--\r\n".utf8)
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }
+        return try JSONDecoder().decode(ReceiptReply.self, from: data).answer
+    }
+
+    private static func receiptRequest() async throws -> URLRequest {
+        #if DEBUG
+        if let url = debugReceiptServer {
+            var request = URLRequest(url: url)
+            request.httpMethod = "POST"
+            return request
+        }
+        #endif
+        return try await authorizedRequest(url: baseURL.appendingPathComponent("receipt-read"), method: "POST")
+    }
+
+    #if DEBUG
+    /// `-receiptServer <url>`: a stand-in for the receipt-read function on this Mac, which needs no login (UI checks only).
+    static let debugReceiptServer: URL? = {
+        let args = ProcessInfo.processInfo.arguments
+        guard let index = args.firstIndex(of: "-receiptServer"), index + 1 < args.count else { return nil }
+        return URL(string: args[index + 1])
+    }()
+    #endif
 }
