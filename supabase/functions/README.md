@@ -22,9 +22,9 @@ supabase secrets set --env-file supabase/functions/.env --project-ref <project>
 ```
 
 Dev is `zncdbuvgeufqkqbpsqbe`, prod is `nlugowdxamlfrfyfygjd`.
-The first three are on both since 2026-12-26. `receipt-read` is only on dev, since 2026-12-29.
+The first three are on both since 2026-12-26, and `receipt-read` since 2026-12-29, switched on.
 
-`receipt-read` needs the tables in `migrations/20261229130000_receipt_reads.sql`, and does nothing until it's switched on:
+`receipt-read` needs the tables in `migrations/20261229130000_receipt_reads.sql`, and does nothing until it's switched on (`false` turns it off again, for the next receipt):
 
 ```sql
 update receipt_read_settings set enabled = true;
