@@ -28,10 +28,13 @@ struct FormSheetScaffold<Content: View>: View {
                     .padding(.horizontal, 20)
                     .padding(.top, 16)
                     .padding(.bottom, 16)
-                    // Tapping empty space closes the keyboard; fields and
-                    // buttons handle their own taps first.
-                    .contentShape(Rectangle())
-                    .onTapGesture { dismissKeyboard() }
+                    // Tapping empty space closes the keyboard. The gesture sits on the
+                    // background: on the form it swallows taps meant for a calendar.
+                    .background {
+                        Color.white
+                            .contentShape(Rectangle())
+                            .onTapGesture { dismissKeyboard() }
+                    }
             }
             .scrollDismissesKeyboard(.interactively)
             saveArea

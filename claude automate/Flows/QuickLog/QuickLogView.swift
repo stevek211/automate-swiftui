@@ -733,11 +733,9 @@ struct QuickLogView: View {
     /// vehicle's Documents and returns its id so the visit can link to it.
     func saveReceipt(vehicleId: UUID, shop: String) -> UUID? {
         guard let receipt else { return nil }
-        let place = shop.isEmpty ? "Service" : shop
-        let title = "\(place) · \(date.formatted(.dateTime.month(.abbreviated).day().year()))"
         return appState.addDocument(
-            vehicleId: vehicleId, title: title, category: .receipts,
-            kind: receipt.kind, data: receipt.data
+            vehicleId: vehicleId, title: shop.isEmpty ? "Service" : shop, category: .receipts,
+            kind: receipt.kind, data: receipt.data, serviceDate: date
         )?.id
     }
 

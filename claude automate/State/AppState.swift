@@ -116,7 +116,7 @@ class AppState {
     @discardableResult
     func addDocument(
         vehicleId: UUID, title: String, category: DocumentCategory,
-        kind: VehicleDocument.Kind, data: Data
+        kind: VehicleDocument.Kind, data: Data, serviceDate: Date? = nil
     ) -> VehicleDocument? {
         let id = UUID()
         guard let fileName = try? VehicleDocumentFiles.write(data, id: id, kind: kind, userId: activeUserId) else {
@@ -124,10 +124,21 @@ class AppState {
         }
         let document = VehicleDocument(
             id: id, vehicleId: vehicleId, title: title, category: category,
-            kind: kind, fileName: fileName, addedAt: .now
+            kind: kind, fileName: fileName, addedAt: .now, serviceDate: serviceDate
         )
         documents.append(document)
         return document
+    }
+
+    /// The service logged with this receipt, if there is one.
+    func serviceLog(forReceipt document: VehicleDocument) -> ServiceLog? {
+        serviceLogs.first { $0.receiptDocumentId == document.id }
+    }
+
+    /// When the service on a receipt was done. nil for other documents, and when it isn't known.
+    func serviceDate(for document: VehicleDocument) -> Date? {
+        guard document.category == .receipts else { return nil }
+        return serviceLog(forReceipt: document)?.date ?? document.serviceDate
     }
 
     func updateDocument(_ document: VehicleDocument) {
@@ -721,7 +732,7 @@ class AppState {
     private func loadDocuments() -> [VehicleDocument]? {
         guard activeUserId != nil else { return nil }
         guard let data = try? Data(contentsOf: fileURL(for: "autoguard_documents")) else { return nil }
-        return try? JSONDecoder().decode([VehicleDocument].self, from: data)
+        return try? JSONDecoder().decode([VehicleDocument].self, from: data).map { $0.separatingServiceDate() }
     }
 
     private func loadVehicles() -> [Vehicle]? {

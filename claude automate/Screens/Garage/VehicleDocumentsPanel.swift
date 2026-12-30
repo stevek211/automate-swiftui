@@ -80,7 +80,7 @@ struct VehicleDocumentsPanel: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: { document in
-            Text("“\(document.title)” will be removed from this phone. This can’t be undone.")
+            Text("“\(deleteName(document))” will be removed from this phone. This can’t be undone.")
         }
         .alert(
             "Couldn’t add that file",
@@ -90,6 +90,12 @@ struct VehicleDocumentsPanel: View {
         } message: {
             Text(importError ?? "")
         }
+    }
+
+    /// Receipts from the same shop share a name, so the date says which one this is.
+    private func deleteName(_ document: VehicleDocument) -> String {
+        guard let date = appState.serviceDate(for: document) else { return document.title }
+        return "\(document.title) · \(date.formatted(date: .abbreviated, time: .omitted))"
     }
 
     // MARK: Category chips
@@ -201,7 +207,10 @@ struct VehicleDocumentsPanel: View {
             }
 
             ForEach(shown) { document in
-                DocumentRow(document: document, fileURL: appState.fileURL(for: document)) {
+                DocumentRow(
+                    document: document, serviceDate: appState.serviceDate(for: document),
+                    fileURL: appState.fileURL(for: document)
+                ) {
                     previewURL = appState.fileURL(for: document)
                 }
                 .contextMenu {
@@ -262,8 +271,17 @@ struct VehicleDocumentsPanel: View {
 
 private struct DocumentRow: View {
     let document: VehicleDocument
+    /// Receipts only. nil when it isn't known.
+    let serviceDate: Date?
     let fileURL: URL
     let onOpen: () -> Void
+
+    private var isReceipt: Bool { document.category == .receipts }
+
+    private var dateText: String {
+        let date = (serviceDate ?? document.addedAt).formatted(date: .abbreviated, time: .omitted)
+        return serviceDate == nil ? "Added \(date)" : "Serviced \(date)"
+    }
 
     var body: some View {
         Button(action: onOpen) {
@@ -275,12 +293,16 @@ private struct DocumentRow: View {
                     Text(document.title)
                         .font(.quicksandScaled(.semibold, size: 16))
                         .foregroundStyle(Color.vdInk)
-                        .lineLimit(1)
-                    Text("Added \(document.addedAt.formatted(date: .abbreviated, time: .omitted))")
+                        .lineLimit(isReceipt ? 2 : 1)
+                    Text(dateText)
                         .font(.quicksandScaled(.medium, size: 13))
                         .foregroundStyle(Color.vdMuted)
-                        .lineLimit(1)
+                        // A receipt's date is never cut off, even at the largest text sizes.
+                        .lineLimit(isReceipt ? nil : 1)
                 }
+                .multilineTextAlignment(.leading)
+                // The card grows to fit a receipt's name when it wraps.
+                .fixedSize(horizontal: false, vertical: true)
 
                 Spacer(minLength: 0)
 
@@ -452,16 +474,31 @@ struct DocumentDetailsSheet: View {
 
     @State private var title = ""
     @State private var category: DocumentCategory = .receipts
+    @State private var serviceDate: Date?
+    @State private var showDatePicker = false
+    @FocusState private var nameFocused: Bool
+    @State private var detent: PresentationDetent = .medium
     @State private var saveFailed = false
 
     private var isNew: Bool { if case .new = mode { return true } else { return false } }
     private var trimmedTitle: String { title.trimmingCharacters(in: .whitespacesAndNewlines) }
 
+    /// A receipt saved with a logged service uses that service's date, so it isn't asked for here.
+    private var asksServiceDate: Bool {
+        guard category == .receipts else { return false }
+        if case .edit(let document) = mode { return appState.serviceLog(forReceipt: document) == nil }
+        return true
+    }
+
+    private var canSave: Bool {
+        !trimmedTitle.isEmpty && !(isNew && asksServiceDate && serviceDate == nil)
+    }
+
     var body: some View {
         FormSheetScaffold(
             eyebrow: isNew ? "Add document" : "Edit document",
             title: vehicle.displayName,
-            canSave: !trimmedTitle.isEmpty,
+            canSave: canSave,
             onClose: { dismiss() },
             onSave: save
         ) {
@@ -471,24 +508,68 @@ struct DocumentDetailsSheet: View {
                 }
 
                 FormSheetField(label: "Name *") {
-                    FormSheetTextField(placeholder: "e.g. Oil change receipt", text: $title)
+                    FormSheetTextField(
+                        placeholder: category == .receipts ? "e.g. QuickLube Express" : "e.g. Insurance card",
+                        text: $title
+                    )
+                    .focused($nameFocused)
                 }
 
                 FormSheetField(label: "Category") {
                     FormSheetMenuField(selection: $category, options: DocumentCategory.allCases) { $0.rawValue }
                 }
 
+                if asksServiceDate { serviceDateField }
+
                 if isNew {
                     FormSheetHint(text: "Stored on this phone only.")
                 }
             }
         }
-        .presentationDetents([.medium, .large])
+        .presentationDetents([.medium, .large], selection: $detent)
         .onAppear(perform: prefill)
+        // Full height for the service date, which would otherwise be out of sight below.
+        .onChange(of: asksServiceDate) { _, asks in
+            if asks { detent = .large }
+        }
         .alert("Couldn’t save the document", isPresented: $saveFailed) {
             Button("OK", role: .cancel) {}
         } message: {
             Text("There may not be enough free space on this phone.")
+        }
+    }
+
+    private var serviceDateField: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            FormSheetField(label: isNew ? "Service date *" : "Service date") {
+                Button {
+                    nameFocused = false // the keyboard would cover the calendar
+                    // The calendar opens on today, so today counts as picked until it's changed.
+                    if serviceDate == nil { serviceDate = .now }
+                    withAnimation(.snappy) { showDatePicker.toggle() }
+                } label: {
+                    Text(serviceDate?.formatted(date: .abbreviated, time: .omitted) ?? "Choose a date")
+                        .font(.quicksand(.regular, size: 17))
+                        .foregroundStyle(serviceDate == nil ? FormSheetStyle.labelColor : ServicePlanPalette.textPrimary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Service date, \(serviceDate?.formatted(date: .long, time: .omitted) ?? "not chosen")")
+            }
+
+            if showDatePicker {
+                DatePicker("Service date", selection: Binding(
+                    get: { serviceDate ?? .now },
+                    set: { date in
+                        serviceDate = date
+                        withAnimation(.snappy) { showDatePicker = false }
+                    }
+                ), in: ...Date.now, displayedComponents: .date)
+                .datePickerStyle(.graphical)
+                .labelsHidden()
+                .tint(ServicePlanPalette.teal)
+            }
         }
     }
 
@@ -526,7 +607,9 @@ struct DocumentDetailsSheet: View {
         case .edit(let document):
             category = document.category
             title = document.title
+            serviceDate = document.serviceDate
         }
+        if asksServiceDate { detent = .large }
     }
 
     private func save() {
@@ -534,12 +617,13 @@ struct DocumentDetailsSheet: View {
         case .new(let pending):
             let added = appState.addDocument(
                 vehicleId: vehicle.id, title: trimmedTitle, category: category,
-                kind: pending.kind, data: pending.data
+                kind: pending.kind, data: pending.data, serviceDate: category == .receipts ? serviceDate : nil
             )
             if added == nil { saveFailed = true; return }
         case .edit(var document):
             document.title = trimmedTitle
             document.category = category
+            if asksServiceDate { document.serviceDate = serviceDate }
             appState.updateDocument(document)
         }
         dismiss()

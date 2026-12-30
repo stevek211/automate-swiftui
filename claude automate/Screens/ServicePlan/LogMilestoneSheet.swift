@@ -992,11 +992,9 @@ struct LogMilestoneSheet: View {
         // Store the receipt first: if that fails, stay open so nothing is lost.
         var receiptId: UUID?
         if let receipt {
-            let place = trimmedShop.isEmpty ? visitName : trimmedShop
             receiptId = appState.addDocument(
-                vehicleId: vehicle.id,
-                title: "\(place) · \(selectedDate.formatted(.dateTime.month(.abbreviated).day().year()))",
-                category: .receipts, kind: receipt.kind, data: receipt.data
+                vehicleId: vehicle.id, title: trimmedShop.isEmpty ? visitName : trimmedShop,
+                category: .receipts, kind: receipt.kind, data: receipt.data, serviceDate: selectedDate
             )?.id
             if receiptId == nil {
                 receiptError = "There may not be enough free space on this phone. Remove the receipt to save without it."

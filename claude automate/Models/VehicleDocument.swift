@@ -11,9 +11,29 @@ struct VehicleDocument: Identifiable, Hashable, Codable {
     /// File name inside the documents folder (e.g. "<id>.pdf").
     var fileName: String
     var addedAt: Date
+    /// Receipts only: the day the service was done. nil when it isn't known.
+    var serviceDate: Date?
 
     enum Kind: String, Codable {
         case image, pdf
+    }
+
+    /// Receipts used to be saved with the date in their name, "QuickLube · Jan 27, 2026".
+    /// Moves it out of the name, so older receipts match new ones.
+    func separatingServiceDate() -> VehicleDocument {
+        guard category == .receipts, serviceDate == nil,
+              let separator = title.range(of: " · ", options: .backwards) else { return self }
+        let name = title[..<separator.lowerBound].trimmingCharacters(in: .whitespaces)
+        let dateText = String(title[separator.upperBound...])
+        // The phone may have been set to another region since; English is the likeliest one.
+        let date = [Locale.current, Locale(identifier: "en_US")].lazy.compactMap { locale in
+            try? Date(dateText, strategy: Date.FormatStyle(locale: locale).month(.abbreviated).day().year().parseStrategy)
+        }.first
+        guard !name.isEmpty, let date else { return self }
+        var document = self
+        document.title = name
+        document.serviceDate = date
+        return document
     }
 }
 

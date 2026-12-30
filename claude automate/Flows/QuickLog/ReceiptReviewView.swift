@@ -456,9 +456,9 @@ struct ReceiptReviewView: View {
         let place = shop.isEmpty ? nil : shop
         var documentId: UUID?
         if keepsReceipt {
-            let title = "\(place ?? "Service") · \(date.formatted(.dateTime.month(.abbreviated).day().year()))"
             documentId = appState.addDocument(
-                vehicleId: vehicle.id, title: title, category: .receipts, kind: document.kind, data: document.data
+                vehicleId: vehicle.id, title: place ?? "Service", category: .receipts,
+                kind: document.kind, data: document.data, serviceDate: date
             )?.id
             if documentId == nil {
                 showSaveFailed = true
