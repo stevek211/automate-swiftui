@@ -37,7 +37,7 @@ struct ServiceReceipt: Identifiable, Hashable {
     /// have been done on different days or at different shops.
     static func receipts(for milestone: ServicePlanMilestone, logs: [ServiceLog]) -> [ServiceReceipt] {
         let order = milestone.itemsByAction.map(\.name)
-        func rank(_ log: ServiceLog) -> Int { order.firstIndex(of: log.name) ?? order.count }
+        func rank(_ log: ServiceLog) -> Int { order.firstIndex(of: log.planName) ?? order.count }
         return ServiceVisit.group(logs).compactMap { visit in
             ServiceReceipt(
                 scheduledMileage: milestone.mileage,

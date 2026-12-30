@@ -135,6 +135,25 @@ checkCount("nor is 'Not checked' in a visit saved before", plan, oldVisit, 2)
 let both = [svc("Drive belt", every: 7_500), svc("Drive belt", "inspect", every: 7_500)]
 checkCount("replaced, but its inspection not checked", both, [visit("Drive belt", 22_100, for: 22_500), inspected("Drive belt", "Not checked")], 1)
 
+// Renaming a logged service
+func renamed(_ l: ServiceLog, _ name: String) -> ServiceLog { var l = l; l.rename(to: name); return l }
+func checkCategory(_ what: String, _ log: ServiceLog, _ want: ServiceCategory) {
+    if log.category != want { failures += 1 }
+    print("\(log.category == want ? "ok  " : "FAIL") \(what)" + (log.category == want ? "" : ": got \(log.category.rawValue)"))
+}
+var plannedOil = visit("Oil & filter change", 22_100, for: 22_500); plannedOil.category = .oil
+let mobil = renamed(plannedOil, "Mobil 1 0W-20")
+checkCount("a renamed service still counts toward its visit", plan, [mobil, oilAndTires[1]], 2)
+checkCount("renamed twice", plan, [renamed(mobil, "Full synthetic")], 1)
+checkCount("a renamed inspection still counts", plan, [renamed(inspected("Brake inspection", "Checked — all good"), "Pads looked at")], 1)
+checkCount("renamed, but not checked", plan, [renamed(inspected("Brake inspection", "Not checked"), "Pads looked at")], 0)
+checkNext("renamed back to the plan's name", renamed(mobil, "Oil & filter change") == plannedOil ? 1 : 0, 1)
+checkCategory("a planned service keeps its category when the new name says nothing", mobil, .oil)
+checkCategory("the category follows the new name", renamed(log("Misc", 40_000), "Coolant flush"), .cooling)
+checkCategory("also away from the old one", renamed(renamed(log("Misc", 40_000), "Coolant flush"), "Smog check"), .general)
+check("a better name counts toward what's due", item(oil, 42_000, [renamed(log("Misc", 41_000), "Oil change")]), .onTrack, 46_000)
+check("a name that says nothing doesn't", item(oil, 42_000, [renamed(log("Oil change", 41_000), "Misc")]), .noRecord)
+
 // How long ago the odometer was updated: calendar days, not hours
 func checkAgo(_ what: String, _ updated: String?, _ now: String, _ want: String?, phoneIn zone: String = "America/Chicago") {
     var calendar = Calendar(identifier: .gregorian); calendar.timeZone = TimeZone(identifier: "America/Chicago")!

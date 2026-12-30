@@ -199,10 +199,10 @@ enum ServiceStatus {
             let isInspection = item.action == .inspect || item.action == .check
             // A visit can both replace and inspect the same part, so the name alone isn't enough.
             let isLogged = done.contains {
-                $0.name == item.name && ($0.notes?.hasPrefix(ServiceLog.checkedNotePrefix) == true) == isInspection
+                $0.planName == item.name && ($0.notes?.hasPrefix(ServiceLog.checkedNotePrefix) == true) == isInspection
             }
             if isLogged { return true }
-            if isInspection, logs.contains(where: { $0.name == item.name && $0.notes == ServiceLog.notCheckedNote }) { return false }
+            if isInspection, logs.contains(where: { $0.planName == item.name && $0.notes == ServiceLog.notCheckedNote }) { return false }
             return looseCategories.contains(item.category.lowercased())
         }
     }

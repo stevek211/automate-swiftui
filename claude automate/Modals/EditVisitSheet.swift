@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Edit a saved service visit from the vehicle's Costs section: change each
-/// service's cost, remove services, or delete the whole visit.
+/// service's name or cost, remove services, or delete the whole visit.
 ///
 /// Changes stay in a local draft until Save, so closing the sheet (or
 /// cancelling the delete prompt) leaves the saved visit as it was.
@@ -15,14 +15,23 @@ struct EditVisitSheet: View {
     @State private var services: [ServiceLog]
     /// Cost text per service id, prefilled from the saved costs.
     @State private var costTexts: [UUID: String]
+    /// Name text per service id, prefilled from the saved names.
+    @State private var nameTexts: [UUID: String]
     @State private var showDeleteConfirm = false
-    @FocusState private var focusedCost: UUID?
+    @FocusState private var focus: Field?
+
+    private enum Field: Hashable {
+        case name(UUID), cost(UUID)
+    }
 
     init(visit: ServiceVisit) {
         self.visit = visit
         _services = State(initialValue: visit.services)
         _costTexts = State(initialValue: Dictionary(
             uniqueKeysWithValues: visit.services.map { ($0.id, Self.editableText(for: $0.cost)) }
+        ))
+        _nameTexts = State(initialValue: Dictionary(
+            uniqueKeysWithValues: visit.services.map { ($0.id, $0.name) }
         ))
     }
 
@@ -70,16 +79,17 @@ struct EditVisitSheet: View {
                 ForEach(services) { service in
                     serviceRow(service)
                 }
+                if hasBlankName {
+                    FormSheetHint(text: "Give every service a name to save.")
+                        .padding(.top, 8)
+                }
             }
         }
     }
 
     private func serviceRow(_ service: ServiceLog) -> some View {
         HStack(spacing: 12) {
-            Text(service.name)
-                .font(.quicksand(.regular, size: 16))
-                .foregroundStyle(ServicePlanPalette.textPrimary)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            nameField(for: service.id)
 
             costField(for: service.id)
 
@@ -93,7 +103,7 @@ struct EditVisitSheet: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Remove \(service.name)")
+            .accessibilityLabel("Remove \(name(for: service.id).isEmpty ? "service" : name(for: service.id))")
         }
         .frame(minHeight: 48)
         .overlay(alignment: .bottom) {
@@ -101,6 +111,35 @@ struct EditVisitSheet: View {
                 .fill(FormSheetStyle.underline)
                 .frame(height: 0.75)
         }
+    }
+
+    private func nameField(for id: UUID) -> some View {
+        let text = Binding(
+            get: { nameTexts[id] ?? "" },
+            set: { nameTexts[id] = $0 }
+        )
+        // Grows downward, so a long name shows in full.
+        return TextField(
+            "Service name", text: text,
+            prompt: Text("Service name").foregroundStyle(FormSheetStyle.labelColor),
+            axis: .vertical
+        )
+        .font(.quicksand(.regular, size: 16))
+        .foregroundStyle(ServicePlanPalette.textPrimary)
+        .textInputAutocapitalization(.sentences)
+        .submitLabel(.done)
+        .focused($focus, equals: .name(id))
+        // Return would add a line here, so it closes the keyboard instead.
+        .onChange(of: text.wrappedValue) { _, new in
+            guard new.contains(where: \.isNewline) else { return }
+            let isReturnKey = new.filter(\.isNewline).count == 1
+            nameTexts[id] = new.split(whereSeparator: \.isNewline).joined(separator: " ")
+            if isReturnKey { focus = nil }
+        }
+        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
+        .onTapGesture { focus = .name(id) }
     }
 
     private func costField(for id: UUID) -> some View {
@@ -119,13 +158,13 @@ struct EditVisitSheet: View {
                 .foregroundStyle(ServicePlanPalette.textPrimary)
                 .keyboardType(.decimalPad)
                 .monospacedDigit()
-                .focused($focusedCost, equals: id)
+                .focused($focus, equals: .cost(id))
                 .fixedSize()
         }
         .frame(width: 96)
         // The whole slot opens the keyboard, not just the digits.
         .contentShape(Rectangle())
-        .onTapGesture { focusedCost = id }
+        .onTapGesture { focus = .cost(id) }
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Cost")
     }
@@ -149,7 +188,7 @@ struct EditVisitSheet: View {
 
     private var deleteVisitButton: some View {
         Button {
-            focusedCost = nil
+            focus = nil
             showDeleteConfirm = true
         } label: {
             Text("Delete visit")
@@ -170,6 +209,12 @@ struct EditVisitSheet: View {
         parsedCostInput(costTexts[id] ?? "") ?? 0
     }
 
+    private func name(for id: UUID) -> String {
+        (nameTexts[id] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private var hasBlankName: Bool { services.contains { name(for: $0.id).isEmpty } }
+
     private var total: Double {
         services.reduce(0) { $0 + cost(for: $1.id) }
     }
@@ -179,11 +224,13 @@ struct EditVisitSheet: View {
     }
 
     private var hasChanges: Bool {
-        !removedIds.isEmpty || services.contains { abs(cost(for: $0.id) - $0.cost) > 0.001 }
+        !removedIds.isEmpty || services.contains {
+            abs(cost(for: $0.id) - $0.cost) > 0.001 || name(for: $0.id) != $0.name
+        }
     }
 
     /// A visit needs at least one service; removing them all is a delete.
-    private var canSave: Bool { !services.isEmpty && hasChanges }
+    private var canSave: Bool { !services.isEmpty && !hasBlankName && hasChanges }
 
     private var deleteMessage: String {
         let count = visit.services.count
@@ -194,7 +241,7 @@ struct EditVisitSheet: View {
     // MARK: - Actions
 
     private func remove(_ service: ServiceLog) {
-        if focusedCost == service.id { focusedCost = nil }
+        if focus == .cost(service.id) || focus == .name(service.id) { focus = nil }
         services.removeAll { $0.id == service.id }
     }
 
@@ -202,6 +249,7 @@ struct EditVisitSheet: View {
         guard canSave else { return }
         let updated = services.map { service -> ServiceLog in
             var log = service
+            log.rename(to: name(for: service.id))
             log.cost = cost(for: service.id)
             // A cost typed here is the whole price, so the receipt's split no longer fits.
             if log.cost != service.cost { log.otherCharges = nil }

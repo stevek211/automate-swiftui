@@ -21,6 +21,27 @@ struct ServiceLog: Identifiable, Hashable, Codable {
     /// This service's part of the receipt's tax, fees or discount. Already included in `cost`,
     /// so spending adds up to what was paid.
     var otherCharges: Double?
+    /// The name in the service plan, kept when the owner renames a service logged from it, so it
+    /// still counts toward that visit. nil when it hasn't been renamed.
+    var scheduledName: String?
+
+    /// What to look this service up by in the service plan.
+    var planName: String { scheduledName ?? name }
+
+    /// Changes the name the owner sees. The category follows the new name, except that a service
+    /// from the plan keeps its category when the new name doesn't suggest one.
+    mutating func rename(to newName: String) {
+        guard newName != name else { return }
+        let original = planName
+        name = newName
+        let inferred = ServiceCategory.inferred(from: newName)
+        if scheduledMileage == nil {
+            category = inferred
+        } else {
+            scheduledName = newName == original ? nil : original
+            if inferred != .general { category = inferred }
+        }
+    }
 
     /// Shop name on the estimated records created from the add-car questions.
     static let baselineShop = "AutoGuard Baseline"
