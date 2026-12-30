@@ -16,6 +16,11 @@ struct ServiceLog: Identifiable, Hashable, Codable {
     /// The scheduled visit this was logged for (22,500), however early or late it was done.
     /// nil when it wasn't logged from one, or was saved before this was kept.
     var scheduledMileage: Int?
+    /// The details were read from a receipt, not typed in. nil means typed in.
+    var isFromReceiptScan: Bool?
+    /// This service's part of the receipt's tax, fees or discount. Already included in `cost`,
+    /// so spending adds up to what was paid.
+    var otherCharges: Double?
 
     /// Shop name on the estimated records created from the add-car questions.
     static let baselineShop = "AutoGuard Baseline"

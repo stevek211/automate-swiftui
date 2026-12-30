@@ -369,7 +369,7 @@ struct LogMilestoneSheet: View {
     // MARK: Shop
 
     private var shopField: some View {
-        labeledField("Shop (optional)", focusing: .shop) {
+        labeledField("Shop *", focusing: .shop) {
             TextField(
                 "",
                 text: $shop,
@@ -386,7 +386,7 @@ struct LogMilestoneSheet: View {
             .submitLabel(.next)
             .onSubmit { focusedField = firstCostField }
             .focused($focusedField, equals: .shop)
-            .accessibilityLabel("Shop, optional")
+            .accessibilityLabel("Shop, required")
             .outlinedInput(active: focusedField == .shop)
             .id(LogSheetField.shop)
         }
@@ -1081,8 +1081,9 @@ struct LogMilestoneSheet: View {
         return Int(digits)
     }
 
+    /// The shop is the title of the visit's receipt.
     private var canSave: Bool {
-        parsedServiceMileage != nil
+        parsedServiceMileage != nil && !shop.trimmingCharacters(in: .whitespaces).isEmpty
     }
 }
 

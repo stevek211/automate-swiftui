@@ -335,7 +335,7 @@ class AppState {
         addMissingOilChanges()
         backfillBodyStyles()
         resumeScheduleLookups()
-        refreshHondaSchedules()
+        refreshEstimatedSchedules()
     }
 
     /// For an account that hasn't finished setup on this phone: brings back its cars, from this phone
@@ -379,16 +379,21 @@ class AppState {
         startScheduleLookup(for: vehicle.id)
     }
 
-    /// Hondas and Acuras saved while nearly every service was left to the dashboard get the newer
-    /// shared schedule. Only the schedule changes; logged services stay.
-    private func refreshHondaSchedules() {
+    /// Saved cars get the newer shared schedule when theirs could be better: Hondas and Acuras saved while
+    /// nearly every service was left to the dashboard, and cars that only had dealers' mileages because we
+    /// hadn't found the carmaker's guide. Only the schedule changes; logged services stay.
+    private func refreshEstimatedSchedules() {
         guard !isDemo else { return }
         let usual: Set = ["Tire rotation", "Engine air filter", "Spark plugs", "Engine coolant"] // these now have a mileage
         let user = activeUserId
-        for vehicle in vehicles where ["honda", "acura"].contains(vehicle.make.lowercased()) && scheduleLookups[vehicle.id] == nil {
-            guard (oemSchedules[vehicle.id] ?? []).contains(where: { $0.timing == .dashboard && usual.contains($0.name) }) else { continue }
+        for vehicle in vehicles where scheduleLookups[vehicle.id] == nil {
+            let fromDealers = oemSources(for: vehicle.id).contains { $0.type == "dealer" }
+            let leftToDashboard = ["honda", "acura"].contains(vehicle.make.lowercased())
+                && (oemSchedules[vehicle.id] ?? []).contains { $0.timing == .dashboard && usual.contains($0.name) }
+            guard fromDealers || leftToDashboard else { continue }
             Task { @MainActor [weak self] in
                 guard case .ready(let found)? = try? await CarScheduleService.ask(for: vehicle), found.source != "none",
+                      !fromDealers || found.source != "dealers", // nothing better yet
                       let self, self.activeUserId == user, self.vehicles.contains(where: { $0.id == vehicle.id }) else { return }
                 let result = AIMaintenanceAnalyzer.analyze(found: found, vehicle: vehicle)
                 self.oemSchedules[vehicle.id] = result.schedule
@@ -533,7 +538,8 @@ class AppState {
     func addServiceLog(_ log: ServiceLog) {
         serviceLogs.insert(log, at: 0)
         if let index = vehicles.firstIndex(where: { $0.id == log.vehicleId }) {
-            vehicles[index].lastService = log.date
+            // An older service can be logged later, so keep the latest date.
+            vehicles[index].lastService = max(vehicles[index].lastService ?? log.date, log.date)
             // The car had at least this many miles on the day of the service.
             if log.mileage > vehicles[index].mileage {
                 updateMileage(log.mileage, for: log.vehicleId, readOn: min(log.date, .now))

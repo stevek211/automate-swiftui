@@ -203,6 +203,8 @@ struct EditVisitSheet: View {
         let updated = services.map { service -> ServiceLog in
             var log = service
             log.cost = cost(for: service.id)
+            // A cost typed here is the whole price, so the receipt's split no longer fits.
+            if log.cost != service.cost { log.otherCharges = nil }
             return log
         }
         appState.updateServiceLogs(updated, removing: removedIds)

@@ -4,6 +4,8 @@ import SwiftUI
 /// "still getting it" or "couldn't find it". Never someone else's schedule.
 struct ServicePlanScreen: View {
     let vehicle: Vehicle
+    /// Opened from the vehicle's page, where a logged visit leads to its receipt.
+    var showsReceiptAfterLogging = false
     @Environment(AppState.self) private var appState
 
     private var items: [OEMScheduleItemInput]? {
@@ -13,13 +15,12 @@ struct ServicePlanScreen: View {
 
     var body: some View {
         if let items {
-            let logs = appState.serviceLogs(for: vehicle.id)
             ServicePlanView(
                 vehicle: vehicle,
                 oemItems: items,
                 sources: appState.oemSources(for: vehicle.id),
-                serviceLogs: logs,
-                serviceLogCount: logs.filter { $0.notes != ServiceLog.notCheckedNote }.count
+                serviceLogs: appState.serviceLogs(for: vehicle.id),
+                showsReceiptAfterLogging: showsReceiptAfterLogging
             )
         } else {
             NoScheduleView(vehicle: vehicle, state: appState.scheduleLookup(for: vehicle.id)?.state ?? .failed) {

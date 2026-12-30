@@ -188,7 +188,7 @@ struct VehicleDetailView: View {
         }
         .fullScreenCover(isPresented: $showServicePlan) {
             NavigationStack {
-                ServicePlanScreen(vehicle: current)
+                ServicePlanScreen(vehicle: current, showsReceiptAfterLogging: true)
             }
         }
     }

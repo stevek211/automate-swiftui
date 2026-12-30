@@ -199,7 +199,7 @@ enum CarScheduleService {
     private static func typicalOilNote(for vehicle: Vehicle, dashboardDecides: Bool) -> String {
         dashboardDecides
             ? "Typical mileage. \(vehicle.make) lets your dashboard decide, so go sooner if it tells you to"
-            : "Typical mileage. We couldn't confirm the exact one for your car, so check your owner's manual"
+            : OEMScheduleItemInput.unconfirmedMileageNote
     }
 
     /// "Estimate, not from Honda. Dealers say 5,000 to 10,000 miles". For a one-time service the

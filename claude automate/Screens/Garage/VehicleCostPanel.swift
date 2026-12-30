@@ -83,18 +83,19 @@ struct VehicleCostPanel: View {
     }
 
     private var populated: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 14) {
             header
             summary
 
-            Text("Services")
-                .font(.quicksandScaled(.semibold, size: 15))
+            Text("Service visits")
+                .font(.quicksandScaled(.semibold, size: 17))
                 .foregroundStyle(Color.vdInk)
+                .accessibilityAddTraits(.isHeader)
 
             if visits.isEmpty {
                 emptyState
             } else {
-                VStack(spacing: 7.2) {
+                VStack(spacing: 16) {
                     ForEach(visits) { visit in
                         ServiceVisitCard(visit: visit, onEdit: onEditVisit.map { edit in { edit(visit) } })
                     }
@@ -106,12 +107,13 @@ struct VehicleCostPanel: View {
     private var header: some View {
         HStack {
             Text("Service costs")
-                .font(.quicksandScaled(.semibold, size: 17))
+                .font(.quicksandScaled(.semibold, size: 18))
                 .foregroundStyle(Color.vdInk)
+                .accessibilityAddTraits(.isHeader)
 
-            Spacer()
+            Spacer(minLength: 0)
 
-            HStack(spacing: 8) {
+            HStack(spacing: 10) {
                 Menu {
                     Picker("Range", selection: $range) {
                         ForEach(CostRange.allCases) { Text($0.rawValue).tag($0) }
@@ -126,71 +128,65 @@ struct VehicleCostPanel: View {
                             .font(.quicksandScaled(.medium, size: 13))
                             .foregroundStyle(Color.vdMuted)
                     }
-                    .padding(.horizontal, 8.625)
-                    .frame(height: 32)
-                    .background(Color.vdTrack, in: RoundedRectangle(cornerRadius: 10))
-                    .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.vdBorder, lineWidth: 1))
+                    .lineLimit(1)
+                    .padding(.horizontal, 10)
+                    .frame(minHeight: 36)
+                    .background(Color.vdTrack, in: RoundedRectangle(cornerRadius: 12))
+                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.vdBorder, lineWidth: 1))
                 }
                 .accessibilityLabel("Date range, \(range.rawValue)")
 
                 Button(action: onLog) {
-                    HStack(spacing: 4) {
-                        Text("+")
-                        Text("Log")
-                    }
-                    .font(.quicksandScaled(.semibold, size: 13))
-                    .foregroundStyle(Color.vdAccent)
-                    .padding(.horizontal, 4)
-                    .frame(height: 36)
-                    .contentShape(Rectangle())
+                    Text("+ Log")
+                        .font(.quicksandScaled(.semibold, size: 14))
+                        .foregroundStyle(Color.vdSurface)
+                        .lineLimit(1)
+                        .padding(.horizontal, 13)
+                        .frame(minHeight: 36)
+                        .background(Color.vdAccent, in: RoundedRectangle(cornerRadius: 12))
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Log a service")
             }
         }
+        .frame(minHeight: 40)
     }
 
     private var summary: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("Total recorded spend")
-                .font(.quicksandScaled(.regular, size: 12))
-                .foregroundStyle(Color.vdMuted)
-
-            Text(Self.currency(total))
-                .font(.quicksandScaled(.semibold, size: 30))
-                .foregroundStyle(Color.vdInk)
+            CostTotal(amount: total)
 
             if typeSize.isAccessibilitySize {
                 VStack(alignment: .leading, spacing: 12) {
-                    stat(value: Self.currency(averagePaid), label: "Average per paid record")
-                    stat(value: "\(paidCount) of \(filtered.count)", label: "Records with a cost")
+                    stat(value: Self.currency(averagePaid), label: "Avg. per paid service")
+                    stat(value: "\(paidCount) of \(filtered.count)", label: "Services with a cost")
                 }
-                .padding(.top, 12)
+                .padding(.top, 10)
             } else {
-                HStack(alignment: .top, spacing: 12) {
-                    stat(value: Self.currency(averagePaid), label: "Average per paid record")
-                    stat(value: "\(paidCount) of \(filtered.count)", label: "Records with a cost")
-                        .padding(.leading, 12.625)
+                HStack(alignment: .top, spacing: 16) {
+                    stat(value: Self.currency(averagePaid), label: "Avg. per paid service")
+                    stat(value: "\(paidCount) of \(filtered.count)", label: "Services with a cost")
+                        .padding(.leading, 18.625)
                         .overlay(alignment: .leading) {
                             Rectangle().fill(Color.vdBorder).frame(width: 0.625)
                         }
                 }
-                .padding(.top, 12)
+                .padding(.top, 10)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.vertical, 20.625)
+        .padding(.vertical, 16.625)
         .overlay(alignment: .top) { Rectangle().fill(Color.vdBorder).frame(height: 0.625) }
         .overlay(alignment: .bottom) { Rectangle().fill(Color.vdBorder).frame(height: 0.625) }
     }
 
     private func stat(value: String, label: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 2) {
             Text(value)
-                .font(.quicksandScaled(.semibold, size: 15))
+                .font(.quicksandScaled(.semibold, size: 18))
                 .foregroundStyle(Color.vdInk)
             Text(label)
-                .font(.quicksandScaled(.regular, size: 13))
+                .font(.quicksandScaled(.medium, size: 14))
                 .foregroundStyle(Color.vdMuted)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -210,12 +206,29 @@ struct VehicleCostPanel: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 28)
-        .background(Color.vdSurface, in: RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.vdBorder, lineWidth: 1))
+        .background(Color.vdSurface, in: RoundedRectangle(cornerRadius: 18))
+        .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(Color.vdBorder, lineWidth: 1))
     }
 
     static func currency(_ value: Double) -> String {
         value.formatted(.currency(code: "USD").precision(.fractionLength(2)))
+    }
+}
+
+/// "Total spent on service" and the amount.
+private struct CostTotal: View {
+    let amount: Double
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Total spent on service")
+                .font(.quicksandScaled(.semibold, size: 16))
+                .foregroundStyle(Color.vdMuted)
+                .frame(minHeight: 24, alignment: .top)
+            Text(VehicleCostPanel.currency(amount))
+                .font(.quicksandScaled(.bold, size: 22))
+                .foregroundStyle(Color.vdInk)
+        }
     }
 }
 
@@ -273,28 +286,21 @@ private struct FirstServiceEmptyState: View {
 
     /// Faded sample of the populated layout; decorative only.
     private var preview: some View {
-        VStack(spacing: 7.6) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Total recorded spend")
-                    .font(.quicksandScaled(.regular, size: 12))
-                    .foregroundStyle(Color.vdMuted)
-                Text(VehicleCostPanel.currency(0))
-                    .font(.quicksandScaled(.semibold, size: 30))
-                    .foregroundStyle(Color.vdInk)
-            }
+        VStack(spacing: 14) {
+            CostTotal(amount: 0)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.vertical, 16.625)
             .overlay(alignment: .top) { Rectangle().fill(Color.vdBorder).frame(height: 0.625) }
             .overlay(alignment: .bottom) { Rectangle().fill(Color.vdBorder).frame(height: 0.625) }
 
-            HStack(spacing: 11.6) {
+            HStack(spacing: 12) {
                 DateBadge(date: Self.sampleDate)
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: 3) {
                     Text("Your first visit")
-                        .font(.quicksandScaled(.semibold, size: 15))
+                        .font(.quicksandScaled(.semibold, size: 16))
                         .foregroundStyle(Color.vdInk)
                     Text("Oil Change · Tire Rotation")
-                        .font(.quicksandScaled(.regular, size: 13))
+                        .font(.quicksandScaled(.medium, size: 13))
                         .foregroundStyle(Color.vdMuted)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -302,9 +308,10 @@ private struct FirstServiceEmptyState: View {
                     .font(.quicksandScaled(.bold, size: 16))
                     .foregroundStyle(Color.vdInk)
             }
-            .padding(12)
-            .background(Color.vdSurface, in: RoundedRectangle(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.vdBorder, lineWidth: 1))
+            .padding(.horizontal, 16)
+            .padding(.vertical, 14)
+            .background(Color.vdSurface, in: RoundedRectangle(cornerRadius: 18))
+            .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(Color.vdBorder, lineWidth: 1))
 
             Text("This is what your service visits will look like")
                 .font(.quicksandScaled(.regular, size: 12))
@@ -354,7 +361,7 @@ private struct ServiceVisitCard: View {
     private var rowLayout: AnyLayout {
         typeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
-            : AnyLayout(HStackLayout(spacing: 11.6))
+            : AnyLayout(HStackLayout(spacing: 12))
     }
 
     var body: some View {
@@ -362,45 +369,39 @@ private struct ServiceVisitCard: View {
             rowLayout {
                 DateBadge(date: visit.date)
 
-                VStack(alignment: .leading, spacing: 0) {
+                VStack(alignment: .leading, spacing: 3) {
                     Text(visit.shop)
-                        .font(.quicksandScaled(.semibold, size: 15))
+                        .font(.quicksandScaled(.semibold, size: 16))
                         .foregroundStyle(Color.vdInk)
                     Text("\(visit.mileage.formatted()) mi")
-                        .font(.quicksandScaled(.regular, size: 13))
+                        .font(.quicksandScaled(.medium, size: 13))
                         .foregroundStyle(Color.vdMuted)
-                        .padding(.top, 2)
                     Text(visit.services.count == 1 ? "1 service" : "\(visit.services.count) services")
-                        .font(.quicksandScaled(.regular, size: 13))
+                        .font(.quicksandScaled(.medium, size: 13))
                         .foregroundStyle(Color.vdMuted)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
 
-                VStack(alignment: .trailing, spacing: 2.38) {
+                VStack(alignment: .trailing, spacing: 6) {
                     Text(VehicleCostPanel.currency(visit.total))
                         .font(.quicksandScaled(.bold, size: 16))
                         .foregroundStyle(Color.vdInk)
                     if let onEdit {
                         Button(action: onEdit) {
                             Text("Edit visit")
-                                .font(.quicksandScaled(.medium, size: 13))
+                                .font(.quicksandScaled(.semibold, size: 13))
                                 .foregroundStyle(Color.vdAccent)
-                                .padding(.horizontal, 6)
-                                .frame(minHeight: 24)
+                                .padding(12)
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
+                        .padding(-12)  // roomier to tap without moving the text
                         .accessibilityLabel("Edit visit at \(visit.shop)")
                     }
                 }
             }
-            .padding(.horizontal, 12)
-            .padding(.top, 11.62)
-            .padding(.bottom, 7.62)
-
-            if let receipt {
-                receiptButton(receipt)
-            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 14)
 
             VStack(spacing: 0) {
                 ForEach(shownServices) { service in
@@ -408,61 +409,61 @@ private struct ServiceVisitCard: View {
                         ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
                         : AnyLayout(HStackLayout())) {
                         Text(service.name)
-                            .font(.quicksandScaled(.regular, size: 14))
+                            .font(.quicksandScaled(.medium, size: 14))
                             .foregroundStyle(Color.vdInk)
                             .frame(maxWidth: .infinity, alignment: .leading)
                         Text(VehicleCostPanel.currency(service.cost))
                             .font(.quicksandScaled(.medium, size: 14))
                             .foregroundStyle(Color.vdMuted)
                     }
-                    .frame(minHeight: 20)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
+                    .frame(minHeight: 18)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
                 }
 
                 if hiddenCount > 0 {
                     showMoreButton
                 }
+
+                if let receipt {
+                    receiptButton(receipt)
+                }
             }
             .overlay(alignment: .top) {
                 Line()
-                    .stroke(Color.vdBorder, style: StrokeStyle(lineWidth: 0.625, dash: [3, 3]))
-                    .frame(height: 0.625)
+                    .stroke(Color.vdBorder, style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                    .frame(height: 1)
+                    .padding(.horizontal, 16)
             }
         }
-        .padding(1)
-        .background(Color.vdSurface, in: RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.vdBorder, lineWidth: 1))
-        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .padding(.bottom, 7)
+        .background(Color.vdSurface, in: RoundedRectangle(cornerRadius: 18))
+        .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(Color.vdBorder, lineWidth: 1))
+        .clipShape(RoundedRectangle(cornerRadius: 18))
         .quickLookPreview($receiptURL)
     }
 
-    /// "View receipt · <title>" link under the visit header (Figma 619:1252).
+    /// "View receipt" link under the visit's services.
     private func receiptButton(_ receipt: VehicleDocument) -> some View {
         Button {
             receiptURL = appState.fileURL(for: receipt)
         } label: {
-            HStack(spacing: 6) {
+            HStack(spacing: 8) {
                 Image("vehicle-icon-receipt")
                     .resizable()
                     .renderingMode(.template)
                     .foregroundStyle(Color.vdAccent)
                     .frame(width: 16, height: 16)
                     .accessibilityHidden(true)
-                Text("View receipt · \(receipt.title)")
-                    .font(.quicksandScaled(.medium, size: 13))
+                Text("View receipt")
+                    .font(.quicksandScaled(.semibold, size: 14))
                     .foregroundStyle(Color.vdAccent)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
             }
-            .padding(.horizontal, 12)
-            .frame(minHeight: 28)
+            .padding(.horizontal, 16)
+            .frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 7)
-        .padding(.bottom, 8)
         .accessibilityLabel("View receipt, \(receipt.title)")
     }
 
@@ -474,8 +475,8 @@ private struct ServiceVisitCard: View {
                 Text(isExpanded
                      ? "Show fewer services"
                      : "Show \(hiddenCount) more \(hiddenCount == 1 ? "service" : "services")")
-                    .font(.quicksandScaled(.medium, size: 13))
-                    .foregroundStyle(Color.vdInk)
+                    .font(.quicksandScaled(.semibold, size: 14))
+                    .foregroundStyle(Color.vdAccent)
                 Image("settings-icon-chevron-down")
                     .renderingMode(.template)
                     .foregroundStyle(Color.vdInk)
@@ -483,9 +484,7 @@ private struct ServiceVisitCard: View {
                     .rotationEffect(.degrees(isExpanded ? 180 : 0))
                     .accessibilityHidden(true)
             }
-            .frame(maxWidth: .infinity)
-            .frame(minHeight: 28)
-            .padding(.vertical, 6)
+            .frame(maxWidth: .infinity, minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

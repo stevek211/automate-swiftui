@@ -396,9 +396,24 @@ struct TimeBasedServiceRow: View {
 
 struct CompletedMilestoneRow: View {
     let milestone: ServicePlanMilestone
-    let loggedCount: Int
+    let doneItemIDs: Set<UUID>
     let requiredCount: Int
+    /// False when nothing was logged for this visit. The row then says so and offers to log it.
+    let hasRecord: Bool
+    /// What the logged services cost in all.
+    let cost: Double
+    /// Usually one, but the services can have been done on different days or at different shops.
+    let receipts: [ServiceReceipt]
+    let onLog: () -> Void
+    let onViewReceipt: (ServiceReceipt) -> Void
     @State private var isExpanded = false
+
+    /// "Completed · $284.50", or "4 of 5 completed · $284.50" when some items weren't done.
+    private var summary: String {
+        guard hasRecord else { return "No record" }
+        let done = doneItemIDs.count >= requiredCount ? "Completed" : "\(doneItemIDs.count) of \(requiredCount) completed"
+        return cost > 0 ? "\(done) · $\(cost.formatted(.number.precision(.fractionLength(2))))" : done
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -412,15 +427,9 @@ struct CompletedMilestoneRow: View {
 
                     Spacer(minLength: 8)
 
-                    Text("\(milestone.replaceCount) replace · \(milestone.dueItems.count) items")
+                    Text(summary)
                         .font(.quicksand(.medium, size: 13))
-                        .foregroundStyle(ServicePlanPalette.textSecondary)
-
-                    if loggedCount > 0 {
-                        Text("\(loggedCount)/\(requiredCount)")
-                            .font(Font.custom("Menlo", size: 12).weight(.medium))
-                            .foregroundStyle(ServicePlanPalette.teal)
-                    }
+                        .foregroundStyle(hasRecord ? ServicePlanPalette.teal : ServicePlanPalette.textSecondary)
 
                     Image(icon: isExpanded ? "chevron.up" : "chevron.down")
                         .font(.system(size: 10, weight: .semibold))
@@ -435,7 +444,25 @@ struct CompletedMilestoneRow: View {
             if isExpanded {
                 VStack(spacing: 0) {
                     ForEach(milestone.itemsByAction) { item in
-                        CompletedServiceItemRow(item: item)
+                        CompletedServiceItemRow(item: item, isDone: doneItemIDs.contains(item.id))
+                    }
+                    if !hasRecord {
+                        LogServiceButton(onTap: onLog)
+                            .padding(.top, 10)
+                            .padding(.bottom, 6)
+                    }
+                    ForEach(receipts) { receipt in
+                        let day = receipt.date.formatted(.dateTime.month(.abbreviated).day().year())
+                        Button { onViewReceipt(receipt) } label: {
+                            Text(receipts.count == 1 ? "View receipt" : "View receipt · \(day)")
+                                .font(.quicksand(.semibold, size: 13))
+                                .foregroundStyle(.white)
+                                .frame(maxWidth: .infinity)
+                                .frame(height: 40)
+                                .background(ServicePlanPalette.textPrimary, in: RoundedRectangle(cornerRadius: 14))
+                        }
+                        .buttonStyle(.plain)
+                        .padding(.top, 10)
                     }
                 }
                 .padding(.horizontal, 20)
@@ -450,6 +477,7 @@ struct CompletedMilestoneRow: View {
 
 struct CompletedServiceItemRow: View {
     let item: ServicePlanItem
+    let isDone: Bool
 
     private var actionLabel: String { item.isConditional ? "if needed" : item.action.rawValue.lowercased() }
 
@@ -459,9 +487,17 @@ struct CompletedServiceItemRow: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Circle()
-                .stroke(ServicePlanPalette.borderLight, lineWidth: 1)
-                .frame(width: 13, height: 13)
+            Group {
+                if isDone {
+                    Image(icon: "checkmark")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(ServicePlanPalette.textMuted)
+                        .accessibilityLabel("Done")
+                } else {
+                    Circle().stroke(ServicePlanPalette.borderLight, lineWidth: 1)
+                }
+            }
+            .frame(width: 13, height: 13)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.name)

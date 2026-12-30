@@ -19,6 +19,11 @@ extension Font {
         .custom(weight.fontName, size: size)
     }
 
+    /// IBM Plex Mono, used for the amounts on a service receipt.
+    static func plexMono(_ weight: PlexMonoWeight, size: CGFloat) -> Font {
+        .custom(weight.fontName, size: size)
+    }
+
     /// Audiowide, used only for the REEVVV wordmark on Home.
     static func audiowide(size: CGFloat) -> Font {
         .custom("Audiowide-Regular", size: size)
@@ -87,6 +92,17 @@ enum QuicksandWeight {
         case .medium:   return "Quicksand-Medium"
         case .semibold: return "Quicksand-SemiBold"
         case .bold:     return "Quicksand-Bold"
+        }
+    }
+}
+
+enum PlexMonoWeight {
+    case medium, semibold
+
+    var fontName: String {
+        switch self {
+        case .medium:   return "IBMPlexMono-Medium"
+        case .semibold: return "IBMPlexMono-SemiBold"
         }
     }
 }

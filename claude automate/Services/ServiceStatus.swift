@@ -183,9 +183,14 @@ enum ServiceStatus {
         return recorded.union(matched.map(\.mileage))
     }
 
-    /// How many of a visit's items were done, going by the logs from that visit. An inspection
-    /// left at "Not checked" doesn't count.
+    /// How many of a visit's items were done. See `servicedItems`.
     static func servicedCount(_ visit: ServicePlanMilestone, logs: [ServiceLog]) -> Int {
+        servicedItems(visit, logs: logs).count
+    }
+
+    /// The items of a visit that were done, going by the logs from that visit. An inspection
+    /// left at "Not checked" doesn't count.
+    static func servicedItems(_ visit: ServicePlanMilestone, logs: [ServiceLog]) -> [ServicePlanItem] {
         let done = logs.filter { $0.notes != ServiceLog.notCheckedNote }
         // Logs that don't say which visit they were for are matched more loosely, by category.
         let looseCategories = Set(done.filter { $0.scheduledMileage == nil }.map { $0.category.rawValue.lowercased() })
@@ -199,7 +204,7 @@ enum ServiceStatus {
             if isLogged { return true }
             if isInspection, logs.contains(where: { $0.name == item.name && $0.notes == ServiceLog.notCheckedNote }) { return false }
             return looseCategories.contains(item.category.lowercased())
-        }.count
+        }
     }
 
     /// True when `log` counts as having done `entry`.

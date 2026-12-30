@@ -44,8 +44,13 @@ extension OEMScheduleItemInput {
         return [intervalMiles, firstDueMiles, subsequentIntervalMiles].allSatisfy { ($0 ?? 0) <= 0 }
     }
 
+    /// The note on an oil change we show at a typical mileage (see `CarScheduleService.typicalOilChange`).
+    static let unconfirmedMileageNote = "Typical mileage. We couldn't confirm the exact one for your car, so check your owner's manual"
+
     /// "Typical interval: 5,000–10,000 miles", when the mileage is what dealers usually say.
+    /// An oil change nobody gave a mileage for says so instead.
     var typicalIntervalText: String? {
+        if note == Self.unconfirmedMileageNote { return "Typical mileage, not confirmed for your car" }
         guard typicalMileageNote != nil, let rangeMiles, rangeMiles.count == 2 else { return nil }
         let span = "\(rangeMiles[0].formatted())–\(rangeMiles[1].formatted()) miles"
         // A one-time service's range is for the changes after the first.

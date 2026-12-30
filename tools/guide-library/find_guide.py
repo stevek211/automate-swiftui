@@ -83,21 +83,26 @@ def _kia(model):
         r=urllib.request.Request('https://ownersmanual.kia.com/api/v3/kia/model?'+up.urlencode({'modelName':model,'countryCode':'B28','langCode':'en_US'}),headers={'User-Agent':'guide-library/1.0'})
         return json.load(urllib.request.urlopen(r,timeout=20)).get('yearModels') or {}
     except Exception: return {}
-def kia_code(car):
+HYB=re.compile(r'(?i)\s*\b(?:plug-?in[ -]hybrid|hybrid|phev|hev)$')
+def hybrid(car): e=car.get('engine') or ''; return bool(HYB.search(car['model']) or re.search(r'(?i)(?<!mild )(?<!mild-)hybrid',e))
+def kia_entry(car):
+    """(code, the name Kia lists it under). Hybrids have their own manual, listed as "Carnival Hybrid", "Sorento (P)HEV" or "Optima HEV"; a Niro is always a hybrid."""
     if car['make'].lower()!='kia': return None
-    c=[m['projCode'] for m in _kia(car['model']).get(str(car['year']),[]) if m.get('modelName','').lower()==car['model'].lower() and m.get('langCode')=='en_US' and m.get('fuel') in ('ICE',None)]
-    return re.sub(r'(?<=\d)A$','a',c[0]) if len(set(c))==1 else None      # listed as DL3A, filed as DL3a
+    md=HYB.sub('',car['model']); hy=hybrid(car); mixed=('HEV','PHEV_HEV','PHEV')
+    for n,fuels in [(f'{md} {x}',mixed) for x in('Hybrid','(P)HEV','HEV')]*hy+[(md,mixed if hy else ('ICE',None))]+[(md,mixed)]*(not car.get('engine')):
+        c={m['projCode'] for m in _kia(n).get(str(car['year']),[]) if m.get('modelName','').lower()==n.lower() and m.get('langCode')=='en_US' and m.get('fuel') in fuels}
+        if c: return (re.sub(r'(?<=\d)A$','a',c.pop()),n) if len(c)==1 else None      # listed as DL3A, filed as DL3a
 def direct(urls,car):
     """Hyundai and Kia: model links on their own site carry a code, and the full manual sits at a fixed address built from it."""
-    o=[]
+    o=[]; k=kia_entry(car)
+    if k and hybrid(car): urls=[]      # links under the plain model name lead to the gas car's manual
     for u in urls:
         q=up.urlparse(up.unquote(u)); c=re.search(r'(?:^|&)projCode=([A-Za-z0-9]{2,8})(?:&|$)',q.query)
         if c and (q.hostname or '').startswith('ownersmanual.') and car['model'].lower() in [x.strip().lower() for x in q.path.split('/')]:
             for v in (f"https://{q.hostname}/full_pdf/{c[1]}/{car['year']}/en_US",f"https://{q.hostname}/full_webhelp/{c[1]}/{car['year']}/en_US/index.html"):
                 if v not in o: o.append(v)
-    c=kia_code(car)
-    if c:
-        v=f"https://ownersmanual.kia.com/full_webhelp/{c}/{car['year']}/en_US/index.html"
+    if k:
+        v=f"https://ownersmanual.kia.com/full_webhelp/{k[0]}/{car['year']}/en_US/index.html"
         if v not in o: o.append(v)
     return o
 def siblings(urls,car,d):
@@ -174,9 +179,11 @@ def digest(u,title,g,y,md):
     for pat in(str(y),re.escape(md).replace(r'\-','[- ]?'),r'United States|U\.S\.|Canada',r'hybrid|diesel|turbo|liter|\d\.\dL'):
         c+=['…'+re.sub(r'\s+',' ',a[max(0,m.start()-70):m.end()+90])+'…' for m in list(re.finditer(pat,a,re.I))[:6]]
     o.append('Mentions:\n'+'\n'.join(c)); return '\n\n'.join(o)
-def codes(u,urls,md):
+def codes(u,urls,car):
+    md=car['model']
     k=re.match(r'https://ownersmanual\.kia\.com/full_webhelp/([^/]+)/(20\d\d)/en_US/',u)
-    if k and kia_code({'make':'Kia','model':md,'year':k[2]})==k[1]: return f"\n\nThe maker's own website links the code in this web address to a model:\n{k[1]} = {md}: Kia's own U.S. manual list, model year {k[2]}"
+    e=k and kia_entry({**car,'year':int(k[2])})
+    if e and e[0]==k[1]: return f"\n\nThe maker's own website links the code in this web address to a model:\n{k[1]} = {e[1]}: Kia's own U.S. manual list, model year {k[2]}"
     seg=[x for x in up.urlparse(u).path.split('/') if re.fullmatch(r'[A-Z][A-Za-z0-9]{1,7}',x)]; o=[]
     for c in seg:
         for v in urls:
@@ -265,7 +272,7 @@ def attempt(car,extra,tried,known=()):
         if g['sha'] in seen: e['skip']='same file'; continue
         seen.add(g['sha'])
         if top<6: e['skip']='no schedule text'; continue
-        e['yearcode']=yearcode(u,g,y); e['edition']=edition(g); e['covers']=coverage(g); e['dg']=digest(u,(C.get(u) or C2.get(u) or ('',))[0],g,y,md)+codes(u,list(C)+list(tried),md)
+        e['yearcode']=yearcode(u,g,y); e['edition']=edition(g); e['covers']=coverage(g); e['dg']=digest(u,(C.get(u) or C2.get(u) or ('',))[0],g,y,md)+codes(u,list(C)+list(tried),car)
     live=[e for e in J if 'dg' in e]
     l2=[]; live.sort(key=lambda e:e['kind']=='html')
     for i in range(0,30,3):   # best candidates first, three at a time; stop once one is approved
@@ -283,7 +290,7 @@ def attempt(car,extra,tried,known=()):
             g=written_out(e['sha'],G[e['url']],name)
             if not g or max(map(score,g['pages']))<6: continue
             del e['skip']; e.update(pictures=True,top=max(map(score,g['pages'])),yearcode=yearcode(e['url'],g,y),edition=edition(g),covers=coverage(g))
-            dg=digest(e['url'],(C.get(e['url']) or C2.get(e['url']) or ('',))[0],g,y,md)+codes(e['url'],list(C)+list(tried),md)
+            dg=digest(e['url'],(C.get(e['url']) or C2.get(e['url']) or ('',))[0],g,y,md)+codes(e['url'],list(C)+list(tried),car)
             e['v1']=judge('openai/gpt-6.1-terra',name,dg)
             if good(e['v1']) and e['yearcode']: e['v2']=judge('anthropic/claude-sonnet-5-6',name,dg); l2.append(e)
     win=sorted([e for e in l2 if good(e['v2'])],key=lambda e:(e['kind']!='pdf',e['sha']))

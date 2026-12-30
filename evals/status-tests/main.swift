@@ -180,6 +180,10 @@ var ranged = hondaTires; ranged.rangeMiles = [5_000, 10_000]
 ok("an estimate with a range shows it", ranged.typicalIntervalText == "Typical interval: 5,000–10,000 miles")
 var rangedOnce = hondaCoolant; rangedOnce.rangeMiles = [30_000, 60_000]
 ok("a one-time estimate's range is for later changes", rangedOnce.typicalIntervalText == "Typical interval after this: 30,000–60,000 miles")
+let unconfirmedOil = OEMScheduleItemInput.make(name: "Oil & filter change", action: "replace", category: "oil", type: "recurring",
+    intervalMiles: 5_000, firstDueMiles: 5_000, subsequentIntervalMiles: nil,
+    note: OEMScheduleItemInput.unconfirmedMileageNote)
+ok("an oil mileage nobody confirmed says so", unconfirmedOil.typicalIntervalText == "Typical mileage, not confirmed for your car")
 ok("no range, nothing to show", hondaTires.typicalIntervalText == nil && hondaRange.typicalIntervalText == nil)
 let civic = [typical("Oil & filter change", every: 7_500, category: "oil"), hondaTires, typical("Engine air filter", every: 30_000),
              typical("Spark plugs", every: 100_000), hondaCoolant, hondaRange, hondaBrakeFluid]
