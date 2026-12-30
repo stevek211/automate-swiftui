@@ -70,6 +70,7 @@ struct WarningLightDecoderView: View {
 struct DiagnosticLightDetailView: View {
     let light: DiagnosticLight
     @Environment(\.dismiss) private var dismiss
+    @State private var wontStartSymptom: WontStartSymptom?
 
     var body: some View {
         NavigationStack {
@@ -110,6 +111,16 @@ struct DiagnosticLightDetailView: View {
                             .foregroundStyle(Color.agMutedForeground)
                     }
 
+                    if light.name == "Battery / Charging", let guide = WontStartGuide.shared,
+                       let symptom = guide.symptom(id: "battery_light") {
+                        Button("What should I do?") {
+                            AnalyticsService.shared.track(.wontStartSymptomSelected(symptomId: symptom.id))
+                            wontStartSymptom = symptom
+                        }
+                        .buttonStyle(PrimaryButtonStyle())
+                        .navigationDestination(item: $wontStartSymptom) { WontStartResultView(guide: guide, symptom: $0) }
+                    }
+
                     // Estimated cost
                     HStack {
                         Text("Estimated Cost")
@@ -147,6 +158,7 @@ struct DiagnosticLightDetailView: View {
                     Button("Done") { dismiss() }
                 }
             }
+            .learnDestinations()
         }
     }
 }

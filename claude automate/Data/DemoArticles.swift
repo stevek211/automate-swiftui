@@ -56,7 +56,7 @@ extension DemoData {
                 ArticleSection(heading: "Oil Dipstick", body: "Usually has a yellow or orange handle. Pull it out, wipe it clean, reinsert, and pull again to check the oil level and color. Dark black oil needs changing."),
                 ArticleSection(heading: "Coolant Reservoir", body: "A translucent plastic tank with min/max lines. Check when the engine is COOL. If it's frequently low, you may have a leak."),
                 ArticleSection(heading: "Brake Fluid", body: "Usually near the back of the engine bay. Should be clear to light amber. Dark fluid means it needs flushing."),
-                ArticleSection(heading: "Battery", body: "Look for white or green crusty buildup on the terminals — that's corrosion and it can cause starting problems. Clean with baking soda and water."),
+                ArticleSection(heading: "Battery", body: "Look for white or green crusty buildup on the terminals — that's corrosion and it can cause starting problems. Clean with baking soda and water. Wear gloves and eye protection, turn the engine off, and take the black (−) clamp off first. Or ask a shop to do it."),
             ],
             relatedSystemNames: ["Engine", "Fluids", "Battery"]
         ),

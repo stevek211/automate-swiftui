@@ -193,6 +193,7 @@ struct InteractiveLessonView: View {
         case .caliperClamp: CaliperClampFigure(onInteract: interact)
         case .suspensionComparison: SuspensionComparisonFigure(onInteract: interact)
         case .suspensionAssembly3D: SuspensionAssembly3DFigure(onInteract: interact)
+        case .battery3D: Battery3DFigure(onInteract: interact)
         }
     }
 

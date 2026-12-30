@@ -17,6 +17,8 @@ enum AnalyticsEvent {
     case onboardingCompleted
     case lessonViewed(lessonId: String)
     case lessonFigureInteracted(lessonId: String, figure: String)
+    case wontStartGuideViewed
+    case wontStartSymptomSelected(symptomId: String)
 
     var name: String {
         switch self {
@@ -31,6 +33,8 @@ enum AnalyticsEvent {
         case .onboardingCompleted:          return "Onboarding Completed"
         case .lessonViewed:                 return "Lesson Viewed"
         case .lessonFigureInteracted:       return "Lesson Figure Interacted"
+        case .wontStartGuideViewed:         return "Wont Start Guide Viewed"
+        case .wontStartSymptomSelected:     return "Wont Start Symptom Selected"
         }
     }
 
@@ -46,6 +50,8 @@ enum AnalyticsEvent {
             return ["lesson_id": lessonId]
         case .lessonFigureInteracted(let lessonId, let figure):
             return ["lesson_id": lessonId, "figure": figure]
+        case .wontStartSymptomSelected(let symptomId):
+            return ["symptom_id": symptomId]
         default:
             return [:]
         }

@@ -1,0 +1,383 @@
+[
+ {
+  "id": "battery",
+  "entities": [
+   "battery"
+  ],
+  "group": "power",
+  "title": "Battery",
+  "short": "Stores power",
+  "detail": "It gives the big burst that starts the engine, and runs things while the engine is off."
+ },
+ {
+  "id": "positive_terminal",
+  "entities": [
+   "positive_terminal"
+  ],
+  "group": "power",
+  "title": "Red clamp (+)",
+  "short": "Power out",
+  "detail": "It grips the + post. Loose or crusty, and the car may not start. Never let metal bridge red and black."
+ },
+ {
+  "id": "negative_terminal",
+  "entities": [
+   "negative_terminal"
+  ],
+  "group": "power",
+  "title": "Black clamp (−)",
+  "short": "Power back",
+  "detail": "It grips the − post. Mechanics take this one off first and put it on last."
+ },
+ {
+  "id": "positive_cable",
+  "entities": [
+   "positive_cable"
+  ],
+  "group": "power",
+  "title": "Red cable",
+  "short": "To fuse box",
+  "detail": "It carries battery power to the fuse box, which shares it out."
+ },
+ {
+  "id": "negative_cable",
+  "entities": [
+   "negative_cable"
+  ],
+  "group": "power",
+  "title": "Black cable",
+  "short": "To car body",
+  "detail": "The car's metal body is the way back for power. This cable joins the battery to it."
+ },
+ {
+  "id": "ground_point",
+  "entities": [
+   "ground_point"
+  ],
+  "group": "power",
+  "title": "Ground bolt",
+  "short": "Return path",
+  "detail": "The black cable bolts to the body here. Rust or a loose bolt can act like a weak battery."
+ },
+ {
+  "id": "ground_strap",
+  "entities": [
+   "ground_strap"
+  ],
+  "group": "power",
+  "title": "Ground strap",
+  "short": "Engine to body",
+  "detail": "It lets power get back from the engine to the body, and so to the battery."
+ },
+ {
+  "id": "alternator",
+  "entities": [
+   "alternator"
+  ],
+  "group": "power",
+  "title": "Alternator",
+  "short": "Refills battery",
+  "detail": "Once the engine runs, it powers the car and tops the battery back up."
+ },
+ {
+  "id": "alternator_pulley",
+  "entities": [
+   "alternator_pulley"
+  ],
+  "group": "power",
+  "title": "Alternator pulley",
+  "short": "Belt spins it",
+  "detail": "The belt turns this wheel, which spins the alternator so it can make power."
+ },
+ {
+  "id": "drive_belt",
+  "entities": [
+   "drive_belt"
+  ],
+  "group": "power",
+  "title": "Drive belt",
+  "short": "Spins alternator",
+  "detail": "The engine turns it. No belt means no charging. A squeal can mean it's loose or worn."
+ },
+ {
+  "id": "crank_pulley",
+  "entities": [
+   "crank_pulley"
+  ],
+  "group": "power",
+  "title": "Engine pulley",
+  "short": "Drives the belt",
+  "detail": "The engine turns this wheel, and it pulls the belt around."
+ },
+ {
+  "id": "water_pump_pulley",
+  "entities": [
+   "water_pump_pulley"
+  ],
+  "group": "power",
+  "title": "Water pump pulley",
+  "short": "Moves coolant",
+  "detail": "The same belt spins it. So a broken belt can stop charging and overheat the engine too."
+ },
+ {
+  "id": "charge_cable",
+  "entities": [
+   "charge_cable"
+  ],
+  "group": "power",
+  "title": "Charge cable",
+  "short": "Alternator power",
+  "detail": "It carries the alternator's power to the fuse box, and on to the battery."
+ },
+ {
+  "id": "starter",
+  "entities": [
+   "starter"
+  ],
+  "group": "power",
+  "title": "Starter",
+  "short": "Turns engine",
+  "detail": "A strong electric motor. It uses more battery power than anything else here."
+ },
+ {
+  "id": "starter_cable",
+  "entities": [
+   "starter_cable"
+  ],
+  "group": "power",
+  "title": "Starter cable",
+  "short": "To the starter",
+  "detail": "It's thick because the starter needs a huge burst of power."
+ },
+ {
+  "id": "fuse_box",
+  "entities": [
+   "fuse_box"
+  ],
+  "group": "power",
+  "title": "Fuse box",
+  "short": "Shares power",
+  "detail": "Power from the battery and alternator goes out from here to lights, radio and computers."
+ },
+ {
+  "id": "fuses",
+  "entities": [
+   "fuses"
+  ],
+  "group": "power",
+  "title": "Fuses",
+  "short": "Protect wires",
+  "detail": "If one circuit takes too much power, its fuse blows and shuts off just that circuit."
+ },
+ {
+  "id": "battery_tray",
+  "entities": [
+   "battery_tray"
+  ],
+  "group": "power",
+  "title": "Battery tray",
+  "short": "Holds it still",
+  "detail": "Shaking can break a battery inside, so the tray and top bar should hold it firmly."
+ },
+ {
+  "id": "headlight_left",
+  "entities": [
+   "headlight_left",
+   "headlight_right"
+  ],
+  "group": "power",
+  "title": "Headlights",
+  "short": "Show low power",
+  "detail": "Dim with the engine off points to the battery. Dim with it running points to charging."
+ },
+ {
+  "id": "engine_block",
+  "entities": [
+   "engine_block"
+  ],
+  "group": "power",
+  "title": "Engine",
+  "short": "Drives the belt",
+  "detail": "The battery starts it. Then it turns the belt, so the alternator can charge the battery."
+ },
+ {
+  "id": "valve_cover",
+  "entities": [
+   "valve_cover"
+  ],
+  "group": "background",
+  "title": "Engine cover",
+  "short": "Keeps oil in",
+  "detail": "The lid on top of the engine. You add oil here. It isn't part of the battery system."
+ },
+ {
+  "id": "gearbox",
+  "entities": [
+   "gearbox"
+  ],
+  "group": "background",
+  "title": "Gearbox",
+  "short": "Drives the wheels",
+  "detail": "It passes the engine's power to the wheels. The starter sits where it meets the engine."
+ },
+ {
+  "id": "intake_manifold",
+  "entities": [
+   "intake_manifold"
+  ],
+  "group": "background",
+  "title": "Air intake",
+  "short": "Air to engine",
+  "detail": "It shares air between the cylinders. It isn't part of the battery system."
+ },
+ {
+  "id": "air_filter",
+  "entities": [
+   "air_filter"
+  ],
+  "group": "background",
+  "title": "Air filter box",
+  "short": "Cleans the air",
+  "detail": "It catches dust before air reaches the engine. It isn't part of the battery system."
+ },
+ {
+  "id": "exhaust_shield",
+  "entities": [
+   "exhaust_shield"
+  ],
+  "group": "background",
+  "title": "Heat shield",
+  "short": "Very hot",
+  "detail": "It covers the exhaust, which gets very hot. Don't touch it, and keep jump leads clear."
+ },
+ {
+  "id": "radiator",
+  "entities": [
+   "radiator"
+  ],
+  "group": "background",
+  "title": "Radiator",
+  "short": "Cools the engine",
+  "detail": "It sheds the engine's heat. Never open a hot cooling system. Heat also ages batteries."
+ },
+ {
+  "id": "coolant_hose",
+  "entities": [
+   "coolant_hose"
+  ],
+  "group": "background",
+  "title": "Coolant hose",
+  "short": "Carries coolant",
+  "detail": "It carries hot coolant to the radiator. It isn't part of the battery system."
+ },
+ {
+  "id": "coolant_tank",
+  "entities": [
+   "coolant_tank"
+  ],
+  "group": "background",
+  "title": "Coolant tank",
+  "short": "Spare coolant",
+  "detail": "It holds extra coolant for the engine. Never open it hot. It has nothing to do with battery acid."
+ },
+ {
+  "id": "brake_booster",
+  "entities": [
+   "brake_booster"
+  ],
+  "group": "background",
+  "title": "Brake booster",
+  "short": "Helps you brake",
+  "detail": "It adds force when you press the brake. It isn't part of the battery system."
+ },
+ {
+  "id": "car_body",
+  "entities": [
+   "car_body"
+  ],
+  "group": "background",
+  "title": "Car body",
+  "short": "Return path",
+  "detail": "The metal body works like one big wire, bringing power back to the battery."
+ },
+ {
+  "id": "cell_walls",
+  "entities": [
+   "cell_walls"
+  ],
+  "group": "inside",
+  "title": "Six cells",
+  "short": "About 2 V each",
+  "detail": "The walls make six small batteries in a row. Six at about 2.1 V add up to about 12.6 V."
+ },
+ {
+  "id": "positive_plates",
+  "entities": [
+   "positive_plates"
+  ],
+  "group": "inside",
+  "title": "Brown plates",
+  "short": "Positive (+)",
+  "detail": "Coated in lead dioxide. They work with the gray plates and acid to make power."
+ },
+ {
+  "id": "negative_plates",
+  "entities": [
+   "negative_plates"
+  ],
+  "group": "inside",
+  "title": "Gray plates",
+  "short": "Negative (−)",
+  "detail": "Made of spongy lead. Hard crust tends to build up on these if the battery sits low."
+ },
+ {
+  "id": "separators",
+  "entities": [
+   "separators"
+  ],
+  "group": "inside",
+  "title": "Separators",
+  "short": "Stop shorts",
+  "detail": "Thin sheets between plates. Acid gets through, but the plates can't touch and short out."
+ },
+ {
+  "id": "acid",
+  "entities": [
+   "acid"
+  ],
+  "group": "inside",
+  "title": "Acid and water",
+  "short": "Lets power flow",
+  "detail": "It reacts with the plates to make power, and must cover them. It burns, so never open a battery."
+ },
+ {
+  "id": "cell_links",
+  "entities": [
+   "cell_links"
+  ],
+  "group": "inside",
+  "title": "Links",
+  "short": "Join the cells",
+  "detail": "They join the six cells in a row, then up to the + and − posts on top."
+ },
+ {
+  "id": "sulfate_crust",
+  "entities": [
+   "sulfate_crust"
+  ],
+  "group": "inside",
+  "title": "White crust",
+  "short": "Wear",
+  "detail": "Crystals grow when a battery sits low on charge. They block the plates, so it holds less. One cell shows it here."
+ },
+ {
+  "id": "sediment",
+  "entities": [
+   "sediment"
+  ],
+  "group": "inside",
+  "title": "Dust at bottom",
+  "short": "Wear",
+  "detail": "Plates slowly shed material. If the pile gets high enough to touch them, it can short the cell."
+ }
+]

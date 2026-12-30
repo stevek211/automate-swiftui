@@ -1,7 +1,7 @@
 import Foundation
 
 enum DemoLessons {
-    static let all: [InteractiveLesson] = [engine, brakes, suspension]
+    static let all: [InteractiveLesson] = [engine, brakes, suspension, battery]
 
     static func lesson(id: String) -> InteractiveLesson? {
         all.first { $0.id == id }
@@ -310,5 +310,47 @@ enum DemoLessons {
             lower than the others, your shock absorbers or springs may be worn. Get them checked.
             """),
         ]
+    )
+
+    static let battery = InteractiveLesson(
+        id: "battery-basics",
+        title: "How your battery works",
+        subtitle: "It starts your engine, then your engine fills it back up. Here's how, and why it wears out.",
+        readTimeMinutes: 2,
+        blocks: [
+            .paragraph("""
+            Your car's battery stores power. Its biggest job lasts only a second or two: giving the \
+            **starter** a huge burst of power to get the engine turning.
+            """),
+            .bullets([
+                "With the engine off, the **battery** runs things like the lights and radio.",
+                "With the engine on, the **alternator** powers the car and refills the battery.",
+                "The **fuse box** shares that power out and protects the wires.",
+            ]),
+            .heading("Take a closer look"),
+            .figure(.battery3D, caption: """
+            Turn it with one finger, pinch to zoom and tap a part to see what it does. Then switch to \
+            Inside the battery to see the plates that make the power.
+            """),
+            .callout("""
+            This shows a typical gas car. Yours may look different, and hybrids and electric cars work \
+            differently. Never open a battery: the acid burns.
+            """),
+            .heading("Why it wears out"),
+            .bullets([
+                "**Heat** speeds up the wear inside, so batteries often don't last as long in hot places.",
+                "**Short trips** use a big burst to start, then don't give the alternator time to put it back.",
+                "**Sitting on low charge** lets a hard crust grow on the plates, so the battery holds less.",
+                "**Shaking** knocks material off the plates. A battery that's held down firmly lasts longer.",
+            ]),
+            .heading("When to test it"),
+            .paragraph("""
+            Once your battery is **3 years old**, have it tested every year. Test it sooner if the engine \
+            turns over slowly or the headlights look dim before you start the car.
+            """),
+        ],
+        relatedSystemName: "Battery",
+        relatedTitle: "Your car's battery",
+        relatedSubtitle: "Warning signs, costs and care"
     )
 }

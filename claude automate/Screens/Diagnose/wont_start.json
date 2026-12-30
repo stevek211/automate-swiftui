@@ -1,0 +1,233 @@
+{
+ "version": 1,
+ "intro": "Pick what your car is doing. We'll show the likely cause and one thing you can check yourself.",
+ "disclaimer": "This is general guidance for gas cars, not a diagnosis. Your owner's manual comes first.",
+ "electricOrHybridNote": "Hybrids and electric cars start differently. Follow your owner's manual or call roadside help, and don't jump-start one from this guide.",
+ "symptoms": [
+  {
+   "id": "clicks",
+   "title": "It clicks, but won't start",
+   "likely": "Weak battery",
+   "parts": [
+    "battery",
+    "starter"
+   ],
+   "why": "There's enough power for a click, but not enough to turn the engine.",
+   "check": [
+    "Turn on the headlights. If they're dim, the battery is probably low.",
+    "With the car off, check that both battery clamps are tight."
+   ],
+   "next": [
+    "Recharge or jump-start the battery."
+   ],
+   "callForHelp": "If a jump doesn't help, the starter may be bad. Call a mechanic.",
+   "showJumpStart": true,
+   "showVoltage": "resting"
+  },
+  {
+   "id": "dead",
+   "title": "Nothing happens at all",
+   "likely": "Loose clamp or flat battery",
+   "parts": [
+    "positive_terminal",
+    "negative_terminal",
+    "battery"
+   ],
+   "why": "No lights and no sound usually means no power is getting through.",
+   "check": [
+    "Turn the car off, and take off rings and your watch.",
+    "Without tools, see if either battery clamp turns by hand. Both should be snug."
+   ],
+   "next": [
+    "If both clamps are tight, the battery is probably flat. Recharge or jump-start it."
+   ],
+   "callForHelp": "If it's still dead after a jump, call a mechanic.",
+   "showJumpStart": true,
+   "showVoltage": "resting"
+  },
+  {
+   "id": "spins",
+   "title": "It spins, but won't catch",
+   "likely": "Probably not the battery",
+   "parts": [
+    "engine_block"
+   ],
+   "why": "If the engine turns at its normal speed, the battery and starter are likely doing their job.",
+   "check": [
+    "Check that you have fuel.",
+    "If it turns slower than usual, go back and pick \"It clicks, but won't start\"."
+   ],
+   "next": [
+    "Stop trying after a few attempts, so you don't drain the battery."
+   ],
+   "callForHelp": "Call a mechanic. It may be a fuel, spark or sensor problem.",
+   "showJumpStart": false,
+   "showVoltage": null
+  },
+  {
+   "id": "battery_light",
+   "title": "Battery light on while driving",
+   "likely": "Alternator or belt",
+   "parts": [
+    "alternator",
+    "drive_belt"
+   ],
+   "why": "The battery isn't being refilled, so you're running on stored power.",
+   "check": [
+    "Turn off extras like the heater and radio."
+   ],
+   "next": [
+    "Drive straight to a shop, and keep the engine on until you get there."
+   ],
+   "callForHelp": "If the temperature climbs or steering gets heavy, stop somewhere safe and call for a tow.",
+   "urgent": true,
+   "showJumpStart": false,
+   "showVoltage": "running"
+  },
+  {
+   "id": "dim",
+   "title": "Lights are dim or flickering",
+   "likely": "Low battery or poor charging",
+   "parts": [
+    "battery",
+    "alternator",
+    "charge_cable"
+   ],
+   "why": "When the lights dim tells you where to look.",
+   "check": [
+    "Dim with the engine off points to the battery.",
+    "Dim or flickering with the engine on points to the alternator, its belt or its cable."
+   ],
+   "next": [
+    "Have a shop test the battery and charging."
+   ],
+   "callForHelp": "If the battery light comes on too, head straight to a shop.",
+   "showJumpStart": false,
+   "showVoltage": "both"
+  },
+  {
+   "id": "overnight",
+   "title": "Keeps dying overnight",
+   "likely": "Something left on, or an old battery",
+   "parts": [
+    "battery",
+    "fuse_box"
+   ],
+   "why": "Something small can drain the battery while the car is parked.",
+   "check": [
+    "Look for a trunk, glovebox or cabin light that stays lit.",
+    "Unplug any chargers or gadgets."
+   ],
+   "next": [
+    "Have the battery tested, especially if it's over 3 years old."
+   ],
+   "callForHelp": "If the battery is good, ask a mechanic to find the drain.",
+   "showJumpStart": true,
+   "showVoltage": "resting"
+  },
+  {
+   "id": "crusty",
+   "title": "White or green crust on the battery",
+   "likely": "Corrosion",
+   "parts": [
+    "positive_terminal",
+    "negative_terminal"
+   ],
+   "why": "The crust blocks power, even when the battery is good.",
+   "check": [
+    "Look only. The crust can burn skin, so don't touch it with bare hands.",
+    "If the battery is leaking, cracked or swollen, leave it alone and call a shop."
+   ],
+   "next": [
+    "Easiest: ask a shop to clean it.",
+    "Doing it yourself: engine off and cool, gloves and eye protection on.",
+    "Take the black (−) clamp off first, and put it back on last. Never let a metal tool touch both posts.",
+    "Brush with 1 part baking soda to 3 parts water."
+   ],
+   "callForHelp": "If the crust comes back soon, have the battery tested.",
+   "showJumpStart": false,
+   "showVoltage": null
+  }
+ ],
+ "voltage": {
+  "resting": {
+   "title": "Volts with the engine off",
+   "how": "Set a multimeter to DC 20 V. Let the car sit an hour. Red probe on +, black probe on −.",
+   "min": 11.0,
+   "max": 13.0,
+   "start": 12.6,
+   "step": 0.1,
+   "bands": [
+    {
+     "below": 12.0,
+     "verdict": "Flat. Charge it, then have it tested.",
+     "tone": "bad"
+    },
+    {
+     "below": 12.4,
+     "verdict": "Low. Recharge it.",
+     "tone": "watch"
+    },
+    {
+     "below": null,
+     "verdict": "Healthy.",
+     "tone": "good"
+    }
+   ]
+  },
+  "running": {
+   "title": "Volts with the engine on",
+   "how": "Park outdoors, in Park, with the parking brake on. Same probes. Keep hands, hair and sleeves away from the belt.",
+   "min": 11.0,
+   "max": 16.0,
+   "start": 14.2,
+   "step": 0.1,
+   "note": "Some newer cars vary, so let a shop confirm.",
+   "bands": [
+    {
+     "below": 13.0,
+     "verdict": "Not charging. See a shop soon.",
+     "tone": "bad"
+    },
+    {
+     "below": 13.7,
+     "verdict": "A bit low. Get it tested.",
+     "tone": "watch"
+    },
+    {
+     "below": 14.8,
+     "verdict": "Charging well.",
+     "tone": "good"
+    },
+    {
+     "below": 15.1,
+     "verdict": "A bit high. Get it tested.",
+     "tone": "watch"
+    },
+    {
+     "below": null,
+     "verdict": "Too high. See a shop soon.",
+     "tone": "bad"
+    }
+   ]
+  }
+ },
+ "jumpStart": {
+  "title": "Jump-start safely",
+  "neverIf": "Never jump or charge a battery that's frozen, cracked, leaking or swollen. It can burst.",
+  "before": [
+   "Check your owner's manual. Some cars have special jump points.",
+   "Park the cars close but not touching, both in Park and turned off.",
+   "Wear eye protection. Keep flames, sparks and cigarettes away."
+  ],
+  "steps": [
+   "Red clamp to the dead battery's + post.",
+   "Other red clamp to the good battery's + post.",
+   "Black clamp to the good battery's − post.",
+   "Last black clamp to bare engine metal on the dead car, away from the battery.",
+   "Start the good car and let it run a few minutes. Then try the dead one."
+  ],
+  "after": "Once it starts, remove the clamps in reverse order. Don't let them touch each other. Drive to have the battery tested.",
+  "acid": "Acid in your eyes or on skin? Rinse with water for 15 minutes and get medical help."
+ }
+}

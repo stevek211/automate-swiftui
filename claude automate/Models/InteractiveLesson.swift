@@ -43,4 +43,5 @@ enum LessonFigure: String {
     case caliperClamp
     case suspensionComparison
     case suspensionAssembly3D
+    case battery3D
 }

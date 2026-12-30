@@ -17,7 +17,7 @@ struct DiagnoseCategoryCard: View {
 
     var isComingSoon: Bool {
         switch category {
-        case .warningLight, .strangeNoise: return false
+        case .warningLight, .strangeNoise, .wontStart: return false
         default: return true
         }
     }
@@ -56,7 +56,7 @@ struct DiagnoseCategoryCard: View {
                         .padding(.top, 8)
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .padding(16)
             .background(Color.agCard)
             .clipShape(RoundedRectangle(cornerRadius: 16))

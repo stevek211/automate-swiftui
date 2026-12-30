@@ -19,6 +19,27 @@ enum LearnRoute: Hashable {
     case comingSoon(String)
 }
 
+extension View {
+    /// Lets links in this navigation stack open Learn's guides, articles and lessons.
+    func learnDestinations() -> some View {
+        self
+            .navigationDestination(for: CarSystem.self) { system in
+                SystemDetailView(system: system)
+            }
+            .navigationDestination(for: LearningArticle.self) { article in
+                ArticleDetailView(article: article)
+            }
+            .navigationDestination(for: LearnRoute.self) { route in
+                switch route {
+                case .system(let system): SystemDetailView(system: system)
+                case .article(let article): ArticleDetailView(article: article)
+                case .lesson(let lesson): InteractiveLessonView(lesson: lesson)
+                case .comingSoon(let title): LearnComingSoonView(title: title)
+                }
+            }
+    }
+}
+
 struct LearnView: View {
     @Environment(AppState.self) private var appState
     @State private var searchText = ""
@@ -43,26 +64,15 @@ struct LearnView: View {
         }
         .scrollDismissesKeyboard(.immediately)
         .appBackground()
-        .navigationDestination(for: CarSystem.self) { system in
-            SystemDetailView(system: system)
-        }
-        .navigationDestination(for: LearningArticle.self) { article in
-            ArticleDetailView(article: article)
-        }
-        .navigationDestination(for: LearnRoute.self) { route in
-            switch route {
-            case .system(let system): SystemDetailView(system: system)
-            case .article(let article): ArticleDetailView(article: article)
-            case .lesson(let lesson): InteractiveLessonView(lesson: lesson)
-            case .comingSoon(let title): LearnComingSoonView(title: title)
-            }
-        }
+        .learnDestinations()
         .navigationDestination(item: $selectedCategory) { category in
             switch category {
             case .warningLight:
                 WarningLightDecoderView()
             case .strangeNoise:
                 NoiseDiagnosisView()
+            case .wontStart:
+                WontStartView()
             default:
                 ComingSoonView(title: category.rawValue)
             }
@@ -332,6 +342,7 @@ struct LearnView: View {
                         .padding(.vertical, 15)
                         .padding(.horizontal, 6)
                         .background(Color.agMuted.opacity(0.5), in: RoundedRectangle(cornerRadius: 17))
+                        .overlay(RoundedRectangle(cornerRadius: 17).strokeBorder(Color.agBorder, lineWidth: 1))
                     }
                     .buttonStyle(ScaleButtonStyle())
                 }
