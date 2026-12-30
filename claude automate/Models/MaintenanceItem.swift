@@ -7,6 +7,8 @@ struct MaintenanceItem: Identifiable, Hashable, Codable {
     var status: MaintenanceStatus
     var dueDate: Date?
     var dueMileage: Int?
+    /// When there's no record of it being done: the next mileage it's scheduled at.
+    var nextScheduledMileage: Int? = nil
     var description: String
     var estimatedCostLow: Double
     var estimatedCostHigh: Double

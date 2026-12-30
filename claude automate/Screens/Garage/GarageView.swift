@@ -674,8 +674,8 @@ private struct GarageServiceRow: View {
     }
 }
 
-/// What a car needs next, from the same statuses as Home: the earliest mileage something is due,
-/// then anything without a record, then why there's nothing to show.
+/// What a car needs next, by the same rule as Home. Without a mileage to give: anything without
+/// a record, then why there's nothing to show.
 private struct GarageNextService {
     let title: String
     var due: String?
@@ -683,9 +683,8 @@ private struct GarageNextService {
 
     init(vehicle: Vehicle, appState: AppState) {
         let items = appState.maintenanceItems(for: vehicle.id)
-        if let item = items.filter({ $0.dueMileage != nil }).min(by: { $0.dueMileage! < $1.dueMileage! }),
-           let dueMileage = item.dueMileage {
-            let left = dueMileage - vehicle.mileage
+        if let (item, mileage) = ServiceStatus.next(in: items) {
+            let left = mileage - vehicle.mileage
             let distance = "\(item.isEstimate == true ? "~" : "")\(abs(left).formatted()) mi"
             title = item.name
             due = left > 0 ? "In \(distance)" : left == 0 ? "Due now" : "\(distance) overdue"

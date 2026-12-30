@@ -512,19 +512,9 @@ struct HomeVehicleSummary {
         statusText = appState.statusSummary(for: vehicle.id)
         opensLogbook = appState.maintenanceItems(for: vehicle.id).isEmpty && !appState.canTellWhatsDue(for: vehicle.id)
 
-        nextServiceMileage = Self.nextServiceMileage(vehicle: vehicle, appState: appState)
-    }
-
-    /// The earliest mileage something is due, from the same statuses shown beside it. It's in the
-    /// past when something is overdue. The logbook's visits follow the guide's fixed schedule
-    /// instead, so its next visit can differ.
-    private static func nextServiceMileage(vehicle: Vehicle, appState: AppState) -> Int? {
-        if let due = appState.maintenanceItems(for: vehicle.id).compactMap(\.dueMileage).min() { return due }
-        // Nothing has a due mileage yet (no record of anything): the guide's next visit.
-        guard let schedule = appState.oemSchedule(for: vehicle.id) else { return nil }
-        var plan = ServicePlanBuilder.build(items: schedule, currentMileage: vehicle.mileage)
-        plan.visitsDone = ServiceStatus.visitsDone(plan.milestones, logs: appState.serviceLogs(for: vehicle.id))
-        return plan.upcomingMilestones.first?.mileage
+        // From the same statuses shown beside it. It's in the past when something is overdue. A logged
+        // service counts from when it was done, so this can differ from the logbook's fixed visits.
+        nextServiceMileage = ServiceStatus.next(in: appState.maintenanceItems(for: vehicle.id))?.mileage
     }
 }
 

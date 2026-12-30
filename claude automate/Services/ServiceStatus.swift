@@ -44,10 +44,18 @@ enum ServiceStatus {
         return MaintenanceItem(
             id: stableId("\(vehicle.id)|\(index)|\(entry.name)|\(entry.action.rawValue)"),
             vehicleId: vehicle.id, name: entry.name, status: result.status, dueDate: nil, dueMileage: result.due,
+            nextScheduledMileage: result.status == .noRecord ? entry.occurrences(around: vehicle.mileage).next : nil,
             description: result.text + advice, estimatedCostLow: 0, estimatedCostHigh: 0,
             category: entry.category, diyDifficulty: 3,
             isEstimate: last.isEstimate, isFromAnswer: last.isFromAnswer, historyName: historyName(for: entry)
         )
+    }
+
+    /// What the car needs next, and at what mileage. A service with no record counts at its next
+    /// scheduled mileage; without it, logging only spark plugs would put the next service 100,000 miles away.
+    static func next(in items: [MaintenanceItem]) -> (item: MaintenanceItem, mileage: Int)? {
+        items.compactMap { item in (item.dueMileage ?? item.nextScheduledMileage).map { (item, $0) } }
+            .min { $0.1 < $1.1 }
     }
 
     // MARK: - Status

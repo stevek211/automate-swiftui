@@ -219,6 +219,22 @@ ok("timeline: next is 105,000, then 112,500 and 120,000", Array(civicPlan.upcomi
 ok("timeline: 120,000 has oil, tires, air filter and coolant", civicPlan.milestones.first { $0.mileage == 120_000 }?.items.count == 4)
 ok("timeline: ranges and time limits stay off it", !civicPlan.milestones.flatMap(\.items).contains { ["Transmission fluid", "Brake fluid"].contains($0.name) })
 ok("brake fluid shows the guide's limit", hondaBrakeFluid.timeIntervalText == "At least every 3 years")
+// A 2012 Accord with only spark plugs and coolant on record: Home said the next service was at 244,483.
+let accord = [typical("Oil & filter change", every: 7_500, category: "oil"), hondaTires, typical("Engine air filter", every: 30_000),
+              typical("Spark plugs", every: 100_000), hondaCoolant, hondaRange, hondaBrakeFluid]
+func next(_ miles: Int, _ logs: [ServiceLog] = []) -> Int? {
+    ServiceStatus.next(in: ServiceStatus.items(for: car(miles), schedule: accord, logs: logs))?.mileage
+}
+let plugsAndCoolant = [log("Spark plug replacement", 144_483), log("Coolant flush", 144_483)]
+ok("next service: services with no record count", next(144_483, plugsAndCoolant) == 150_000)
+ok("next service: same as the logbook",
+   next(144_483, plugsAndCoolant) == ServicePlanBuilder.build(items: accord, currentMileage: 144_483).upcomingMilestones.first?.mileage)
+ok("next service: nothing on record", next(144_483) == 150_000)
+ok("next service: past the end of the logbook", next(156_000, plugsAndCoolant) == 157_500)
+ok("next service: overdue comes first", next(144_483, plugsAndCoolant + [log("Oil change", 130_000)]) == 137_500)
+ok("next service: everything on record counts from when it was done",
+   next(144_483, plugsAndCoolant + ["Oil change", "Tire rotation", "Engine air filter"].map { log($0, 144_483) }) == 151_983)
+check("no record still has no due mileage", item(hondaTires, 144_483), .noRecord)
 let savedSchedule = #"{"name":"Tire rotation","action":"rotate","category":"tires","type":"recurring","severeOnly":false,"timing":"dashboard"}"#
 ok("older saved schedules load", (try? JSONDecoder().decode(OEMScheduleItemInput.self, from: Data(savedSchedule.utf8)))?.timing == .dashboard)
 
