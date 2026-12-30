@@ -150,7 +150,7 @@ struct HydraulicLeverageFigure: View {
                 Spacer()
                 HStack(spacing: 5) {
                     Text("\(Self.gain)× stronger")
-                    Image(systemName: "arrow.right")
+                    Image(icon: "arrow.right")
                 }
                 .font(.quicksand(.bold, size: 13))
                 .foregroundStyle(Color.agPrimary)

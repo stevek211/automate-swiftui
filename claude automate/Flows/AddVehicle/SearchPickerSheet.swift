@@ -47,7 +47,7 @@ struct SearchPickerSheet: View {
                 .foregroundStyle(Color.agForeground)
             Spacer()
             Button { dismiss() } label: {
-                Image(systemName: "xmark")
+                Image(icon: "xmark")
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(Color.agMutedForeground)
                     .frame(width: 32, height: 32)
@@ -63,7 +63,7 @@ struct SearchPickerSheet: View {
 
     private var searchBox: some View {
         HStack(spacing: 8) {
-            Image(systemName: "magnifyingglass")
+            Image(icon: "magnifyingglass")
                 .font(.system(size: 14))
                 .foregroundStyle(Color.agMutedForeground)
                 .accessibilityHidden(true)
@@ -76,7 +76,7 @@ struct SearchPickerSheet: View {
                 .focused($searchFocused)
             if !search.isEmpty {
                 Button { search = "" } label: {
-                    Image(systemName: "xmark.circle.fill")
+                    Image(icon: "xmark.circle.fill")
                         .foregroundStyle(Color.agMutedForeground)
                 }
                 .buttonStyle(.plain)
@@ -106,7 +106,7 @@ struct SearchPickerSheet: View {
                         .foregroundStyle(Color.agForeground)
                     Spacer()
                     if isSelected {
-                        Image(systemName: "checkmark")
+                        Image(icon: "checkmark")
                             .font(.system(size: 13, weight: .semibold))
                             .foregroundStyle(Color.agPrimary)
                     }

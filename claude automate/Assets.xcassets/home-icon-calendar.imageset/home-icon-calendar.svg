@@ -1,14 +1,5 @@
 <svg width="19.4918" height="21.4911" viewBox="0 0 19.4918 21.4911" fill="none" xmlns="http://www.w3.org/2000/svg">
 <g id="Group">
-<path id="Vector" d="M5.74761 0.749687V4.74802" stroke-width="1.49937" stroke-linecap="round" stroke-linejoin="round" stroke="#A1A1A1"/>
-<path id="Vector_2" d="M13.7442 0.749687V4.74802" stroke-width="1.49937" stroke-linecap="round" stroke-linejoin="round" stroke="#A1A1A1"/>
-<path id="Vector_3" d="M2.74885 2.74885H16.743C17.8471 2.74885 18.7422 3.64391 18.7422 4.74802V18.7422C18.7422 19.8463 17.8471 20.7414 16.743 20.7414H2.74885C1.64474 20.7414 0.749687 19.8463 0.749687 18.7422V4.74802C0.749687 3.64391 1.64474 2.74885 2.74885 2.74885V2.74885" stroke-width="1.49937" stroke-linecap="round" stroke-linejoin="round" stroke="#A1A1A1"/>
-<path id="Vector_4" d="M0.749687 8.74636H18.7422" stroke-width="1.49937" stroke-linecap="round" stroke-linejoin="round" stroke="#A1A1A1"/>
-<path id="Vector_5" d="M5.74761 12.7447H5.75761" stroke-width="1.49937" stroke-linecap="round" stroke-linejoin="round" stroke="#A1A1A1"/>
-<path id="Vector_6" d="M9.74599 12.7447H9.75599" stroke-width="1.49937" stroke-linecap="round" stroke-linejoin="round" stroke="#A1A1A1"/>
-<path id="Vector_7" d="M13.7442 12.7447H13.7542" stroke-width="1.49937" stroke-linecap="round" stroke-linejoin="round" stroke="#A1A1A1"/>
-<path id="Vector_8" d="M5.74761 16.743H5.75761" stroke-width="1.49937" stroke-linecap="round" stroke-linejoin="round" stroke="#A1A1A1"/>
-<path id="Vector_9" d="M9.74599 16.743H9.75599" stroke-width="1.49937" stroke-linecap="round" stroke-linejoin="round" stroke="#A1A1A1"/>
-<path id="Vector_10" d="M13.7442 16.743H13.7542" stroke-width="1.49937" stroke-linecap="round" stroke-linejoin="round" stroke="#A1A1A1"/>
+<path d="M2.749 2.749L16.743 2.749L16.743 2.749C17.847 2.749 18.742 3.644 18.742 4.748L18.742 18.742L18.742 18.742C18.742 19.846 17.847 20.741 16.743 20.741L2.749 20.741L2.749 20.741C1.645 20.741 0.75 19.846 0.75 18.742L0.75 4.748L0.75 4.748C0.75 3.644 1.645 2.749 2.749 2.749ZM0.75 7.747L18.742 7.747M5.748 0.75L5.748 4.748M13.744 0.75L13.744 4.748M9.746 11.745L9.746 16.743" stroke-width="1.49937" stroke-linecap="round" stroke-linejoin="round" stroke="#A1A1A1"/>
 </g>
 </svg>

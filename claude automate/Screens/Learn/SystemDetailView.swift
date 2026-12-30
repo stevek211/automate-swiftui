@@ -8,7 +8,7 @@ struct SystemDetailView: View {
             VStack(alignment: .leading, spacing: AGSpacing.xl) {
                 // Header
                 HStack(spacing: AGSpacing.lg) {
-                    Image(systemName: system.iconName)
+                    Image(icon: system.iconName)
                         .font(.system(size: 36))
                         .foregroundStyle(Color.agPrimary)
                         .frame(width: 64, height: 64)
@@ -40,7 +40,7 @@ struct SystemDetailView: View {
 
                     ForEach(system.components, id: \.name) { component in
                         HStack(alignment: .top, spacing: AGSpacing.md) {
-                            Image(systemName: "gearshape.fill")
+                            Image(icon: "gearshape.fill")
                                 .font(.system(size: 14))
                                 .foregroundStyle(Color.agPrimary)
                                 .frame(width: 28, height: 28)
@@ -114,7 +114,7 @@ struct SystemDetailView: View {
 
                     ForEach(system.serviceSchedule, id: \.self) { schedule in
                         HStack(spacing: AGSpacing.md) {
-                            Image(systemName: "calendar.badge.clock")
+                            Image(icon: "calendar.badge.clock")
                                 .foregroundStyle(Color.agPrimary)
                             Text(schedule)
                                 .font(.quicksandScaled(.regular, size: 15))

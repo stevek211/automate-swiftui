@@ -5,7 +5,7 @@ struct ServiceLogRow: View {
 
     var body: some View {
         HStack(spacing: AGSpacing.md) {
-            Image(systemName: log.category.iconName)
+            Image(icon: log.category.iconName)
                 .font(.system(size: 16))
                 .foregroundStyle(Color.agPrimary)
                 .frame(width: 36, height: 36)

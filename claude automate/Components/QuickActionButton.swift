@@ -9,7 +9,7 @@ struct QuickActionButton: View {
     var body: some View {
         Button(action: action) {
             VStack(spacing: AGSpacing.sm) {
-                Image(systemName: iconName)
+                Image(icon: iconName)
                     .font(.system(size: 22))
                     .foregroundStyle(color)
                     .frame(width: 48, height: 48)

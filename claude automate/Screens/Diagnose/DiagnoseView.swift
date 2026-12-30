@@ -29,7 +29,7 @@ struct DiagnoseCategoryCard: View {
                     RoundedRectangle(cornerRadius: 12)
                         .fill(iconBg)
                         .frame(width: 40, height: 40)
-                    Image(systemName: category.iconName)
+                    Image(icon: category.iconName)
                         .font(.system(size: 18))
                         .foregroundStyle(Color.agForeground)
                 }
@@ -74,7 +74,7 @@ struct ComingSoonView: View {
 
     var body: some View {
         VStack(spacing: 20) {
-            Image(systemName: "wrench.and.screwdriver")
+            Image(icon: "wrench.and.screwdriver")
                 .font(.system(size: 48))
                 .foregroundStyle(Color.agMutedForeground)
             Text("\(title) diagnosis coming soon")

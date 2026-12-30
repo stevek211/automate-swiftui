@@ -35,7 +35,7 @@ struct SuspensionComparisonFigure: View {
                 start = .now
                 onInteract()
             } label: {
-                Label(start != nil ? "Driving…" : finished ? "Drive over it again" : "Drive over the bump", systemImage: "play.fill")
+                Label(start != nil ? "Driving…" : finished ? "Drive over it again" : "Drive over the bump", icon: "play.fill")
                     .font(.quicksand(.semibold, size: 15))
                     .foregroundStyle(Color.theme.card)
                     .frame(maxWidth: .infinity)

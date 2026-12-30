@@ -16,7 +16,7 @@ struct VehicleImageView: View {
             RoundedRectangle(cornerRadius: size > 48 ? 14 : 10)
                 .fill(Color.agPrimary10)
                 .frame(width: size, height: size)
-            Image(systemName: "car.fill")
+            Image(icon: "car.fill")
                 .font(.system(size: size * 0.38))
                 .foregroundStyle(Color.agPrimary)
         }

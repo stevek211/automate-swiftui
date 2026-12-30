@@ -166,7 +166,7 @@ struct LearnView: View {
                                 appState.selectedVehicleId = car.id
                             } label: {
                                 if car.id == vehicle.id {
-                                    Label(car.displayName, systemImage: "checkmark")
+                                    Label(car.displayName, icon: "checkmark")
                                 } else {
                                     Text(car.displayName)
                                 }
@@ -175,7 +175,7 @@ struct LearnView: View {
                     } label: {
                         HStack(spacing: 4) {
                             carEyebrow(vehicle)
-                            Image(systemName: "chevron.down")
+                            Image(icon: "chevron.down")
                                 .font(.system(size: 9, weight: .bold))
                                 .foregroundStyle(Color.agMutedForeground)
                         }
@@ -238,7 +238,7 @@ struct LearnView: View {
                 Button {
                     searchText = ""
                 } label: {
-                    Image(systemName: "xmark.circle.fill")
+                    Image(icon: "xmark.circle.fill")
                         .foregroundStyle(Color.agMutedForeground)
                 }
                 .buttonStyle(.plain)
@@ -663,7 +663,7 @@ private struct LearnTopicIcon: View {
             if let emoji = topic.emoji {
                 Text(emoji).font(.system(size: size * 0.8))
             } else if let symbol = topic.systemSymbol {
-                Image(systemName: symbol)
+                Image(icon: symbol)
                     .font(.system(size: size * 0.75, weight: .medium))
                     .foregroundStyle(Color.agPrimary)
             } else {
@@ -699,7 +699,7 @@ struct LearnComingSoonView: View {
 
     var body: some View {
         VStack(spacing: 12) {
-            Image(systemName: "book.pages")
+            Image(icon: "book.pages")
                 .font(.system(size: 40))
                 .foregroundStyle(Color.agMutedForeground)
             Text("\(title.replacingOccurrences(of: "\n", with: " ")) guide coming soon")
@@ -726,7 +726,7 @@ private struct LearnSearchRow: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            Image(systemName: result.iconName)
+            Image(icon: result.iconName)
                 .foregroundStyle(Color.agPrimary)
                 .frame(width: 39, height: 39)
                 .background(Color.agPrimary10, in: RoundedRectangle(cornerRadius: 13))

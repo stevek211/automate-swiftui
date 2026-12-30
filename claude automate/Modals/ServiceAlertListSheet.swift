@@ -66,7 +66,7 @@ struct ServiceAlertListSheet: View {
                     // ── Empty State ─────────────────────────────────
                     if overdueItems.isEmpty && dueSoonItems.isEmpty && noRecordItems.isEmpty {
                         VStack(spacing: AGSpacing.md) {
-                            Image(systemName: canTellWhatsDue ? "checkmark.circle.fill" : "clock")
+                            Image(icon: canTellWhatsDue ? "checkmark.circle.fill" : "clock")
                                 .font(.system(size: 48))
                                 .foregroundStyle(canTellWhatsDue ? Color.agSuccess : Color.agMutedForeground)
                                 .accessibilityHidden(true)
@@ -169,7 +169,7 @@ private struct ServiceStatusList: View {
             .multilineTextAlignment(.leading)
             Spacer(minLength: 0)
             if canTap(item) {
-                Image(systemName: "chevron.right")
+                Image(icon: "chevron.right")
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(Color.agMutedForeground)
                     .accessibilityHidden(true)
@@ -288,7 +288,7 @@ struct MaintenanceAlertCard: View {
                     appState.selectedTab = .learn
                 } label: {
                     HStack(spacing: 6) {
-                        Image(systemName: "text.bubble.fill")
+                        Image(icon: "text.bubble.fill")
                             .font(.system(size: 12))
                         Text("Learn more")
                             .font(.quicksandScaled(.medium, size: 13))
@@ -306,7 +306,7 @@ struct MaintenanceAlertCard: View {
                     if item.isFromAnswer == true { onCorrect() }
                 } label: {
                     HStack(spacing: 6) {
-                        Image(systemName: item.isFromAnswer == true ? "pencil" : "clock.fill")
+                        Image(icon: item.isFromAnswer == true ? "pencil" : "clock.fill")
                             .font(.system(size: 12))
                         Text(item.isFromAnswer == true ? "Fix last done" : "Set reminder")
                             .font(.quicksandScaled(.medium, size: 13))

@@ -14,7 +14,7 @@ struct VehicleCard: View {
                     .foregroundStyle(Color.agForeground)
 
                 HStack(spacing: AGSpacing.sm) {
-                    Label("\(vehicle.mileage.formatted()) mi", systemImage: "speedometer")
+                    Label("\(vehicle.mileage.formatted()) mi", icon: "speedometer")
                         .font(.poppinsCaption)
                         .foregroundStyle(Color.agMutedForeground)
 

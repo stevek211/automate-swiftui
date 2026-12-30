@@ -156,7 +156,7 @@ struct HomeView: View {
         .overlay(alignment: .topTrailing) {
             Button { appState.showEditVehicle = true } label: {
                 HStack(spacing: 5) {
-                    Image(systemName: "pencil")
+                    Image(icon: "pencil")
                         .font(.system(size: 12, weight: .semibold))
                     Text("Edit")
                         .font(.quicksand(.semibold, size: 13))
@@ -203,7 +203,7 @@ struct HomeView: View {
         } else {
             Button { appState.showMileageUpdater = true } label: {
                 HStack(spacing: 6) {
-                    Image(systemName: "clock")
+                    Image(icon: "clock")
                         .font(.system(size: 12, weight: .medium))
                     Text(summary.mileageUpdatedText)
                         .font(.quicksand(.medium, size: 12))
@@ -213,7 +213,7 @@ struct HomeView: View {
                     Text("Update")
                         .font(.quicksand(.bold, size: 12))
                         .foregroundStyle(Color.homeInk)
-                    Image(systemName: "chevron.right")
+                    Image(icon: "chevron.right")
                         .font(.system(size: 10, weight: .semibold))
                         .foregroundStyle(Color.homeInk)
                 }
@@ -236,7 +236,7 @@ struct HomeView: View {
 
         return VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Image(systemName: "timer")
+                Image(icon: "timer")
                     .font(.system(size: 14, weight: .medium))
                     .foregroundStyle(Color.agWarning)
                 Text(question)
@@ -426,7 +426,7 @@ struct HomeView: View {
 
     var homeEmptyState: some View {
         VStack(spacing: 14) {
-            Image(systemName: "car.fill")
+            Image(icon: "car.fill")
                 .font(.system(size: 36))
                 .foregroundStyle(Color.agMutedForeground.opacity(0.3))
 
@@ -443,7 +443,7 @@ struct HomeView: View {
                 appState.showAddVehicle = true
             } label: {
                 HStack(spacing: 6) {
-                    Image(systemName: "plus")
+                    Image(icon: "plus")
                         .font(.system(size: 14, weight: .semibold))
                     Text("Add Your Car")
                         .font(.quicksand(.bold, size: 14))
@@ -463,7 +463,7 @@ struct HomeView: View {
                     }
                 } label: {
                     HStack(spacing: 6) {
-                        Image(systemName: "eye.fill")
+                        Image(icon: "eye.fill")
                             .font(.system(size: 12))
                         Text("Explore demo")
                             .font(.quicksand(.medium, size: 13))
@@ -621,7 +621,7 @@ private struct VehicleSwitcherButton: View {
                     appState.selectedVehicleId = vehicle.id
                 } label: {
                     if vehicle.id == appState.selectedVehicleId {
-                        Label(vehicle.displayName, systemImage: "checkmark")
+                        Label(vehicle.displayName, icon: "checkmark")
                     } else {
                         Text(vehicle.displayName)
                     }
@@ -632,13 +632,13 @@ private struct VehicleSwitcherButton: View {
                 Button {
                     appState.showEditVehicle = true
                 } label: {
-                    Label("Edit vehicle details", systemImage: "pencil")
+                    Label("Edit vehicle details", icon: "pencil")
                 }
             }
             Button {
                 appState.showAddVehicle = true
             } label: {
-                Label("Add vehicle", systemImage: "plus")
+                Label("Add vehicle", icon: "plus")
             }
         } label: {
             Image("home-topbar-car-switcher")

@@ -197,11 +197,11 @@ struct VehicleDocumentsPanel: View {
                     previewURL = appState.fileURL(for: document)
                 }
                 .contextMenu {
-                    Button("Edit Details", systemImage: "pencil") { editing = document }
+                    Button("Edit Details", icon: "pencil") { editing = document }
                     ShareLink(item: appState.fileURL(for: document)) {
-                        Label("Share", systemImage: "square.and.arrow.up")
+                        Label("Share", icon: "square.and.arrow.up")
                     }
-                    Button("Delete", systemImage: "trash", role: .destructive) { confirmDelete = document }
+                    Button("Delete", icon: "trash", role: .destructive) { confirmDelete = document }
                 }
             }
 
@@ -474,7 +474,7 @@ struct DocumentDetailsSheet: View {
                     .scaledToFill()
             } else {
                 VStack(spacing: 6) {
-                    Image(systemName: "doc.richtext")
+                    Image(icon: "doc.richtext")
                         .font(.system(size: 28, weight: .light))
                     Text("PDF")
                         .font(.quicksand(.semibold, size: 12))

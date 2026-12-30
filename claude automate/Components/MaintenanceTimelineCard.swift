@@ -32,13 +32,13 @@ struct MaintenanceTimelineCard: View {
 
                 HStack(spacing: AGSpacing.lg) {
                     if let dueDate = item.dueDate {
-                        Label(dueDate.formatted(.dateTime.month(.abbreviated).day()), systemImage: "calendar")
+                        Label(dueDate.formatted(.dateTime.month(.abbreviated).day()), icon: "calendar")
                             .font(.poppinsCaption)
                             .foregroundStyle(Color.agMutedForeground)
                     }
 
                     if let dueMileage = item.dueMileage {
-                        Label("\(dueMileage.formatted()) mi", systemImage: "speedometer")
+                        Label("\(dueMileage.formatted()) mi", icon: "speedometer")
                             .font(.poppinsCaption)
                             .foregroundStyle(Color.agMutedForeground)
                     }

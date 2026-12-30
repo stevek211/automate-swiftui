@@ -27,12 +27,16 @@ class AppState {
     var hasCompletedOnboarding: Bool {
         get {
             guard let uid = activeUserId else { return false }
-            return UserDefaults.standard.bool(forKey: "hasCompletedOnboarding_\(uid.uuidString)")
+            return Self.hasCompletedOnboarding(uid)
         }
         set {
             guard let uid = activeUserId else { return }
             UserDefaults.standard.set(newValue, forKey: "hasCompletedOnboarding_\(uid.uuidString)")
         }
+    }
+    /// Also works before `configure(for:)` has loaded the account.
+    static func hasCompletedOnboarding(_ userId: UUID) -> Bool {
+        UserDefaults.standard.bool(forKey: "hasCompletedOnboarding_\(userId.uuidString)")
     }
     var showOnboarding = false
 
@@ -332,6 +336,47 @@ class AppState {
         backfillBodyStyles()
         resumeScheduleLookups()
         refreshHondaSchedules()
+    }
+
+    /// For an account that hasn't finished setup on this phone: brings back its cars, from this phone
+    /// or else the server (a new phone, or the app was reinstalled). Returns false if it has none.
+    /// Service history and documents are only on the phone they were added on.
+    @MainActor
+    func restoreCars(for userId: UUID) async throws -> Bool {
+        if vehicles.isEmpty {
+            let saved = try await SupabaseManager.fetchVehicles(userId: userId)
+            guard activeUserId == userId else { throw CancellationError() } // signed out meanwhile
+            guard !saved.isEmpty else { return false }
+            vehicles = saved
+            selectedVehicleId = saved.first?.id
+            backfillBodyStyles()
+        }
+        for vehicle in vehicles where oemSchedules[vehicle.id] == nil {
+            scheduleLookups[vehicle.id] = ScheduleLookup() // carries on if the app closes before it starts
+            Task { await settleEngine(for: vehicle) }
+        }
+        hasCompletedOnboarding = true
+        return true
+    }
+
+    /// Schedules are saved per engine, which the server doesn't store with the car: work it out from
+    /// the VIN and the engines this car was sold with, as setup does, then get the schedule.
+    /// Left unknown if that doesn't settle it, the same as answering "I'm not sure" in setup.
+    @MainActor
+    private func settleEngine(for vehicle: Vehicle) async {
+        let user = activeUserId
+        var engine = vehicle.engine
+        if engine == nil, let vin = vehicle.vin { engine = try? await NHTSAVINService.decodeVIN(vin).engine }
+        for _ in 0..<15 {
+            if let options = try? await CarScheduleService.engines(for: vehicle) {
+                engine = CarScheduleService.knownEngine(from: options, vin: engine)
+                break
+            }
+            try? await Task.sleep(for: .seconds(1))
+        }
+        guard activeUserId == user, let index = vehicles.firstIndex(where: { $0.id == vehicle.id }) else { return }
+        vehicles[index].engine = engine
+        startScheduleLookup(for: vehicle.id)
     }
 
     /// Hondas and Acuras saved while nearly every service was left to the dashboard get the newer

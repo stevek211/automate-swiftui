@@ -182,7 +182,7 @@ struct GarageView: View {
                     }
                 } label: {
                     HStack(spacing: 6) {
-                        Image(systemName: "eye.fill")
+                        Image(icon: "eye.fill")
                             .font(.system(size: 12))
                         Text("Explore demo")
                             .font(.quicksand(.medium, size: 13))
@@ -391,12 +391,12 @@ struct MaintenanceItemRow: View {
 
             HStack(spacing: 12) {
                 if let dueDate = item.dueDate {
-                    Label(dueDate.formatted(.dateTime.month(.abbreviated).day()), systemImage: "calendar")
+                    Label(dueDate.formatted(.dateTime.month(.abbreviated).day()), icon: "calendar")
                         .font(.quicksandScaled(.regular, size: 11))
                         .foregroundStyle(Color.agMutedForeground)
                 }
                 if let dueMileage = item.dueMileage {
-                    Label("\(dueMileage.formatted()) mi", systemImage: "speedometer")
+                    Label("\(dueMileage.formatted()) mi", icon: "speedometer")
                         .font(.quicksandScaled(.regular, size: 11))
                         .foregroundStyle(Color.agMutedForeground)
                 }

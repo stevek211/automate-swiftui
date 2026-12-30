@@ -119,7 +119,7 @@ private struct AutomateBottomNav: View {
             }
         } label: {
             VStack(spacing: 2) {
-                Image(systemName: tab.bottomNavSymbol)
+                Image(icon: tab.bottomNavSymbol)
                     .font(.system(size: 18, weight: isSelected ? .semibold : .regular))
                     .symbolRenderingMode(.monochrome)
                     .frame(width: 24, height: 22)

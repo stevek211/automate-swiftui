@@ -29,7 +29,7 @@ struct BackButton: View {
 /// The chevron glyph shared by both back-button forms.
 struct BackChevron: View {
     var body: some View {
-        Image(systemName: "chevron.left")
+        Image(icon: "chevron.left")
             .font(.system(size: 16, weight: .medium))
             .foregroundStyle(Color.theme.ink)
     }

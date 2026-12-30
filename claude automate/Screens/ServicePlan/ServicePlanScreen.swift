@@ -87,7 +87,7 @@ private struct NoScheduleView: View {
                         .controlSize(.large)
                         .tint(ServicePlanPalette.teal)
                 } else {
-                    Image(systemName: isWaiting ? "clock" : "doc.text.magnifyingglass")
+                    Image(icon: isWaiting ? "clock" : "doc.text.magnifyingglass")
                         .font(.system(size: 34, weight: .light))
                         .foregroundStyle(ServicePlanPalette.teal)
                         .accessibilityHidden(true)
@@ -133,7 +133,7 @@ struct ScheduleLabelBanner: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Image(systemName: "exclamationmark.circle")
+            Image(icon: "exclamationmark.circle")
                 .font(.system(size: 13, weight: .medium))
                 .accessibilityHidden(true)
             Text(label)

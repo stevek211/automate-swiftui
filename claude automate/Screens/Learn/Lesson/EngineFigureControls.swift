@@ -131,7 +131,7 @@ struct EngineFigureCard<Content: View, Footer: View>: View {
             Button {
                 if clock.isPlaying { clock.pause() } else { clock.play(); onInteract() }
             } label: {
-                Image(systemName: clock.isPlaying ? "pause.fill" : "play.fill")
+                Image(icon: clock.isPlaying ? "pause.fill" : "play.fill")
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(Color.theme.card)
                     .frame(width: 36, height: 36)
@@ -184,7 +184,7 @@ struct EngineFigureCard<Content: View, Footer: View>: View {
             Button {
                 clock.cycleSpeed()
             } label: {
-                Label(clock.speed.label, systemImage: "speedometer")
+                Label(clock.speed.label, icon: "speedometer")
                     .font(.quicksand(.semibold, size: 12))
                     .foregroundStyle(Color.agPrimary)
                     .padding(.horizontal, 10)

@@ -7,7 +7,7 @@ struct DiagnosticCategoryCard: View {
     var body: some View {
         Button(action: action) {
             VStack(spacing: AGSpacing.md) {
-                Image(systemName: category.iconName)
+                Image(icon: category.iconName)
                     .font(.system(size: 28))
                     .foregroundStyle(Color.agPrimary)
                     .frame(width: 56, height: 56)

@@ -59,14 +59,14 @@ struct SignUpView: View {
                         }
                     }
 
-                    authButton(icon: { emailIcon }, label: "Sign up with email") {
+                    authButton(icon: { emailIcon }, label: isLogin ? "Log in with email" : "Sign up with email") {
                         AnalyticsService.shared.track(.signUpMethodSelected(method: "email"))
                         emailFormIsLogin = isLogin
                         showEmailForm = true
                     }
 
                     #if DEBUG
-                    authButton(icon: { Image(systemName: "hammer.fill").foregroundStyle(.orange) }, label: "Dev Bypass (skip auth)") {
+                    authButton(icon: { Image(icon: "hammer.fill").foregroundStyle(.orange) }, label: "Dev Bypass (skip auth)") {
                         authState.devBypass()
                         onSignedUp()
                     }
@@ -519,10 +519,11 @@ struct EmailFormView: View {
                 }
 
                 Button { showPassword.toggle() } label: {
-                    Image(systemName: showPassword ? "eye.slash" : "eye")
+                    Image(icon: showPassword ? "eye.slash" : "eye")
                         .font(.system(size: 16))
                         .foregroundStyle(Color.theme.mutedText)
                 }
+                .accessibilityLabel(showPassword ? "Hide password" : "Show password")
             }
             .padding(.horizontal, 14)
             .frame(height: 50)
@@ -698,7 +699,7 @@ struct ForgotPasswordView: View {
             // Back to login
             Button { dismiss() } label: {
                 HStack(spacing: 6) {
-                    Image(systemName: "chevron.left")
+                    Image(icon: "chevron.left")
                         .font(.system(size: 14, weight: .medium))
                     Text("Back to login")
                         .font(.custom("Quicksand-Medium", size: 14))
@@ -754,7 +755,7 @@ struct CheckYourEmailView: View {
                 Circle()
                     .fill(Color.theme.success.opacity(0.15))
                     .frame(width: 64, height: 64)
-                Image(systemName: "checkmark")
+                Image(icon: "checkmark")
                     .font(.system(size: 22, weight: .semibold))
                     .foregroundStyle(Color.theme.ink)
             }

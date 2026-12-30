@@ -80,7 +80,7 @@ struct NoiseDiagnosisView: View {
                     // Result
                     VStack(alignment: .leading, spacing: AGSpacing.xl) {
                         HStack(spacing: AGSpacing.lg) {
-                            Image(systemName: "ear.fill")
+                            Image(icon: "ear.fill")
                                 .font(.system(size: 32))
                                 .foregroundStyle(Color.severityColor(diagnosis.severity))
                                 .frame(width: 56, height: 56)

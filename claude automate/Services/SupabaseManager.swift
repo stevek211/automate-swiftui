@@ -7,6 +7,9 @@ enum SupabaseManager {
         supabaseKey: SupabaseConfig.publicKey
     )
 
+    /// nil when nobody has a real login. Dev Bypass and the demo don't.
+    static var signedInUserId: UUID? { client.auth.currentUser?.id }
+
     // MARK: - Vehicle Sync
 
     /// Upserts a vehicle row for the given user. Safe to call on add or update.
@@ -36,6 +39,21 @@ enum SupabaseManager {
         try? await client.from("vehicles").upsert(payload).execute()
     }
 
+    /// The cars saved to the signed-in account, oldest first. Removed ones are left out.
+    static func fetchVehicles(userId: UUID) async throws -> [Vehicle] {
+        // Dev Bypass isn't a real login, so it has nothing on the server.
+        guard signedInUserId == userId else { return [] }
+        let rows: [VehicleRow] = try await client
+            .from("vehicles")
+            .select()
+            .eq("user_id", value: userId.uuidString)
+            .is("deleted_at", value: nil)
+            .order("created_at")
+            .execute()
+            .value
+        return rows.map(\.vehicle)
+    }
+
     /// Soft-deletes a vehicle by setting deleted_at to now.
     static func softDeleteVehicle(id: UUID) async {
         let payload: [String: AnyEncodable] = [
@@ -46,6 +64,36 @@ enum SupabaseManager {
             .update(payload)
             .eq("id", value: id.uuidString)
             .execute()
+    }
+}
+
+/// A row of the `vehicles` table. It has no body style, cab, engine or mileage date.
+private struct VehicleRow: Decodable {
+    let id: UUID
+    let year: Int
+    let make: String
+    let model: String
+    let trim: String?
+    let vin: String?
+    let mileage: Int
+    let annual_mileage: String?
+    let color: String?
+    let health_score: Int?
+    let usage: [String]?
+    let conditions: [String]?
+    let maintenance_current: Int?
+    let maintenance_total: Int?
+    let last_service: Date?
+    let next_service: Date?
+
+    var vehicle: Vehicle {
+        Vehicle(
+            id: id, year: year, make: make, model: model, trim: trim,
+            mileage: mileage, color: color ?? "Unknown", vin: vin,
+            healthScore: health_score ?? 100, lastService: last_service, nextService: next_service,
+            maintenanceCurrent: maintenance_current ?? 0, maintenanceTotal: maintenance_total ?? 0,
+            usage: usage ?? [], conditions: conditions ?? [], annualMileage: annual_mileage
+        )
     }
 }
 

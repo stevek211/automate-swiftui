@@ -16,7 +16,7 @@ struct ArticleDetailView: View {
                         .background(difficultyColor.opacity(0.1))
                         .clipShape(Capsule())
 
-                    Label("\(article.readTimeMinutes) min read", systemImage: "clock")
+                    Label("\(article.readTimeMinutes) min read", icon: "clock")
                         .font(.quicksandScaled(.medium, size: 12))
                         .foregroundStyle(Color.agMutedForeground)
 

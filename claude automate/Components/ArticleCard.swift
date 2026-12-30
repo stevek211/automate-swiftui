@@ -33,7 +33,7 @@ struct ArticleCard: View {
                     .clipShape(Capsule())
 
                 // Read time
-                Label("\(article.readTimeMinutes) min", systemImage: "clock")
+                Label("\(article.readTimeMinutes) min", icon: "clock")
                     .font(.poppinsCaption)
                     .foregroundStyle(Color.agMutedForeground)
 

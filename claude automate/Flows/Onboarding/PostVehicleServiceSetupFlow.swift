@@ -390,7 +390,7 @@ struct PostVehicleServiceSetupFlow: View {
                     .scaledToFit()
                     .frame(width: 83, height: 83)
             } else {
-                Image(systemName: heroIconName(for: screen))
+                Image(icon: heroIconName(for: screen))
                     .font(.system(size: 56, weight: .light))
                     .foregroundStyle(Color.agPrimary)
                     .frame(height: 80)
@@ -550,7 +550,7 @@ struct PostVehicleServiceSetupFlow: View {
                         }
                         Spacer()
                         if selected {
-                            Image(systemName: "checkmark")
+                            Image(icon: "checkmark")
                                 .font(.system(size: 14, weight: .semibold))
                                 .foregroundStyle(Color.agPrimary)
                         }
@@ -618,7 +618,7 @@ struct PostVehicleServiceSetupFlow: View {
             // A past service can't be at more miles than the car has now — usually a typo.
             if exceedsOdometer {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Image(systemName: "exclamationmark.circle")
+                    Image(icon: "exclamationmark.circle")
                         .font(.system(size: 12, weight: .medium))
                     Text("Are you sure? That's higher than your car's current mileage of \(vehicle.mileage.formatted()) miles. Check the number on your receipt or sticker.")
                         .font(Font.custom("Quicksand", size: 12))

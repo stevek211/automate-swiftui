@@ -8,7 +8,7 @@ struct DemoBanner: View {
     var body: some View {
         if appState.isDemo {
             HStack(spacing: 8) {
-                Image(systemName: "eye.fill")
+                Image(icon: "eye.fill")
                     .font(.system(size: 12))
                     .foregroundStyle(Color.agAccent)
                 Text("Exploring demo data")
@@ -23,7 +23,7 @@ struct DemoBanner: View {
                     HStack(spacing: 3) {
                         Text("Back to my garage")
                             .font(.quicksandScaled(.semibold, size: 11))
-                        Image(systemName: "arrow.right")
+                        Image(icon: "arrow.right")
                             .font(.system(size: 10, weight: .semibold))
                     }
                     .foregroundStyle(Color.agPrimary)

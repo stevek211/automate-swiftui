@@ -71,7 +71,7 @@ struct BrakeAssembly3DFigure: View {
         .onDisappear { visible = false }
         .overlay(alignment: .topTrailing) {
             Button(action: resetView) {
-                Image(systemName: "arrow.counterclockwise")
+                Image(icon: "arrow.counterclockwise")
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(Color.agMutedForeground)
                     .frame(width: 30, height: 30)
@@ -123,7 +123,7 @@ struct BrakeAssembly3DFigure: View {
                     brakingPlaying.toggle()
                     onInteract()
                 } label: {
-                    Image(systemName: brakingPlaying ? "pause.fill" : "play.fill")
+                    Image(icon: brakingPlaying ? "pause.fill" : "play.fill")
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(Color.theme.card)
                         .frame(width: 36, height: 36)
@@ -168,7 +168,7 @@ struct BrakeAssembly3DFigure: View {
                     if !showHub, selection == .hub { selection = nil }
                     onInteract()
                 } label: {
-                    Label(showHub ? "Hide hub" : "Show hub", systemImage: showHub ? "eye.slash" : "eye")
+                    Label(showHub ? "Hide hub" : "Show hub", icon: showHub ? "eye.slash" : "eye")
                         .font(.quicksand(.semibold, size: 12))
                         .foregroundStyle(Color.agPrimary)
                         .padding(.horizontal, 10)

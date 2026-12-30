@@ -201,7 +201,7 @@ struct ServiceItemIconView: View {
                     .resizable()
                     .scaledToFit()
             } else {
-                Image(systemName: "wrench.adjustable")
+                Image(icon: "wrench.adjustable")
                     .resizable()
                     .scaledToFit()
                     .padding(1.5)
@@ -297,7 +297,7 @@ struct CompactMilestoneRow: View {
                         Text("\(milestone.replaceCount) replace · \(milestone.dueItems.count) items")
                             .font(.quicksand(.regular, size: 14))
                             .foregroundStyle(ServicePlanPalette.textSecondary)
-                        Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
+                        Image(icon: isExpanded ? "chevron.up" : "chevron.down")
                             .font(.system(size: 10, weight: .medium))
                             .foregroundStyle(ServicePlanPalette.dotColor)
                             .frame(width: 11, height: 11)
@@ -350,7 +350,7 @@ struct TimeBasedServiceRow: View {
     var body: some View {
         Button(action: onTap) {
             HStack(spacing: 10) {
-                Image(systemName: "calendar")
+                Image(icon: "calendar")
                     .font(.system(size: 14))
                     .foregroundStyle(ServicePlanPalette.textBody)
                     .frame(width: 16, height: 16)
@@ -372,7 +372,7 @@ struct TimeBasedServiceRow: View {
                     .foregroundStyle(ServicePlanPalette.textPrimary)
                     .multilineTextAlignment(.trailing)
                     .fixedSize(horizontal: false, vertical: true)
-                Image(systemName: "chevron.right")
+                Image(icon: "chevron.right")
                     .font(.system(size: 10, weight: .medium))
                     .foregroundStyle(ServicePlanPalette.dotColor)
                     .frame(width: 11, height: 11)
@@ -422,7 +422,7 @@ struct CompletedMilestoneRow: View {
                             .foregroundStyle(ServicePlanPalette.teal)
                     }
 
-                    Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
+                    Image(icon: isExpanded ? "chevron.up" : "chevron.down")
                         .font(.system(size: 10, weight: .semibold))
                         .foregroundStyle(ServicePlanPalette.dotColor)
                 }

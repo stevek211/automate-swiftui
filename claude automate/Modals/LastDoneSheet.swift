@@ -76,7 +76,7 @@ struct LastDoneSheet: View {
                                     .foregroundStyle(ServicePlanPalette.textPrimary)
                                 Spacer()
                                 if choice == option {
-                                    Image(systemName: "checkmark")
+                                    Image(icon: "checkmark")
                                         .font(.system(size: 14, weight: .semibold))
                                         .foregroundStyle(Color.agPrimary)
                                 }

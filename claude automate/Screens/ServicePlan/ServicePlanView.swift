@@ -213,7 +213,7 @@ struct ServicePlanView: View {
                         Text("mi")
                             .font(.quicksand(.medium, size: 13))
                             .foregroundStyle(ServicePlanPalette.textMuted)
-                        Image(systemName: "pencil")
+                        Image(icon: "pencil")
                             .font(.system(size: 14, weight: .medium))
                             .foregroundStyle(ServicePlanPalette.teal)
                     }
@@ -267,7 +267,7 @@ struct ServicePlanView: View {
                     .font(.quicksand(.medium, size: 13))
                     .foregroundStyle(ServicePlanPalette.textMuted)
 
-                Image(systemName: "chevron.down")
+                Image(icon: "chevron.down")
                     .rotationEffect(.degrees(isOnRecordExpanded ? 180 : 0))
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(ServicePlanPalette.textMuted)
@@ -418,7 +418,7 @@ struct ServicePlanView: View {
                 // Services needed only in some cases, e.g. a different oil last time
                 ForEach(milestone.conditionals) { item in
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Image(systemName: "info.circle")
+                        Image(icon: "info.circle")
                             .font(.system(size: 12))
                             .foregroundStyle(ServicePlanPalette.teal)
                             .accessibilityHidden(true)
@@ -834,7 +834,7 @@ struct ServicePlanView: View {
 
     private var sourceFooter: some View {
         HStack(alignment: .top, spacing: 8) {
-            Image(systemName: "info.circle")
+            Image(icon: "info.circle")
                 .font(.system(size: 13))
                 .foregroundStyle(ServicePlanPalette.textMuted)
 
@@ -876,7 +876,7 @@ private struct SourceLinkRow: View {
         if let url = source.linkURL {
             Link(destination: url) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Image(systemName: "link")
+                    Image(icon: "link")
                         .font(.system(size: 10, weight: .semibold))
                         .foregroundStyle(ServicePlanPalette.teal)
                         .frame(width: 12, alignment: .center)
@@ -894,7 +894,7 @@ private struct SourceLinkRow: View {
             .buttonStyle(.plain)
         } else {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Image(systemName: "link")
+                Image(icon: "link")
                     .font(.system(size: 10, weight: .semibold))
                     .foregroundStyle(ServicePlanPalette.textMuted)
                     .frame(width: 12, alignment: .center)
@@ -978,7 +978,7 @@ private struct ReplacementChip: View {
             Text(item.name)
                 .font(.quicksand(.regular, size: 13))
             if hasInfo {
-                Image(systemName: "info.circle")
+                Image(icon: "info.circle")
                     .font(.system(size: 12))
                     .accessibilityHidden(true)
             }
@@ -1001,7 +1001,7 @@ private struct MaintenanceMinderNote: View {
     var body: some View {
         Button { showDetails = true } label: {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Image(systemName: "info.circle")
+                Image(icon: "info.circle")
                     .font(.system(size: 12))
                     .accessibilityHidden(true)
                 Text("\(make) uses Maintenance Minder, so most service mileages are estimates. \(Text("Learn more").fontWeight(.semibold).foregroundStyle(ServicePlanPalette.teal))")
@@ -1037,7 +1037,7 @@ private struct MaintenanceMinderSheet: View {
                         .accessibilityAddTraits(.isHeader)
                     Spacer(minLength: 8)
                     Button { dismiss() } label: {
-                        Image(systemName: "xmark")
+                        Image(icon: "xmark")
                             .font(.system(size: 12, weight: .medium))
                             .foregroundStyle(ServicePlanPalette.textMuted)
                             .frame(width: 32, height: 32)

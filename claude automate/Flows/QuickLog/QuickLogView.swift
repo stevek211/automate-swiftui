@@ -58,7 +58,7 @@ struct QuickLogView: View {
                         if step == .choose { dismiss() }
                         else { showDiscardConfirm = true }
                     } label: {
-                        Image(systemName: "xmark")
+                        Image(icon: "xmark")
                             .font(.system(size: 14))
                             .foregroundStyle(Color.agMutedForeground)
                             .frame(width: 36, height: 36)
@@ -260,7 +260,7 @@ struct QuickLogView: View {
                     } label: {
                         HStack(spacing: 6) {
                             if isSelected {
-                                Image(systemName: "checkmark")
+                                Image(icon: "checkmark")
                                     .font(.system(size: 10, weight: .bold))
                             }
                             Text(service)
@@ -297,7 +297,7 @@ struct QuickLogView: View {
                 Button {
                     addCustomService()
                 } label: {
-                    Image(systemName: "plus")
+                    Image(icon: "plus")
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(.white)
                         .frame(width: 40, height: 40)
@@ -326,7 +326,7 @@ struct QuickLogView: View {
                                 Button {
                                     selectedServices.removeAll { $0 == service }
                                 } label: {
-                                    Image(systemName: "xmark")
+                                    Image(icon: "xmark")
                                         .font(.system(size: 8, weight: .bold))
                                         .foregroundStyle(Color.agPrimary.opacity(0.6))
                                 }
@@ -520,7 +520,7 @@ struct QuickLogView: View {
                         withAnimation(.spring(duration: 0.2)) { step = .details }
                     } label: {
                         HStack(spacing: 4) {
-                            Image(systemName: "pencil")
+                            Image(icon: "pencil")
                                 .font(.system(size: 10))
                             Text("Edit")
                                 .font(.quicksandScaled(.medium, size: 12))
@@ -580,7 +580,7 @@ struct QuickLogView: View {
                         HStack(spacing: 6) {
                             Text("Continue")
                                 .font(.quicksandScaled(.semibold, size: 14))
-                            Image(systemName: "chevron.right")
+                            Image(icon: "chevron.right")
                                 .font(.system(size: 12, weight: .semibold))
                         }
                         .foregroundStyle(.white)
@@ -600,7 +600,7 @@ struct QuickLogView: View {
                         HStack(spacing: 6) {
                             Text("Review")
                                 .font(.quicksandScaled(.semibold, size: 14))
-                            Image(systemName: "chevron.right")
+                            Image(icon: "chevron.right")
                                 .font(.system(size: 12, weight: .semibold))
                         }
                         .foregroundStyle(.white)
@@ -616,7 +616,7 @@ struct QuickLogView: View {
                         saveLog()
                     } label: {
                         HStack(spacing: 8) {
-                            Image(systemName: "checkmark")
+                            Image(icon: "checkmark")
                                 .font(.system(size: 14, weight: .bold))
                             Text("Save to Service History")
                                 .font(.quicksandScaled(.semibold, size: 14))

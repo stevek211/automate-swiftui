@@ -1,3 +1,4 @@
+import Supabase
 import SwiftUI
 
 struct OnboardingView: View {
@@ -5,11 +6,20 @@ struct OnboardingView: View {
     @Environment(AppState.self) private var appState
     let onComplete: () -> Void
 
+    /// - Parameters:
+    ///   - showsSplash: Plays the logo first. Only for opening the app, not for logging in or out.
+    ///   - isSignedIn: Skips the login screens and starts at adding a car.
+    init(showsSplash: Bool = true, isSignedIn: Bool = false, onComplete: @escaping () -> Void) {
+        self.onComplete = onComplete
+        _showGarageIntro = State(initialValue: isSignedIn)
+        _showSplash = State(initialValue: showsSplash)
+    }
+
     @State private var showAddVehicle = false
-    @State private var showGarageIntro = false
+    @State private var showGarageIntro: Bool
     @State private var showSignUp = false
     @State private var signUpStartAsLogin = false
-    @State private var showSplash = true
+    @State private var showSplash: Bool
     @State private var splashOpacity: Double = 1.0
     @State private var logoScale: Double = 0.7
     @State private var logoOpacity: Double = 0.0
@@ -112,6 +122,10 @@ struct OnboardingView: View {
                 SignUpView(
                     isLogin: signUpStartAsLogin,
                     onSignedUp: {
+                        // RootView takes over once the account loads: Home if it has cars, otherwise the
+                        // new-user intro. Stay on this screen until then instead of flashing the intro.
+                        // The login can finish before `authState` hears about it.
+                        if authState.currentUser != nil || SupabaseManager.client.auth.currentUser != nil { return }
                         showSignUp = false
                         withAnimation { showGarageIntro = true }
                     },
@@ -225,7 +239,7 @@ struct OnboardingView: View {
                         showSignUp = true
                     } label: {
                         HStack(spacing: 12) {
-                            Image(systemName: "person.fill")
+                            Image(icon: "person.fill")
                                 .font(.system(size: 16, weight: .medium))
                                 .foregroundStyle(Color.theme.ink)
                                 .frame(width: 20, height: 20)
@@ -249,7 +263,7 @@ struct OnboardingView: View {
                         showSignUp = true
                     } label: {
                         HStack(spacing: 12) {
-                            Image(systemName: "arrow.right.circle")
+                            Image(icon: "arrow.right.circle")
                                 .font(.system(size: 16, weight: .medium))
                                 .foregroundStyle(Color.theme.ink)
                                 .frame(width: 20, height: 20)

@@ -63,10 +63,16 @@ struct RootView: View {
     @Environment(AppState.self) private var appState
 
     @State private var showOnboarding: Bool? = nil
+    /// The logo splash is for opening the app, so it doesn't play again after logging out.
+    @State private var showsSplash = true
+    /// We couldn't ask the server whether this account has cars. Without an answer, don't treat them as new.
+    @State private var carCheckFailed = false
 
     var body: some View {
         Group {
-            if authState.isLoading || showOnboarding == nil {
+            if carCheckFailed {
+                carCheckFailedView
+            } else if authState.isLoading || showOnboarding == nil {
                 ZStack {
                     Color.agBackground.ignoresSafeArea()
                     VStack(spacing: 16) {
@@ -78,12 +84,13 @@ struct RootView: View {
                     }
                 }
             } else if showOnboarding == true {
-                OnboardingView {
+                OnboardingView(showsSplash: showsSplash, isSignedIn: authState.currentUser != nil) {
                     withAnimation {
                         showOnboarding = false
                         appState.hasCompletedOnboarding = true
                     }
                 }
+                .id(authState.currentUser?.id) // start over at the right screen when someone signs in or out
             } else {
                 ContentView()
                     // Rebuild the screens when the palette changes, in case a view cached a color.
@@ -120,7 +127,7 @@ struct RootView: View {
             // On launch: if already authenticated, configure AppState for that user
             if let user = authState.currentUser {
                 appState.configure(for: user.id)
-                showOnboarding = !appState.hasCompletedOnboarding
+                openAccount(user.id)
             } else {
                 showOnboarding = true
             }
@@ -129,10 +136,13 @@ struct RootView: View {
             if let user = newUser {
                 // Login or signup — load this user's scoped data
                 appState.configure(for: user.id)
-                showOnboarding = !appState.hasCompletedOnboarding
+                // The same person mid-setup (their name just arrived, say) stays where they are.
+                if oldUser?.id != user.id || appState.hasCompletedOnboarding { openAccount(user.id) }
             } else {
                 // Logout — clear all in-memory user data
                 appState.clear()
+                carCheckFailed = false
+                showsSplash = false
                 withAnimation {
                     showOnboarding = true
                 }
@@ -144,6 +154,58 @@ struct RootView: View {
         }
         .onChange(of: showOnboarding) { _, _ in
             openPendingMileagePrompt() // cold launch from a notification tap
+        }
+    }
+
+    /// Home for an account that has finished setup or has cars saved, otherwise setup.
+    private func openAccount(_ userId: UUID) {
+        carCheckFailed = false
+        guard !appState.hasCompletedOnboarding else {
+            showOnboarding = false
+            return
+        }
+        showOnboarding = nil // "Loading..." while we ask
+        Task {
+            do {
+                let hasCars = try await appState.restoreCars(for: userId)
+                guard authState.currentUser?.id == userId else { return }
+                showOnboarding = !hasCars
+            } catch {
+                guard authState.currentUser?.id == userId else { return }
+                print("🚗 [Restore] Couldn't load the account's cars: \(error)")
+                carCheckFailed = true
+            }
+        }
+    }
+
+    private var carCheckFailedView: some View {
+        ZStack {
+            Color.agBackground.ignoresSafeArea()
+            VStack(spacing: 12) {
+                Text("We couldn’t load your cars")
+                    .font(.quicksandScaled(.bold, size: 22))
+                    .foregroundStyle(Color.agForeground)
+                Text("Check your connection and try again.")
+                    .font(.quicksandScaled(.medium, size: 15))
+                    .foregroundStyle(Color.agMutedForeground)
+                Button {
+                    if let user = authState.currentUser { openAccount(user.id) }
+                } label: {
+                    Text("Try again")
+                        .font(.quicksandScaled(.bold, size: 17))
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity, minHeight: 54)
+                        .background(Color.theme.secondary, in: .rect(cornerRadius: 16))
+                }
+                .buttonStyle(ScaleButtonStyle())
+                .padding(.top, 12)
+                Button("Log out") { Task { await authState.logOut() } }
+                    .font(.quicksandScaled(.semibold, size: 15))
+                    .foregroundStyle(Color.agPrimary)
+                    .frame(minHeight: 44)
+            }
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 22)
         }
     }
 

@@ -68,7 +68,7 @@ struct FormSheetScaffold<Content: View>: View {
             Spacer()
 
             Button(action: onClose) {
-                Image(systemName: "xmark")
+                Image(icon: "xmark")
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(ServicePlanPalette.textMuted)
                     .frame(width: 32, height: 32)
@@ -179,7 +179,7 @@ struct FormSheetMenuField<Value: Hashable>: View {
                     .foregroundStyle(ServicePlanPalette.textPrimary)
                     .lineLimit(1)
                 Spacer(minLength: 8)
-                Image(systemName: "chevron.up.chevron.down")
+                Image(icon: "chevron.up.chevron.down")
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(ServicePlanPalette.dotColor)
             }

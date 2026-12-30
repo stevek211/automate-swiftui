@@ -86,7 +86,7 @@ struct SuspensionAssembly3DFigure: View {
         .onDisappear { visible = false }
         .overlay(alignment: .topTrailing) {
             Button(action: resetView) {
-                Image(systemName: "arrow.counterclockwise")
+                Image(icon: "arrow.counterclockwise")
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(Color.agMutedForeground)
                     .frame(width: 30, height: 30)
@@ -122,7 +122,7 @@ struct SuspensionAssembly3DFigure: View {
             running = true
             runID += 1
         } label: {
-            Label(running ? "Driving…" : "Hit a bump", systemImage: "play.fill")
+            Label(running ? "Driving…" : "Hit a bump", icon: "play.fill")
                 .font(.quicksand(.semibold, size: 15))
                 .foregroundStyle(Color.theme.card)
                 .frame(maxWidth: .infinity)
@@ -135,7 +135,7 @@ struct SuspensionAssembly3DFigure: View {
 
     private func feedback(worn: Bool) -> some View {
         HStack(alignment: .top, spacing: 10) {
-            Image(systemName: worn ? "exclamationmark.triangle" : "checkmark.circle")
+            Image(icon: worn ? "exclamationmark.triangle" : "checkmark.circle")
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(worn ? Color.agTerracotta : Color.agPrimary)
                 .padding(.top, 1)

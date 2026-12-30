@@ -28,7 +28,7 @@ struct InteractiveLessonView: View {
                                     .foregroundStyle(Color.agMutedForeground)
                             }
                             Spacer()
-                            Image(systemName: "chevron.right")
+                            Image(icon: "chevron.right")
                                 .font(.system(size: 14, weight: .semibold))
                                 .foregroundStyle(Color.agMutedForeground)
                         }
@@ -56,7 +56,7 @@ struct InteractiveLessonView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: AGSpacing.sm) {
-            Label("\(lesson.readTimeMinutes) min read · Interactive", systemImage: "hand.draw")
+            Label("\(lesson.readTimeMinutes) min read · Interactive", icon: "hand.draw")
                 .font(.quicksandScaled(.medium, size: 12))
                 .foregroundStyle(Color.agMutedForeground)
             Text(lesson.title)
@@ -99,7 +99,7 @@ struct InteractiveLessonView: View {
 
         case .callout(let text):
             HStack(alignment: .top, spacing: AGSpacing.md) {
-                Image(systemName: "lightbulb")
+                Image(icon: "lightbulb")
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(Color.agPrimary)
                 Text(text)
@@ -228,7 +228,7 @@ private struct DiveDeeper<Content: View>: View {
                             .multilineTextAlignment(.leading)
                     }
                     Spacer(minLength: 0)
-                    Image(systemName: "chevron.down")
+                    Image(icon: "chevron.down")
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(Color.agMutedForeground)
                         .rotationEffect(.degrees(isOpen ? 180 : 0))

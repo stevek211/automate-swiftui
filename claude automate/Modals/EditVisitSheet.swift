@@ -86,7 +86,7 @@ struct EditVisitSheet: View {
             Button {
                 withAnimation(.snappy(duration: 0.2)) { remove(service) }
             } label: {
-                Image(systemName: "minus.circle.fill")
+                Image(icon: "minus.circle.fill")
                     .font(.system(size: 20))
                     .foregroundStyle(ServicePlanPalette.textMuted)
                     .frame(width: 44, height: 44)
