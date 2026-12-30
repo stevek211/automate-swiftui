@@ -2,9 +2,23 @@ appId: steve.kurien.claude-automate
 ---
 # Env: VIN, MILEAGE, ANNUAL_MILES
 
-# Enter VIN — new placeholder text.
+# Color is required. Picked first, while the menu still lists the basic colors:
+# once the car is known it can list that car's factory names instead.
+- scrollUntilVisible:
+    element:
+      text: "Color"
+    direction: DOWN
+    centerElement: true
+- tapOn: "Color"
+- tapOn: "Black"
+- scrollUntilVisible:
+    element:
+      text: "STEP 1 OF 2"
+    direction: UP
+
+# Enter VIN
 - tapOn:
-    text: "17-character VIN (optional)"
+    text: "Enter VIN"
 - inputText: ${VIN}
 - pressKey: Enter
 
@@ -12,21 +26,25 @@ appId: steve.kurien.claude-automate
 - waitForAnimationToEnd:
     timeout: 8000
 
-# Mileage field is now directly visible (no accordion).
+- tapOn: "Continue"
+- waitForAnimationToEnd:
+    timeout: 1000
+
+# --- Step 2: mileage ---
 - tapOn:
-    text: "e.g. 47,230"
+    text: "Current mileage"
 - inputText: ${MILEAGE}
-- pressKey: Enter
+- tapOn: "Done"
 - waitForAnimationToEnd:
     timeout: 500
 
 # --- Annual miles ---
 - scrollUntilVisible:
     element:
-      text: ${ANNUAL_MILES}
+      text: "${ANNUAL_MILES} mi"
     direction: DOWN
 - tapOn:
-    text: ${ANNUAL_MILES}
+    text: "${ANNUAL_MILES} mi"
 - waitForAnimationToEnd:
     timeout: 500
 

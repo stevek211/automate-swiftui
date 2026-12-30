@@ -60,7 +60,7 @@ struct VehicleDetailView: View {
                     .padding(.horizontal, 16)
                     .padding(.top, 5)
 
-                VStack(spacing: 16) {
+                VStack(spacing: 14) {
                     sectionTabs
                         .id(Self.tabsAnchor)
                     switch section {
@@ -68,8 +68,9 @@ struct VehicleDetailView: View {
                     case .specs: specsContent
                     }
                 }
-                .padding(16)
-                .padding(.bottom, 24)
+                .padding(.horizontal, 16)
+                .padding(.top, 18)
+                .padding(.bottom, 40)
             }
         }
         .scrollIndicators(.hidden)
@@ -222,14 +223,14 @@ struct VehicleDetailView: View {
                     withAnimation(.snappy(duration: 0.2)) { section = tab }
                 } label: {
                     Text(tab.rawValue)
-                        .font(.quicksandScaled(.medium, size: 13))
+                        .font(.quicksandScaled(selected ? .semibold : .medium, size: 15))
                         .foregroundStyle(selected ? Color.vdAccent : Color.vdMuted)
                         .frame(maxWidth: .infinity)
                         .frame(minHeight: 44)
                         .overlay(alignment: .bottom) {
                             Rectangle()
-                                .fill(selected ? Color.vdAccent : .clear)
-                                .frame(height: 1.875)
+                                .fill(selected ? Color.vdAccent : Color.vdBorder)
+                                .frame(height: 2)
                         }
                         .contentShape(Rectangle())
                 }
@@ -237,19 +238,16 @@ struct VehicleDetailView: View {
                 .accessibilityAddTraits(selected ? .isSelected : [])
             }
         }
-        .overlay(alignment: .bottom) {
-            Rectangle().fill(Color.vdBorder).frame(height: 0.625).offset(y: 0.625)
-        }
     }
 
     // MARK: - Maintenance
 
     private var maintenanceContent: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: 14) {
             maintenanceSegments
             switch maintenanceView {
             case .conditions:
-                placeholder(title: "Conditions", message: "Wear and condition tracking is coming soon.")
+                conditionsPlaceholder
             case .cost:
                 VehicleCostPanel(
                     // Baseline estimates aren't real spending; leaving them out
@@ -276,7 +274,7 @@ struct VehicleDetailView: View {
                     withAnimation(.snappy(duration: 0.2)) { maintenanceView = tab }
                 } label: {
                     Text(tab.rawValue)
-                        .font(.quicksandScaled(.semibold, size: 13))
+                        .font(.quicksandScaled(selected ? .semibold : .medium, size: 14))
                         .foregroundStyle(selected ? Color.vdInk : Color.vdMuted)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 4)
@@ -301,9 +299,9 @@ struct VehicleDetailView: View {
     // MARK: - Vehicle Specs (Figma 582:294)
 
     private var specsContent: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 14) {
             Text("Vehicle identity")
-                .font(.quicksandScaled(.semibold, size: 15))
+                .font(.quicksandScaled(.semibold, size: 18))
                 .foregroundStyle(Color.vdInk)
                 .accessibilityAddTraits(.isHeader)
 
@@ -316,6 +314,9 @@ struct VehicleDetailView: View {
                 specRow("Color", nonEmpty(current.color))
                 specRow("VIN", nonEmpty(current.vin))
             }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 4)
+            .background(Color.vdSurface, in: RoundedRectangle(cornerRadius: 18))
 
             shadePicker
         }
@@ -368,7 +369,8 @@ struct VehicleDetailView: View {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
                 specLabel(label)
                 Spacer(minLength: 0)
-                specValue(value)
+                // Otherwise the row offers it half the space, which cuts off a VIN.
+                specValue(value).layoutPriority(1)
             }
             VStack(alignment: .leading, spacing: 2) {
                 specLabel(label)
@@ -376,7 +378,7 @@ struct VehicleDetailView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.vertical, 12)
+        .padding(.vertical, 15)
         .overlay(alignment: .top) {
             if !first { Rectangle().fill(Color.vdBorder).frame(height: 0.625) }
         }
@@ -385,13 +387,13 @@ struct VehicleDetailView: View {
 
     private func specLabel(_ text: String) -> some View {
         Text(text)
-            .font(.quicksandScaled(.regular, size: 13))
+            .font(.quicksandScaled(.medium, size: 14))
             .foregroundStyle(Color.vdMuted)
     }
 
     private func specValue(_ text: String) -> some View {
         Text(text)
-            .font(.quicksandScaled(.medium, size: 14))
+            .font(.quicksandScaled(.semibold, size: 15))
             .monospacedDigit()
             .foregroundStyle(text == "Not added" ? Color.vdMuted : Color.vdInk)
             .multilineTextAlignment(.trailing)
@@ -403,17 +405,23 @@ struct VehicleDetailView: View {
         return value
     }
 
-    private func placeholder(title: String, message: String) -> some View {
-        VStack(spacing: 4) {
-            Text(title)
-                .font(.quicksandScaled(.semibold, size: 15))
+    private var conditionsPlaceholder: some View {
+        VStack(spacing: 10) {
+            Image("vehicle-icon-conditions")
+                .renderingMode(.template)
+                .foregroundStyle(Color.vdAccent)
+                .background(Color.vdTrack, in: Circle())
+                .accessibilityHidden(true)
+            Text("Vehicle conditions")
+                .font(.quicksandScaled(.semibold, size: 18))
                 .foregroundStyle(Color.vdInk)
-            Text(message)
-                .font(.quicksandScaled(.regular, size: 13))
+            Text("Wear and condition tracking is coming soon.")
+                .font(.quicksandScaled(.medium, size: 14))
                 .foregroundStyle(Color.vdMuted)
         }
+        .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 40)
+        .padding(.vertical, 28)
     }
 }
 

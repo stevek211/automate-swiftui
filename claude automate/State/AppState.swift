@@ -505,6 +505,15 @@ class AppState {
         vehicles[index] = updated
     }
 
+    /// Puts a car in another car's place; the ones between shift along. Every list of cars uses this order.
+    func moveVehicle(_ id: UUID, to otherId: UUID) {
+        guard let from = vehicles.firstIndex(where: { $0.id == id }),
+              let to = vehicles.firstIndex(where: { $0.id == otherId }), from != to else { return }
+        var reordered = vehicles
+        reordered.insert(reordered.remove(at: from), at: to)
+        vehicles = reordered // one change, so it's saved once
+    }
+
     func removeVehicle(_ vehicle: Vehicle) {
         vehicles.removeAll { $0.id == vehicle.id }
         serviceLogs.removeAll { $0.vehicleId == vehicle.id }

@@ -25,13 +25,23 @@ enum DocumentCategory: String, Codable, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    /// Singular label for a single document ("Receipt", not "Receipts").
-    var singular: String {
+    /// Label for the button that adds one while this category is showing.
+    var addLabel: String {
         switch self {
-        case .receipts: return "Receipt"
-        case .insurance: return "Insurance"
-        case .registration: return "Registration"
-        case .other: return "Document"
+        case .receipts: return "Add a receipt"
+        case .insurance: return "Add insurance"
+        case .registration: return "Add registration"
+        case .other: return "Add a document"
+        }
+    }
+
+    /// Shown in place of the list when this category has nothing in it.
+    var emptyMessage: String {
+        switch self {
+        case .receipts: return "No receipts yet"
+        case .insurance: return "No insurance yet"
+        case .registration: return "No registration yet"
+        case .other: return "No other documents yet"
         }
     }
 

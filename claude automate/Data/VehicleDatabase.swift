@@ -71,6 +71,14 @@ enum VehicleDatabase {
         "Brown", "Beige", "Gold", "Orange", "Yellow", "Purple",
     ]
 
+    /// Red, green and blue (0 to 255) for the dot beside each basic color.
+    static let basicColorRGB: [String: [Int]] = [
+        "Black": [23, 24, 25], "White": [255, 255, 255], "Silver": [192, 194, 197], "Gray": [120, 123, 128],
+        "Red": [178, 34, 38], "Blue": [38, 78, 145], "Green": [44, 96, 66], "Brown": [101, 70, 50],
+        "Beige": [214, 200, 172], "Gold": [189, 155, 90], "Orange": [220, 110, 40], "Yellow": [240, 200, 50],
+        "Purple": [92, 60, 128],
+    ]
+
     // MARK: - Annual Mileage Options
     struct AnnualMileageOption: Identifiable {
         let id: String

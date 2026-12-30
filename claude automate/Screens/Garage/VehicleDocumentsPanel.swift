@@ -31,10 +31,10 @@ struct VehicleDocumentsPanel: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 18) {
             categoryChips
 
-            if shown.isEmpty {
+            if allDocuments.isEmpty {
                 emptyState
             } else {
                 documentList
@@ -119,25 +119,26 @@ struct VehicleDocumentsPanel: View {
         Button {
             withAnimation(.snappy(duration: 0.2)) { action() }
         } label: {
-            HStack(spacing: 8) {
+            HStack(spacing: 6) {
                 Image(icon)
                     .renderingMode(.template)
                     .frame(width: 16, height: 16)
                 Text(label)
-                    .font(.quicksandScaled(.medium, size: 12))
+                    .font(.quicksandScaled(.semibold, size: 13))
                 Text("\(count)")
-                    .font(.quicksandScaled(.regular, size: 11))
+                    .font(.quicksandScaled(.semibold, size: 12))
                     .monospacedDigit()
-                    .opacity(0.7)
             }
-            .foregroundStyle(selected ? Color.vdAccent : Color.vdMuted)
-            .padding(.horizontal, 12.625)
-            .padding(.vertical, 8.625)
-            .background(selected ? Color.vdAccent.opacity(0.1) : Color.vdPage, in: Capsule())
+            .foregroundStyle(selected ? Color.vdSurface : Color.vdMuted)
+            .padding(.horizontal, 13)
+            .padding(.vertical, 8)
+            .frame(minHeight: 40)
+            .background(selected ? Color.vdAccent : Color.vdPage, in: RoundedRectangle(cornerRadius: 17))
             .overlay(
-                Capsule().strokeBorder(selected ? Color.vdAccent.opacity(0.4) : Color.vdBorder, lineWidth: 1)
+                RoundedRectangle(cornerRadius: 17)
+                    .strokeBorder(selected ? Color.vdAccent : Color.vdBorder, lineWidth: 1)
             )
-            .contentShape(Capsule())
+            .contentShape(RoundedRectangle(cornerRadius: 17))
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(label), \(count)")
@@ -151,7 +152,7 @@ struct VehicleDocumentsPanel: View {
             VStack(spacing: 12) {
                 uploadBadge
                 VStack(spacing: 6) {
-                    Text(filter.map { "No \($0.rawValue.lowercased()) yet" } ?? "No documents yet")
+                    Text(filter?.emptyMessage ?? "No documents yet")
                         .font(.quicksandScaled(.semibold, size: 15))
                         .foregroundStyle(Color.vdInk)
                     Text("Snap a photo or upload a PDF. We’ll keep it safe and easy to find.")
@@ -165,9 +166,9 @@ struct VehicleDocumentsPanel: View {
             .frame(maxWidth: .infinity)
             .padding(.horizontal, 16.625)
             .padding(.vertical, 32.625)
-            .background(Color.vdTrack.opacity(0.4), in: RoundedRectangle(cornerRadius: 16))
-            .overlay(dashedBorder(cornerRadius: 16))
-            .contentShape(RoundedRectangle(cornerRadius: 16))
+            .background(Color.vdTrack.opacity(0.4), in: RoundedRectangle(cornerRadius: 17))
+            .overlay(dashedBorder(cornerRadius: 17))
+            .contentShape(RoundedRectangle(cornerRadius: 17))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(filter.map { "Upload a document to \($0.rawValue)" } ?? "Upload a document")
@@ -191,7 +192,13 @@ struct VehicleDocumentsPanel: View {
     // MARK: List
 
     private var documentList: some View {
-        VStack(spacing: 8) {
+        VStack(alignment: .leading, spacing: 12) {
+            if shown.isEmpty, let filter {
+                Text("\(filter.emptyMessage).")
+                    .font(.quicksandScaled(.medium, size: 13))
+                    .foregroundStyle(Color.vdMuted)
+            }
+
             ForEach(shown) { document in
                 DocumentRow(document: document, fileURL: appState.fileURL(for: document)) {
                     previewURL = appState.fileURL(for: document)
@@ -216,15 +223,15 @@ struct VehicleDocumentsPanel: View {
                     .renderingMode(.template)
                     .resizable()
                     .frame(width: 16, height: 16)
-                Text(filter.map { "Add \($0.singular.lowercased())" } ?? "Add a document")
-                    .font(.quicksandScaled(.semibold, size: 13))
+                Text(filter?.addLabel ?? "Add a document")
+                    .font(.quicksandScaled(.semibold, size: 15))
             }
             .foregroundStyle(Color.vdAccent)
             .frame(maxWidth: .infinity)
-            .frame(minHeight: 48)
-            .background(Color.vdTrack.opacity(0.4), in: RoundedRectangle(cornerRadius: 12))
-            .overlay(dashedBorder(cornerRadius: 12))
-            .contentShape(RoundedRectangle(cornerRadius: 12))
+            .frame(minHeight: 52)
+            .background(Color.vdTrack.opacity(0.4), in: RoundedRectangle(cornerRadius: 17))
+            .overlay(dashedBorder(cornerRadius: 17))
+            .contentShape(RoundedRectangle(cornerRadius: 17))
         }
         .buttonStyle(.plain)
     }
@@ -263,28 +270,29 @@ private struct DocumentRow: View {
                 DocumentThumbnail(url: fileURL, kind: document.kind, category: document.category)
                     .frame(width: 44, height: 44)
 
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: 5) {
                     Text(document.title)
-                        .font(.quicksandScaled(.semibold, size: 14))
+                        .font(.quicksandScaled(.semibold, size: 16))
                         .foregroundStyle(Color.vdInk)
                         .lineLimit(1)
-                    Text("\(document.category.singular) · \(document.addedAt.formatted(date: .abbreviated, time: .omitted))")
-                        .font(.quicksandScaled(.regular, size: 12))
+                    Text("Added \(document.addedAt.formatted(date: .abbreviated, time: .omitted))")
+                        .font(.quicksandScaled(.medium, size: 13))
                         .foregroundStyle(Color.vdMuted)
                         .lineLimit(1)
                 }
 
-                Spacer(minLength: 8)
+                Spacer(minLength: 0)
 
                 Image("vehicle-icon-chevron")
                     .renderingMode(.template)
                     .foregroundStyle(Color.vdMuted)
                     .frame(width: 16, height: 16)
             }
-            .padding(12)
-            .background(Color.vdSurface, in: RoundedRectangle(cornerRadius: 14))
-            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Color.vdBorder, lineWidth: 1))
-            .contentShape(RoundedRectangle(cornerRadius: 14))
+            .padding(.horizontal, 17)
+            .padding(.vertical, 16)
+            .background(Color.vdSurface, in: RoundedRectangle(cornerRadius: 17))
+            .overlay(RoundedRectangle(cornerRadius: 17).strokeBorder(Color.vdBorder, lineWidth: 1))
+            .contentShape(RoundedRectangle(cornerRadius: 17))
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
@@ -293,7 +301,7 @@ private struct DocumentRow: View {
 }
 
 /// QuickLook thumbnail of the saved file, with a category icon while it loads.
-private struct DocumentThumbnail: View {
+struct DocumentThumbnail: View {
     let url: URL
     let kind: VehicleDocument.Kind
     let category: DocumentCategory
@@ -301,9 +309,9 @@ private struct DocumentThumbnail: View {
     @State private var image: UIImage?
 
     var body: some View {
-        // Color.vdTrack sets the size; the photo fills it as an overlay so a
+        // The background color sets the size; the photo fills it as an overlay so a
         // wide image can't push the thumbnail past its frame.
-        Color.vdTrack
+        Color.vdSurface
             .overlay {
                 if let image {
                     Image(uiImage: image)
@@ -316,7 +324,7 @@ private struct DocumentThumbnail: View {
                         .frame(width: 16, height: 16)
                 }
             }
-            .clipShape(RoundedRectangle(cornerRadius: 10))
+            .clipShape(RoundedRectangle(cornerRadius: 12))
         .overlay(alignment: .bottomTrailing) {
             if kind == .pdf {
                 Text("PDF")
@@ -328,7 +336,7 @@ private struct DocumentThumbnail: View {
                     .padding(3)
             }
         }
-        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.vdBorder, lineWidth: 0.625))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.vdBorder, lineWidth: 1))
         .task(id: url) {
             let request = QLThumbnailGenerator.Request(
                 fileAt: url, size: CGSize(width: 44, height: 44), scale: scale, representationTypes: .thumbnail

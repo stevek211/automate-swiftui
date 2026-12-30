@@ -61,11 +61,9 @@ extension Color {
     static var garageHairline: Color { theme.hairline }
     static var garageCardFill: Color { theme.card }
     static var garageCardText: Color { .black.opacity(0.8) }
-    static var garageCardBorderPrimary: Color { theme.mutedText.opacity(0.6) }
-    static var garageCardBorder: Color { theme.borderStrong }
     static var garageGradientTop: Color { theme.background }
     static var garageGradientEnd: Color { theme.surfaceAlt }
-    static var garageButtonFill: Color { theme.surfaceAlt }
+    static var garageBay: Color { theme.surfaceAlt }
 
     // Settings
     static var settingsMuted: Color { theme.mutedText }

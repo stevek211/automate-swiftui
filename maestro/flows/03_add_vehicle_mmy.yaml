@@ -1,10 +1,23 @@
 appId: steve.kurien.claude-automate
 ---
 # Env: YEAR, MAKE, MODEL, MILEAGE, ANNUAL_MILES
-# Year is a menu. Make and model open a searchable list.
+# Year, make and model are menus. The first row of make and model opens a searchable list.
 
-- tapOn:
-    text: "e.g. 2012"
+# Color is required. Picked first, while the menu still lists the basic colors:
+# once the car is known it can list that car's factory names instead.
+- scrollUntilVisible:
+    element:
+      text: "Color"
+    direction: DOWN
+    centerElement: true
+- tapOn: "Color"
+- tapOn: "Black"
+- scrollUntilVisible:
+    element:
+      text: "STEP 1 OF 2"
+    direction: UP
+
+- tapOn: "Year"
 - scrollUntilVisible:
     element:
       text: ${YEAR}
@@ -12,8 +25,8 @@ appId: steve.kurien.claude-automate
 - tapOn:
     text: ${YEAR}
 
-- tapOn:
-    text: "e.g. Honda"
+- tapOn: "Make"
+- tapOn: "Search or type…"
 - tapOn:
     text: "Search or type your own"
 - inputText: ${MAKE}
@@ -24,8 +37,8 @@ appId: steve.kurien.claude-automate
 - waitForAnimationToEnd:
     timeout: 1000
 
-- tapOn:
-    text: "e.g. Civic"
+- tapOn: "Model"
+- tapOn: "Search or type…"
 - tapOn:
     text: "Search or type your own"
 - inputText: ${MODEL}
@@ -38,21 +51,25 @@ appId: steve.kurien.claude-automate
 
 # --- Trim: leave as Select (optional field) ---
 
-# --- Mileage ---
+- tapOn: "Continue"
+- waitForAnimationToEnd:
+    timeout: 1000
+
+# --- Step 2: mileage ---
 - tapOn:
-    text: "e.g. 47,230"
+    text: "Current mileage"
 - inputText: ${MILEAGE}
-- pressKey: Enter
+- tapOn: "Done"
 - waitForAnimationToEnd:
     timeout: 500
 
 # --- Annual miles ---
 - scrollUntilVisible:
     element:
-      text: ${ANNUAL_MILES}
+      text: "${ANNUAL_MILES} mi"
     direction: DOWN
 - tapOn:
-    text: ${ANNUAL_MILES}
+    text: "${ANNUAL_MILES} mi"
 - waitForAnimationToEnd:
     timeout: 500
 

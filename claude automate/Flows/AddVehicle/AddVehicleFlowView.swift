@@ -2,6 +2,7 @@ import SwiftUI
 import UIKit
 import Supabase
 
+/// Adds a car in two steps: which car it is, then how far it's driven.
 struct AddVehicleFlowView: View {
     @Environment(AppState.self) private var appState
     @Environment(AuthState.self) private var authState
@@ -9,9 +10,12 @@ struct AddVehicleFlowView: View {
 
     // Entry-point config
     var allowDismiss: Bool = true
-    var title: String = "Add Vehicle"
-    var primaryCTA: String = "Add Vehicle"
+    var title: String = "Add vehicle"
+    var primaryCTA: String = "Add vehicle"
     var onComplete: (() -> Void)? = nil
+
+    private enum Step { case vehicle, mileage }
+    @State private var step: Step = .vehicle
 
     // Vehicle fields
     @State private var vinInput = ""
@@ -48,12 +52,19 @@ struct AddVehicleFlowView: View {
         Int(yearInput).flatMap { VehicleDatabase.years.contains($0) ? $0 : nil }
     }
 
+    /// Waits for a VIN lookup, which would otherwise change the car after this step.
+    private var canContinue: Bool {
+        selectedYear != nil && !selectedMake.isEmpty && !selectedModel.isEmpty &&
+        !selectedColor.isEmpty && !lookupManager.isDecodingVIN
+    }
+
     private var canSubmit: Bool {
-        selectedYear != nil &&
-        !selectedMake.isEmpty &&
-        !selectedModel.isEmpty &&
-        mileageValue > 0 &&
-        !selectedAnnualMileage.isEmpty
+        canContinue && mileageValue > 0 && !selectedAnnualMileage.isEmpty
+    }
+
+    /// The VIN in the box was looked up and matched a car.
+    private var vinFound: Bool {
+        vinInput.count == 17 && lookupManager.vinResult != nil && !lookupManager.isDecodingVIN
     }
 
     var body: some View {
@@ -71,31 +82,14 @@ struct AddVehicleFlowView: View {
     private var formBody: some View {
         VStack(spacing: 0) {
             header
-            Divider().background(Color.agBorder)
-            ScrollView {
-                VStack(spacing: 16) {
-                    sectionDivider("Car Details")
-                    vinField
-                    yearField
-                    makeField
-                    modelField
-                    // Bottom-aligned: required labels are a little taller than optional ones.
-                    HStack(alignment: .bottom, spacing: 12) {
-                        mileageField
-                        trimPickerField
-                    }
-                    HStack(alignment: .bottom, spacing: 12) {
-                        bodyStylePickerField
-                        colorPickerField
-                    }
-                    sectionDivider("Mileage")
-                    annualMilesOptions
+            progress
+            ZStack {
+                switch step {
+                case .vehicle: vehicleStep.transition(.opacity)
+                case .mileage: mileageStep.transition(.opacity)
                 }
-                .padding(.horizontal, 20)
-                .padding(.top, 16)
-                .padding(.bottom, 24)
             }
-            bottomCTA
+            footer
                 .hiddenWhileKeyboardShown()
         }
         .background(Color.agBackground)
@@ -118,145 +112,271 @@ struct AddVehicleFlowView: View {
         }
     }
 
-    // MARK: - Header
+    private func go(to newStep: Step) {
+        focus = nil
+        withAnimation(.easeInOut(duration: 0.25)) { step = newStep }
+    }
+
+    // MARK: - Header and progress
 
     private var header: some View {
-        HStack {
-            Text(title)
-                .font(.quicksand(.semibold, size: 18))
-                .foregroundStyle(Color.agForeground)
-            Spacer()
-            if allowDismiss {
-                Button {
-                    if hasAnyInput { showDiscardConfirm = true } else { dismiss() }
-                } label: {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(Color.agMutedForeground)
-                        .frame(width: 32, height: 32)
-                        .contentShape(Rectangle())
+        Text(title)
+            .font(.quicksand(.semibold, size: 18))
+            .foregroundStyle(Color.agForeground)
+            .accessibilityAddTraits(.isHeader)
+            .frame(maxWidth: .infinity)
+            .frame(height: 62)
+            .overlay(alignment: .leading) {
+                if step == .mileage {
+                    Button { go(to: .vehicle) } label: {
+                        Image("addvehicle-icon-back")
+                            .foregroundStyle(Color.agForeground)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Back")
+                    .padding(.leading, 12)
                 }
-                .buttonStyle(.plain)
             }
-        }
-        .padding(.horizontal, 20)
-        .padding(.top, 16)
-        .padding(.bottom, 12)
-        .background(Color.agBackground)
+            .overlay(alignment: .trailing) {
+                if allowDismiss {
+                    Button {
+                        if hasAnyInput { showDiscardConfirm = true } else { dismiss() }
+                    } label: {
+                        Image(icon: "xmark")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(Color.agMutedForeground)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Close")
+                    .padding(.trailing, 14)
+                }
+            }
     }
 
     private var hasAnyInput: Bool {
         !yearInput.isEmpty || !selectedMake.isEmpty || !selectedModel.isEmpty ||
+        !selectedBodyStyle.isEmpty || !selectedColor.isEmpty ||
         !mileageInput.isEmpty || !vinInput.isEmpty
     }
 
-    // MARK: - VIN
+    private var progress: some View {
+        HStack(spacing: 8) {
+            Capsule().fill(Color.agPrimary)
+            Capsule().fill(step == .mileage ? Color.agPrimary : Color.agBorder)
+        }
+        .frame(height: 4)
+        .padding(.horizontal, 22)
+        .padding(.top, 4)
+        .accessibilityHidden(true) // the step label says the same
+    }
 
-    private var vinField: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            fieldLabel("VIN", required: false)
-            HStack(spacing: 8) {
+    private func stepTitle(_ label: String, _ title: String, spacing: CGFloat) -> some View {
+        VStack(alignment: .leading, spacing: spacing) {
+            Text(label)
+                .font(.quicksand(.bold, size: 12))
+                .tracking(1.2)
+                .foregroundStyle(Color.agPrimary)
+            Text(title)
+                .font(.quicksand(.bold, size: 27))
+                .foregroundStyle(Color.agForeground)
+                .accessibilityAddTraits(.isHeader)
+        }
+    }
+
+    // MARK: - Step 1: the car
+
+    private var vehicleStep: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                stepTitle("STEP 1 OF 2", vinFound ? "Check your vehicle" : "What do you drive?", spacing: 6)
+                vinCard
+                    .padding(.top, 17)
+                HStack(alignment: .firstTextBaseline) {
+                    Text(vinFound ? "Vehicle details" : "Or enter details manually")
+                        .font(.quicksand(.bold, size: 16))
+                        .foregroundStyle(Color.agForeground)
+                    Spacer()
+                    Text("\(Text("*").foregroundStyle(Color.agPrimary)) Required")
+                        .font(.quicksand(.medium, size: 15))
+                        .foregroundStyle(Color.agMutedForeground)
+                }
+                .padding(.top, 19)
+                VStack(spacing: 14) {
+                    HStack(alignment: .top, spacing: 12) {
+                        yearField.frame(width: 133)
+                        makeField
+                    }
+                    modelField
+                    HStack(alignment: .top, spacing: 12) {
+                        trimField
+                        bodyStyleField
+                    }
+                    colorField
+                }
+                .padding(.top, 17)
+                Text(vinFound ? "We use this color to create your car’s image." : "We use this color for your car’s image.")
+                    .font(.quicksand(.medium, size: 14))
+                    .foregroundStyle(Color.agMutedForeground)
+                    .padding(.leading, 1)
+                    .padding(.top, 9)
+            }
+            .padding(.horizontal, 22)
+            .padding(.top, 16)
+            .padding(.bottom, 23)
+        }
+    }
+
+    private var vinCard: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(lookupManager.isDecodingVIN ? "Looking up your VIN…" : vinFound ? "Vehicle found" : "Autofill with your VIN")
+                .font(.quicksand(.bold, size: 17))
+                .foregroundStyle(Color.agPrimary)
+                .padding(.leading, 1)
+            Text(vinFound
+                 ? "Check the details below and select your color."
+                 : "Enter your car’s 17-character VIN to fill in the model, trim and other specs.")
+                .font(.quicksand(.medium, size: 14))
+                .foregroundStyle(Color.agForeground)
+                .lineLimit(2, reservesSpace: true) // so the card keeps its height
+                .padding(.leading, 1)
+                .padding(.top, 5)
+            vinBox
+                .padding(.top, 7)
+            Group {
+                if let error = lookupManager.vinError, vinInput.count == 17 {
+                    Text(error).foregroundStyle(Color.agDestructive)
+                } else {
+                    Text("Find it on your registration or dashboard.").foregroundStyle(Color.agMutedForeground)
+                }
+            }
+            .font(.quicksand(.medium, size: 13))
+            .padding(.leading, 1)
+            .padding(.top, 6)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.agMuted, in: .rect(cornerRadius: 18))
+    }
+
+    private var vinBox: some View {
+        HStack(spacing: 8) {
+            if lookupManager.isDecodingVIN || vinFound {
+                Text(String(repeating: "•", count: 13) + vinInput.suffix(4))
+                    .font(.quicksand(.regular, size: 16))
+                    .foregroundStyle(Color.agForeground)
+                    .accessibilityLabel("VIN ending in \(String(vinInput.suffix(4)))")
+                Spacer()
+                if vinFound {
+                    Button("Change", action: changeVIN)
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Change VIN")
+                } else {
+                    Text("17 / 17")
+                }
+            } else {
                 // Standard TextField so the system edit menu (Copy / Paste), Cmd+V and
                 // simulator pasteboard sync all work. Pasted text is cleaned below:
                 // spaces/dashes dropped, uppercased, capped at 17.
-                TextField("17-character VIN (optional)", text: $vinInput)
-                    .font(.quicksand(.regular, size: 14))
+                TextField("VIN", text: $vinInput, prompt: placeholder("Enter VIN"))
+                    .font(.quicksand(.regular, size: 16))
                     .foregroundStyle(Color.agForeground)
                     .textInputAutocapitalization(.characters)
                     .autocorrectionDisabled()
                     .keyboardType(.asciiCapable)
                     .submitLabel(.done)
                     .focused($focus, equals: .vin)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .onChange(of: vinInput) { oldValue, newValue in
-                        let capped = sanitizedVIN(newValue)
-                        if capped != vinInput { vinInput = capped }
-                        if capped.count == 17, sanitizedVIN(oldValue) != capped {
-                            Task { await decodeVIN() }
-                        }
-                    }
-                if lookupManager.isDecodingVIN {
-                    ProgressView().frame(width: 16, height: 16)
+                if !vinInput.isEmpty {
+                    Text("\(vinInput.count) / 17")
                 }
-                #if DEBUG
-                // Testing aid only — not shipped. In release builds users paste through
-                // the standard iOS edit menu (long-press → Paste) on the TextField above.
-                if !lookupManager.isDecodingVIN && vinInput.isEmpty {
-                    PasteButton(payloadType: String.self) { strings in
-                        guard let pasted = strings.first else { return }
-                        Task { @MainActor in setVINInput(pasted) }
-                    }
-                    .labelStyle(.titleOnly)
-                    .buttonBorderShape(.capsule)
-                    .controlSize(.mini)
-                    .tint(Color.agPrimary)
-                }
-                #endif
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 10)
-            .frame(height: 41)
-            .background(Color.agCard)
-            .clipShape(RoundedRectangle(cornerRadius: 14))
-            .overlay(
-                RoundedRectangle(cornerRadius: 14)
-                    .strokeBorder(Color.agBorder, lineWidth: 1)
-            )
-
-            if let error = lookupManager.vinError, !vinInput.isEmpty {
-                Text(error)
-                    .font(.quicksandScaled(.regular, size: 11))
-                    .foregroundStyle(Color.agMutedForeground)
             }
         }
+        .font(.quicksand(.semibold, size: 14))
+        .foregroundStyle(Color.agPrimary)
+        .padding(.leading, 15)
+        .padding(.trailing, 24)
+        .frame(height: 46)
+        .fieldBox()
+        .onTapGesture { if !lookupManager.isDecodingVIN && !vinFound { focus = .vin } }
+        .onChange(of: vinInput) { oldValue, newValue in
+            let capped = sanitizedVIN(newValue)
+            if capped != vinInput { vinInput = capped }
+            if capped.count == 17, sanitizedVIN(oldValue) != capped {
+                Task { await decodeVIN() }
+            }
+        }
+    }
+
+    /// Empties the VIN box for another one. The car's details stay until a new VIN replaces them.
+    private func changeVIN() {
+        lookupManager.vinResult = nil
+        vinInput = ""
+        focus = .vin
     }
 
     // MARK: - Year / Make / Model
 
     private var yearField: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            fieldLabel("Year", required: true)
+        labeled("Year", required: true) {
             Menu {
                 ForEach(VehicleDatabase.years, id: \.self) { year in
                     Button(String(year)) { chooseYear(year) }
                 }
             } label: {
-                menuLabel(yearInput.isEmpty ? nil : yearInput, placeholder: "e.g. 2012", disabled: false)
+                menuLabel(yearInput, placeholder: "Year")
             }
             .menuOrder(.fixed) // newest first, even if the menu opens upward
             .accessibilityLabel("Year")
-            .accessibilityValue(yearInput.isEmpty ? "e.g. 2012" : yearInput)
+            .accessibilityValue(yearInput.isEmpty ? "Not selected" : yearInput)
             if !yearInput.isEmpty, selectedYear == nil,
                let first = VehicleDatabase.years.min(), let last = VehicleDatabase.years.max() {
                 Text(verbatim: "Choose a year from \(first) to \(last)")
-                    .font(.quicksandScaled(.regular, size: 11))
+                    .font(.quicksand(.medium, size: 13))
                     .foregroundStyle(Color.agMutedForeground)
             }
         }
     }
 
     private var makeField: some View {
-        listField(.make, value: selectedMake, placeholder: "e.g. Honda", disabled: false)
+        nameMenu(.make, value: selectedMake, options: makeOptions,
+                 isLoading: lookupManager.isLoadingMakes, choose: chooseMake)
     }
 
     private var modelField: some View {
-        listField(.model, value: selectedModel, placeholder: "e.g. Civic", disabled: selectedMake.isEmpty)
+        nameMenu(.model, value: selectedModel, options: modelOptions,
+                 isLoading: lookupManager.isLoadingModels, choose: chooseModel)
     }
 
-    /// Looks like the menus, but opens a searchable list.
-    private func listField(_ list: CarList, value: String, placeholder: String, disabled: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            fieldLabel(list.rawValue, required: true)
-            Button {
-                focus = nil
-                openList = list
+    /// The same menu as Year. Its first row opens a searchable list, for long lists and cars that aren't on them.
+    private func nameMenu(
+        _ list: CarList, value: String, options: [String], isLoading: Bool, choose: @escaping (String) -> Void
+    ) -> some View {
+        labeled(list.rawValue, required: true) {
+            Menu {
+                if list == .model && selectedMake.isEmpty {
+                    Text("Choose a make first")
+                } else {
+                    Button("Search or type…", icon: "magnifyingglass") {
+                        focus = nil
+                        openList = list
+                    }
+                    if isLoading {
+                        Label("Loading…", icon: "clock").disabled(true)
+                    } else {
+                        ForEach(options, id: \.self) { name in
+                            Button(name) { choose(name) }
+                        }
+                    }
+                }
             } label: {
-                menuLabel(value.isEmpty ? nil : value, placeholder: placeholder, disabled: disabled)
+                menuLabel(value, placeholder: "Select \(list.rawValue.lowercased())")
             }
-            .buttonStyle(.plain)
-            .disabled(disabled)
+            .menuOrder(.fixed) // search row stays on top, even if the menu opens upward
             .accessibilityLabel(list.rawValue)
-            .accessibilityValue(value.isEmpty ? placeholder : value)
+            .accessibilityValue(value.isEmpty ? "Not selected" : value)
         }
     }
 
@@ -331,33 +451,18 @@ struct AddVehicleFlowView: View {
         return forTrim.isEmpty ? lookupManager.colors : forTrim
     }
 
-    /// The white rounded box around a typed field.
-    private func inputBox(@ViewBuilder _ content: () -> some View) -> some View {
-        content()
-            .font(.quicksand(.regular, size: 14))
-            .foregroundStyle(Color.agForeground)
-            .padding(.horizontal, 12)
-            .frame(height: 41)
-            .background(Color.agCard)
-            .clipShape(RoundedRectangle(cornerRadius: 14))
-            .overlay(
-                RoundedRectangle(cornerRadius: 14)
-                    .strokeBorder(Color.agBorder, lineWidth: 1)
-            )
-    }
+    // MARK: - Trim / Body style / Color
 
-    // MARK: - Trim / Body Style / Color menus
-
-    private var trimPickerField: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            fieldLabel("Trim", required: false)
-            let disabled = selectedModel.isEmpty
+    private var trimField: some View {
+        labeled("Trim") {
             let trims = lookupManager.trims.isEmpty
                 ? VehicleDatabase.trimsFor(make: selectedMake, model: selectedModel)
                 : lookupManager.trims
             Menu {
-                if lookupManager.isLoadingTrims {
-                    Label("Loading…", systemImage: "clock").disabled(true)
+                if selectedModel.isEmpty {
+                    Text("Choose a model first")
+                } else if lookupManager.isLoadingTrims {
+                    Label("Loading…", icon: "clock").disabled(true)
                 } else {
                     Button("Skip") { selectedTrim = "" }
                     ForEach(trims, id: \.self) { trim in
@@ -365,50 +470,51 @@ struct AddVehicleFlowView: View {
                     }
                 }
             } label: {
-                menuLabel(selectedTrim.isEmpty ? nil : selectedTrim, disabled: disabled)
+                menuLabel(selectedTrim, placeholder: "Select trim")
             }
-            .disabled(disabled)
+            .accessibilityLabel("Trim")
+            .accessibilityValue(selectedTrim.isEmpty ? "Not selected" : selectedTrim)
         }
     }
 
-    private var bodyStylePickerField: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            fieldLabel("Body Style", required: false)
+    private var bodyStyleField: some View {
+        labeled("Body style") {
             Menu {
                 Button("Skip") { selectedBodyStyle = "" }
                 ForEach(Vehicle.bodyStyleOptions, id: \.self) { style in
                     Button(style) { selectedBodyStyle = style }
                 }
             } label: {
-                menuLabel(selectedBodyStyle.isEmpty ? nil : selectedBodyStyle, disabled: false)
+                menuLabel(selectedBodyStyle, placeholder: "Select style")
             }
+            .accessibilityLabel("Body style")
+            .accessibilityValue(selectedBodyStyle.isEmpty ? "Not selected" : selectedBodyStyle)
         }
     }
 
-    private var colorPickerField: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            fieldLabel("Color", required: false)
+    private var colorField: some View {
+        labeled("Color", required: true) {
             Menu {
-                Button("Skip") { selectedColor = "" }
-                if factoryColors.isEmpty {
-                    ForEach(VehicleDatabase.colorOptions, id: \.self) { color in
-                        Button(color) { selectedColor = color }
-                    }
-                } else {
-                    ForEach(factoryColors, id: \.name) { color in
-                        Button { selectedColor = color.name } label: {
-                            Label {
-                                Text(color.name)
-                            } icon: {
-                                if let rgb = color.rgb { Image(uiImage: swatch(rgb)) }
-                            }
+                ForEach(factoryColors.isEmpty ? VehicleDatabase.colorOptions : factoryColors.map(\.name), id: \.self) { name in
+                    Button { selectedColor = name } label: {
+                        Label {
+                            Text(name)
+                        } icon: {
+                            if let rgb = paint(name) { Image(uiImage: swatch(rgb)) }
                         }
                     }
                 }
             } label: {
-                menuLabel(selectedColor.isEmpty ? nil : selectedColor, disabled: false)
+                menuLabel(selectedColor, placeholder: "Select color", dot: paint(selectedColor))
             }
+            .accessibilityLabel("Color")
+            .accessibilityValue(selectedColor.isEmpty ? "Not selected" : selectedColor)
         }
+    }
+
+    /// Red, green and blue for a factory or basic color, if known.
+    private func paint(_ name: String) -> [Int]? {
+        lookupManager.colors.first { $0.name == name }?.rgb ?? VehicleDatabase.basicColorRGB[name]
     }
 
     /// A dot of the paint color. Menus only show images, so it's drawn as one.
@@ -423,127 +529,182 @@ struct AddVehicleFlowView: View {
         }.withRenderingMode(.alwaysOriginal)
     }
 
-    private func menuLabel(_ value: String?, placeholder: String = "Select", disabled: Bool) -> some View {
-        HStack {
-            Text(value ?? placeholder)
-                .font(Font.custom("Quicksand", size: 14))
-                .foregroundStyle(value == nil ? Color.agMutedForeground : Color.agForeground)
-                .lineLimit(1)
-            Spacer()
-            Image(systemName: "chevron.down")
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(Color.agMutedForeground)
+    // MARK: - Step 2: mileage
+
+    private var mileageStep: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                stepTitle("STEP 2 OF 2", "How far do you drive?", spacing: 8)
+                vehicleCard
+                    .padding(.top, 17)
+                mileageField
+                    .padding(.top, 26)
+                Text("How many miles do you drive a year?")
+                    .font(.quicksand(.bold, size: 17))
+                    .foregroundStyle(Color.agForeground)
+                    .padding(.top, 29)
+                Text("An estimate helps us time your reminders.")
+                    .font(.quicksand(.medium, size: 14))
+                    .foregroundStyle(Color.agMutedForeground)
+                    .padding(.top, 7)
+                annualMilesOptions
+                    .padding(.top, 21)
+            }
+            .padding(.horizontal, 22)
+            .padding(.top, 26)
+            .padding(.bottom, 24)
         }
-        .padding(.horizontal, 12)
-        .frame(height: 41)
-        .background(disabled ? Color.agMuted.opacity(0.4) : Color.agCard)
-        .clipShape(RoundedRectangle(cornerRadius: 14))
-        .overlay(
-            RoundedRectangle(cornerRadius: 14)
-                .strokeBorder(disabled ? Color.agBorder.opacity(0.5) : Color.agBorder, lineWidth: 1)
-        )
     }
 
-    // MARK: - Mileage
+    private var vehicleCard: some View {
+        Button { go(to: .vehicle) } label: {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("\(yearInput) \(selectedMake) · \(selectedColor)")
+                        .font(.quicksand(.medium, size: 14))
+                        .foregroundStyle(Color.agMutedForeground)
+                    Text(selectedModel)
+                        .font(.quicksand(.bold, size: 20))
+                        .foregroundStyle(Color.agForeground)
+                }
+                .lineLimit(1)
+                Spacer(minLength: 0)
+                Text("Edit")
+                    .font(.quicksand(.bold, size: 15))
+                    .foregroundStyle(Color.agPrimary)
+            }
+            .padding(.leading, 18)
+            .padding(.trailing, 20)
+            .frame(height: 88)
+            .background(Color.agMuted, in: .rect(cornerRadius: 19))
+            .contentShape(.rect(cornerRadius: 19))
+        }
+        .buttonStyle(ScaleButtonStyle())
+    }
 
     private var mileageField: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            fieldLabel("Current Mileage", required: true)
-            inputBox {
-                TextField("e.g. 47,230", text: $mileageInput)
+        labeled("Current mileage") {
+            HStack(spacing: 8) {
+                TextField("Current mileage", text: $mileageInput, prompt: placeholder("Enter odometer reading"))
+                    .font(.quicksand(mileageInput.isEmpty ? .regular : .semibold, size: 16))
+                    .foregroundStyle(Color.agForeground)
                     .mileageCommas($mileageInput)
                     .keyboardType(.numberPad)
                     .focused($focus, equals: .mileage)
                     .accessibilityLabel("Current mileage")
+                Text("mi")
+                    .font(.quicksand(.semibold, size: 15))
+                    .foregroundStyle(Color.agMutedForeground)
             }
+            .padding(.leading, 15)
+            .padding(.trailing, 21)
+            .frame(height: 53)
+            .fieldBox()
+            .onTapGesture { focus = .mileage }
         }
-    }
-
-    // MARK: - Annual miles
-
-    private func sectionDivider(_ title: String) -> some View {
-        HStack(spacing: 12) {
-            Rectangle().fill(Color.agBorder).frame(height: 1)
-            Text(title)
-                .font(.quicksand(.regular, size: 14))
-                .foregroundStyle(Color.agMutedForeground)
-                .fixedSize()
-            Rectangle().fill(Color.agBorder).frame(height: 1)
-        }
-        .padding(.top, 4)
     }
 
     private var annualMilesOptions: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            fieldLabel("Annual miles", required: true, font: .quicksand(.semibold, size: 14))
-            ChipFlowLayout(spacing: 8, rowSpacing: 8) {
-                ForEach(VehicleDatabase.annualMileageOptions) { opt in
-                    let selected = selectedAnnualMileage == opt.id
-                    Button {
-                        selectedAnnualMileage = opt.id
-                    } label: {
-                        Text(opt.label)
-                            .font(.quicksand(.medium, size: 13))
-                            .foregroundStyle(selected ? .white : Color.agForeground)
-                            .padding(.horizontal, 14)
-                            .frame(height: 33)
-                            .background(selected ? Color.agPrimary : Color.agCard)
-                            .clipShape(RoundedRectangle(cornerRadius: 14))
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 14)
-                                    .strokeBorder(selected ? Color.clear : Color.theme.borderStrong, lineWidth: 1)
-                            )
+        VStack(spacing: 0) {
+            ForEach(VehicleDatabase.annualMileageOptions) { option in
+                let selected = selectedAnnualMileage == option.id
+                Button {
+                    selectedAnnualMileage = option.id
+                } label: {
+                    HStack {
+                        Text("\(option.label) mi")
+                            .font(.quicksand(selected ? .bold : .medium, size: 16))
+                            .foregroundStyle(selected ? Color.agPrimary : Color.agForeground)
+                        Spacer()
+                        Circle()
+                            .strokeBorder(selected ? Color.agPrimary : Color(hex: "ADAFB0"), lineWidth: 1.6)
+                            .frame(width: 21, height: 21)
+                            .overlay {
+                                if selected { Circle().fill(Color.agPrimary).frame(width: 11, height: 11) }
+                            }
                     }
-                    .buttonStyle(ScaleButtonStyle())
-                    .accessibilityAddTraits(selected ? .isSelected : [])
+                    .padding(.horizontal, 17)
+                    .frame(height: 56)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(selected ? .isSelected : [])
+                .overlay(alignment: .top) {
+                    if option.id != VehicleDatabase.annualMileageOptions.first?.id {
+                        Rectangle().fill(Color.agBorder).frame(height: 1).padding(.horizontal, 16)
+                    }
                 }
             }
         }
+        .fieldBox(cornerRadius: 19)
     }
 
-    // MARK: - Label helper
+    // MARK: - Shared pieces
 
-    private func fieldLabel(
-        _ text: String, required: Bool, font: Font = .quicksand(.regular, size: 15)
+    private func labeled(
+        _ label: String, required: Bool = false, @ViewBuilder content: () -> some View
     ) -> some View {
-        HStack(alignment: .top, spacing: 0) {
-            Text(text)
-                .font(font)
-                .foregroundStyle(Color.agForeground)
-            if required {
-                Text("*")
-                    .font(.quicksand(.semibold, size: 18))
-                    .foregroundStyle(Color.agPrimary)
+        VStack(alignment: .leading, spacing: 7) {
+            Group {
+                if required {
+                    Text("\(label) \(Text("*").foregroundStyle(Color.agPrimary))")
+                } else {
+                    Text(label)
+                }
             }
+            .font(.quicksand(.semibold, size: 14))
+            .foregroundStyle(Color.agForeground)
+            .padding(.leading, 1)
+            .accessibilityHidden(true) // the field itself says its name
+            content()
         }
-        .lineLimit(1)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    // MARK: - Bottom CTA
+    private func placeholder(_ text: String) -> Text {
+        Text(text).foregroundStyle(Color.agMutedForeground)
+    }
 
-    private var bottomCTA: some View {
-        Button {
-            saveVehicle()
+    private func menuLabel(_ value: String, placeholder: String, dot: [Int]? = nil) -> some View {
+        HStack(spacing: 11) {
+            if let dot { Image(uiImage: swatch(dot)) }
+            Text(value.isEmpty ? placeholder : value)
+                .font(.quicksand(value.isEmpty ? .regular : .semibold, size: 16))
+                .foregroundStyle(value.isEmpty ? Color.agMutedForeground : Color.agForeground)
+                .lineLimit(1)
+            Spacer(minLength: 0)
+            Image("addvehicle-icon-chevron")
+                .foregroundStyle(Color.agMutedForeground)
+        }
+        .padding(.leading, 15)
+        .padding(.trailing, 18)
+        .frame(height: 53)
+        .fieldBox()
+    }
+
+    // MARK: - Footer
+
+    private var footer: some View {
+        let enabled = step == .vehicle ? canContinue : canSubmit
+        return Button {
+            if step == .vehicle { go(to: .mileage) } else { saveVehicle() }
         } label: {
-            Text(primaryCTA)
-                .font(Font.custom("Quicksand", size: 14).weight(.semibold))
-                .foregroundStyle(.white)
+            Text(step == .vehicle ? "Continue" : primaryCTA)
+                .font(.quicksand(.bold, size: 17))
                 .frame(maxWidth: .infinity)
-                .frame(height: 48)
-                .background(Color.theme.secondary)
-                .clipShape(RoundedRectangle(cornerRadius: 14))
+                .frame(height: 54)
+                .overlay(alignment: .trailing) {
+                    if step == .vehicle { Image("addvehicle-icon-arrow").padding(.trailing, 23) }
+                }
+                .foregroundStyle(enabled ? .white : Color.agMutedForeground)
+                .background(enabled ? Color.theme.secondary : Color.agMuted, in: .rect(cornerRadius: 16))
         }
         .buttonStyle(ScaleButtonStyle())
-        .disabled(!canSubmit)
-        .opacity(canSubmit ? 1 : 0.3)
-        .padding(.horizontal, 16)
-        .padding(.top, 16)
-        .frame(maxWidth: .infinity)
+        .disabled(!enabled)
+        .padding(.horizontal, 22)
+        .padding(.top, 15)
         .background(Color.agBackground)
-        .overlay(
-            Rectangle()
-                .strokeBorder(Color.theme.surfaceAlt, lineWidth: 0.5)
-        )
+        .overlay(alignment: .top) { Rectangle().fill(Color.agBorder).frame(height: 1) }
     }
 
     // MARK: - VIN + save
@@ -551,11 +712,6 @@ struct AddVehicleFlowView: View {
     private func sanitizedVIN(_ value: String) -> String {
         let cleaned = value.uppercased().filter { $0.isLetter || $0.isNumber }
         return String(cleaned.prefix(17))
-    }
-
-    /// Lookup is triggered by the VIN field's onChange once it reaches 17 characters.
-    private func setVINInput(_ value: String) {
-        vinInput = sanitizedVIN(value)
     }
 
     private func decodeVIN() async {
@@ -620,54 +776,12 @@ struct AddVehicleFlowView: View {
     }
 }
 
-// MARK: - Simple flow layout for chip rows
-
-private struct ChipFlowLayout: Layout {
-    var spacing: CGFloat = 8
-    var rowSpacing: CGFloat = 8
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let width = proposal.width ?? 0
-        let rows = arrange(width: width, subviews: subviews)
-        let height = rows.reduce(0) { $0 + $1.height } + CGFloat(max(0, rows.count - 1)) * rowSpacing
-        return CGSize(width: width, height: height)
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        let rows = arrange(width: bounds.width, subviews: subviews)
-        var y = bounds.minY
-        for row in rows {
-            var x = bounds.minX
-            for item in row.items {
-                item.view.place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(item.size))
-                x += item.size.width + spacing
-            }
-            y += row.height + rowSpacing
-        }
-    }
-
-    private struct Row {
-        var items: [(view: LayoutSubview, size: CGSize)] = []
-        var height: CGFloat = 0
-    }
-
-    private func arrange(width: CGFloat, subviews: Subviews) -> [Row] {
-        var rows: [Row] = []
-        var current = Row()
-        var x: CGFloat = 0
-        for sub in subviews {
-            let size = sub.sizeThatFits(.unspecified)
-            if x + size.width > width && !current.items.isEmpty {
-                rows.append(current)
-                current = Row()
-                x = 0
-            }
-            current.items.append((sub, size))
-            current.height = max(current.height, size.height)
-            x += size.width + spacing
-        }
-        if !current.items.isEmpty { rows.append(current) }
-        return rows
+private extension View {
+    /// The white, outlined box every field on this form sits in.
+    func fieldBox(cornerRadius: CGFloat = 15) -> some View {
+        background(Color.agCard, in: .rect(cornerRadius: cornerRadius))
+            .overlay(RoundedRectangle(cornerRadius: cornerRadius).strokeBorder(Color.agBorder, lineWidth: 1))
+            .contentShape(.rect(cornerRadius: cornerRadius))
     }
 }
 

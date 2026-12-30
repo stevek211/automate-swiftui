@@ -25,6 +25,7 @@ struct CarPhoto<Fallback: View>: View {
                     CarPhotoPlaceholder()
                         // Where the car will stand: the square picture has its clear space above it.
                         .frame(maxHeight: .infinity, alignment: angle == .illustration ? .bottom : .center)
+                        .offset(y: angle == .illustration ? 30 : 0) // the sketch has clear space below its wheels
                         .transition(.opacity)
                 case .ready(let image):
                     Image(uiImage: image)
@@ -43,21 +44,29 @@ struct CarPhoto<Fallback: View>: View {
     }
 }
 
-/// A generic car that pulses, standing in for a picture that's being made.
+/// A generic car that pulses in place, standing in for a picture that's being made.
+///
+/// The pulse comes from the clock rather than a repeating animation. A repeating animation also picks up
+/// any change of size or position while the screen settles, and then replays that move forever.
 struct CarPhotoPlaceholder: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var bright = false
+    @State private var start = Date.now
+
+    /// Seconds from faint to bright and back.
+    private static let period = 1.6
 
     var body: some View {
-        Image("car-illustration")
-            .resizable()
-            .aspectRatio(contentMode: .fit)
-            .saturation(0)
-            .opacity(bright ? 0.85 : 0.15)
-            // Reduce Motion keeps the fade, so it still reads as loading, but nothing moves.
-            .scaleEffect(reduceMotion ? 1 : bright ? 1.04 : 0.96)
-            .animation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true), value: bright)
-            .onAppear { bright = true }
-            .accessibilityLabel("Making a picture of your car")
+        TimelineView(.animation) { timeline in
+            // 0 (faint) to 1 (bright), easing at both ends.
+            let bright = (1 - cos(timeline.date.timeIntervalSince(start) / Self.period * 2 * .pi)) / 2
+            Image("car-illustration")
+                .resizable()
+                .aspectRatio(contentMode: .fit)
+                .saturation(0)
+                .opacity(0.15 + 0.7 * bright)
+                // Reduce Motion keeps the fade, so it still reads as loading, but nothing moves.
+                .scaleEffect(reduceMotion ? 1 : 0.96 + 0.08 * bright)
+        }
+        .accessibilityLabel("Making a picture of your car")
     }
 }
