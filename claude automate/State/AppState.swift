@@ -48,6 +48,22 @@ class AppState {
         }
     }
 
+    /// Receipts a free account can scan before it needs Reevvv Plus.
+    static let freeScanLimit = 3
+
+    /// Receipts this person has scanned and got details from. Kept on this phone only, so reinstalling resets it.
+    private(set) var receiptScansUsed = 0 {
+        didSet {
+            guard let uid = activeUserId, receiptScansUsed != oldValue else { return }
+            UserDefaults.standard.set(receiptScansUsed, forKey: "receiptScansUsed_\(uid.uuidString)")
+        }
+    }
+
+    var freeScansLeft: Int { max(0, Self.freeScanLimit - receiptScansUsed) }
+
+    /// Call when a receipt was read. One that couldn't be read doesn't cost a scan.
+    func countReceiptScan() { receiptScansUsed += 1 }
+
     /// The server only reads receipts for people with a real login. Everyone else's are read on the phone.
     var canSendReceiptsToOpenAI: Bool {
         #if DEBUG
@@ -319,6 +335,7 @@ class AppState {
     var showQuickLog = false
     var showSettings = false
     var showAddVehicle = false
+    var showPaywall = false
     var showMileageUpdater = false
     var showEditVehicle = false
     var showServiceAlerts = false
@@ -342,6 +359,7 @@ class AppState {
     func configure(for userId: UUID) {
         activeUserId = userId
         sendsReceiptsToOpenAI = UserDefaults.standard.object(forKey: "sendsReceiptsToOpenAI_\(userId.uuidString)") as? Bool
+        receiptScansUsed = UserDefaults.standard.integer(forKey: "receiptScansUsed_\(userId.uuidString)")
 
         // Load this user's persisted data (empty arrays if new user)
         vehicles = loadVehicles() ?? []
@@ -479,6 +497,7 @@ class AppState {
         MileageReminderScheduler.cancelAll()
         activeUserId = nil
         sendsReceiptsToOpenAI = nil
+        receiptScansUsed = 0
         vehicles = []
         serviceLogs = []
         documents = []
@@ -494,6 +513,7 @@ class AppState {
         showQuickLog = false
         showSettings = false
         showAddVehicle = false
+        showPaywall = false
         showMileageUpdater = false
         showEditVehicle = false
         showServiceAlerts = false
@@ -512,6 +532,11 @@ class AppState {
     }
 
     // MARK: - Actions
+
+    /// Every "Add vehicle" button goes through here: the first car is free, another one shows Reevvv Plus first.
+    func startAddingVehicle() {
+        if vehicles.isEmpty { showAddVehicle = true } else { showPaywall = true }
+    }
 
     func addVehicle(_ vehicle: Vehicle) {
         var vehicle = vehicle

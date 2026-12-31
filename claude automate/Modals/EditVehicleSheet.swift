@@ -3,6 +3,10 @@ import SwiftUI
 /// Edit the selected vehicle's details from Home (year, odometer, make/model, trim).
 /// Styled like the Log Service sheet via FormSheetScaffold.
 struct EditVehicleSheet: View {
+    /// Hidden for now: changing the car here doesn't get it a new service schedule.
+    /// Set to true to bring back Edit on Home, in the car switcher and on the vehicle page.
+    static let isAvailable = false
+
     @Environment(AppState.self) private var appState
     @Environment(AuthState.self) private var authState
     @Environment(\.dismiss) private var dismiss

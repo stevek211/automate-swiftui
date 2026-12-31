@@ -140,7 +140,7 @@ struct HomeView: View {
             Text(vehicle.make)
                 .font(.quicksand(.semibold, size: 18))
                 .foregroundStyle(Color.homeInkSoft)
-                .padding(.trailing, 90) // clear the Edit button
+                .padding(.trailing, EditVehicleSheet.isAvailable ? 90 : 0) // clear the Edit button
 
             Text(vehicle.model)
                 .font(.quicksand(.bold, size: 28))
@@ -154,20 +154,22 @@ struct HomeView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .overlay(alignment: .topTrailing) {
-            Button { appState.showEditVehicle = true } label: {
-                HStack(spacing: 5) {
-                    Image(icon: "pencil")
-                        .font(.system(size: 12, weight: .semibold))
-                    Text("Edit")
-                        .font(.quicksand(.semibold, size: 13))
+            if EditVehicleSheet.isAvailable {
+                Button { appState.showEditVehicle = true } label: {
+                    HStack(spacing: 5) {
+                        Image(icon: "pencil")
+                            .font(.system(size: 12, weight: .semibold))
+                        Text("Edit")
+                            .font(.quicksand(.semibold, size: 13))
+                    }
+                    .foregroundStyle(Color.homeInk.opacity(0.7))
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 7)
+                    .homeFloating(cornerRadius: 16)
                 }
-                .foregroundStyle(Color.homeInk.opacity(0.7))
-                .padding(.horizontal, 12)
-                .padding(.vertical, 7)
-                .homeFloating(cornerRadius: 16)
+                .buttonStyle(ScaleButtonStyle())
+                .accessibilityLabel("Edit vehicle details")
             }
-            .buttonStyle(ScaleButtonStyle())
-            .accessibilityLabel("Edit vehicle details")
         }
     }
 
@@ -350,18 +352,21 @@ struct HomeView: View {
             VStack(spacing: 14) {
                 HomeServiceTile(
                     image: "home-log-service",
-                    imageSize: 42,
+                    imageSize: 52,
                     title: "Log service",
                     subtitle: "Scan a receipt to autofill details",
                     spacing: 2,
-                    bottomInset: 14
+                    bottomInset: 14,
+                    minHeight: 135
                 ) { appState.showQuickLog = true }
 
                 HomeServiceTile(
                     image: "home-diagnose",
-                    imageSize: 49,
+                    imageSize: 40,
                     title: "Diagnose",
-                    subtitle: "Dashboard lights and noises"
+                    subtitle: "Dashboard lights and noises",
+                    minHeight: 127,
+                    fillsHeight: true
                 ) {
                     appState.learnTab = .diagnose
                     appState.selectedTab = .learn
@@ -369,7 +374,8 @@ struct HomeView: View {
             }
             .frame(maxWidth: .infinity)
         }
-        // Size the row to its tallest column so Car documents can fill to the bottom edge.
+        // Size the row to its tallest column. The last tile in each fills to the bottom edge,
+        // so the two columns always end together.
         .fixedSize(horizontal: false, vertical: true)
     }
 
@@ -442,7 +448,7 @@ struct HomeView: View {
                 .multilineTextAlignment(.center)
 
             Button {
-                appState.showAddVehicle = true
+                appState.startAddingVehicle()
             } label: {
                 HStack(spacing: 6) {
                     Image(icon: "plus")
@@ -621,14 +627,16 @@ private struct VehicleSwitcherButton: View {
             }
             if !appState.vehicles.isEmpty {
                 Divider()
-                Button {
-                    appState.showEditVehicle = true
-                } label: {
-                    Label("Edit vehicle details", icon: "pencil")
+                if EditVehicleSheet.isAvailable {
+                    Button {
+                        appState.showEditVehicle = true
+                    } label: {
+                        Label("Edit vehicle details", icon: "pencil")
+                    }
                 }
             }
             Button {
-                appState.showAddVehicle = true
+                appState.startAddingVehicle()
             } label: {
                 Label("Add vehicle", icon: "plus")
             }
@@ -689,6 +697,8 @@ private struct HomeServiceTile: View {
     let subtitle: String
     var spacing: CGFloat = 4
     var bottomInset: CGFloat = 16
+    let minHeight: CGFloat
+    var fillsHeight = false
     let action: () -> Void
 
     var body: some View {
@@ -709,6 +719,7 @@ private struct HomeServiceTile: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             .homeTilePadding(bottom: bottomInset)
+            .frame(minHeight: minHeight, maxHeight: fillsHeight ? .infinity : nil, alignment: .top)
             .homeCard(cornerRadius: 22)
         }
         .buttonStyle(ScaleButtonStyle())

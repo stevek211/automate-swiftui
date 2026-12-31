@@ -119,7 +119,7 @@ struct GarageView: View {
 
                 // With fewer cars, the open bay or the "Add vehicle" bar is already on screen.
                 if appState.vehicles.count >= 4 {
-                    Button { appState.showAddVehicle = true } label: {
+                    Button { appState.startAddingVehicle() } label: {
                         Image("garage-icon-plus")
                             .renderingMode(.template)
                             .foregroundStyle(Color.garageTitle)
@@ -182,7 +182,7 @@ struct GarageView: View {
                     }
             }
             if hasOpenBay {
-                GarageOpenBay { appState.showAddVehicle = true }
+                GarageOpenBay { appState.startAddingVehicle() }
             }
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { gridWidth = $0 }
@@ -286,7 +286,7 @@ struct GarageView: View {
     }
 
     private var addVehicleBar: some View {
-        Button { appState.showAddVehicle = true } label: {
+        Button { appState.startAddingVehicle() } label: {
             HStack(spacing: 11) {
                 Image("garage-icon-plus")
                     .renderingMode(.template)
@@ -354,7 +354,7 @@ struct GarageView: View {
                 .padding(.horizontal, 16)
 
             GaragePillButton(title: "Add Your Car") {
-                appState.showAddVehicle = true
+                appState.startAddingVehicle()
             }
             .padding(.top, 4)
 

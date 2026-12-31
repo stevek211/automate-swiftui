@@ -1,45 +1,49 @@
 import SwiftUI
 import PhotosUI
 
-enum QuickLogStep: String {
-    case choose, services, details, review
+enum QuickLogStep {
+    case choose, services, details
 }
 
 struct QuickLogView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     @State private var step: QuickLogStep = .choose
     @State private var selectedServices: [String] = []
-    @State private var customService = ""
+    /// Services typed in with "Add another service".
+    @State private var customServices: [String] = []
+    @State private var newService = ""
+    @State private var showAddService = false
     @State private var date = Date.now
-    @State private var dateText: String = {
-        let f = DateFormatter()
-        f.dateFormat = "yyyy-MM-dd"
-        return f.string(from: .now)
-    }()
+    @State private var showDatePicker = false
     @State private var mileageText = ""
     /// Cost typed for each selected service, keyed by service name.
     @State private var serviceCostTexts: [String: String] = [:]
+    /// How each inspection turned out. None means "Not sure".
+    @State private var inspectionResults: [String: InspectionState] = [:]
     @State private var shop = ""
-    @State private var receiptPhoto: PhotosPickerItem?
     /// Photo or PDF of the receipt. Only stored once the user saves.
     @State private var receipt: PendingDocument?
+    @State private var showReceiptSources = false
+    @State private var showPhotoPicker = false
+    @State private var showFileImporter = false
+    @State private var showCamera = false
+    @State private var photoItem: PhotosPickerItem?
+    @State private var receiptError: String?
+    @State private var showSaveFailed = false
     /// The receipt being scanned.
     @State private var scan: PendingDocument?
     /// The finished service, shown as its receipt.
     @State private var saved: ServiceReceipt?
     /// Measured, so the first step's short sheet hugs its content at any text size.
     @State private var chooseHeight: CGFloat = 340
-    @State private var editingReview = false
     @State private var showDiscardConfirm = false
     /// The text field being edited, if any. While set, the bottom bar is hidden so it can't cover the field.
     @FocusState private var focusedField: QuickLogField?
 
     var vehicle: Vehicle? { appState.selectedVehicle }
-
-    var progressSteps: [QuickLogStep] { [.services, .details, .review] }
-    var progressIndex: Int { progressSteps.firstIndex(of: step) ?? -1 }
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -60,7 +64,7 @@ struct QuickLogView: View {
             }
         }
         .onAppear {
-            mileageText = vehicle.map { $0.mileage.formatted() } ?? ""
+            mileageText = vehicle.map { $0.mileage > 0 ? $0.mileage.formatted() : "" } ?? ""
         }
         #if DEBUG
         .task {
@@ -76,7 +80,7 @@ struct QuickLogView: View {
         #endif
         .presentationDetents(step == .choose ? [.height(chooseHeight)] : [.large])
         .presentationDragIndicator(.hidden)
-        .presentationCornerRadius(30)
+        .presentationCornerRadius(step == .choose ? 30 : 38)
         .presentationBackground(Color.agBackground)
         .fullScreenCover(item: $scan) { document in
             if let vehicle {
@@ -99,78 +103,47 @@ struct QuickLogView: View {
         withAnimation(.spring(duration: 0.25)) { step = .services }
     }
 
+    // MARK: - Manual Entry (Figma: Manual · Choose services, enter details and save, nodes 323:1394 and 323:3769)
+
     private var entryFlow: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                // Header
-                HStack {
-                    BackButton(action: goBack)
+                entryHeader
 
-                    Spacer()
-
-                    Text("QUICK LOG")
-                        .font(.quicksandScaled(.semibold, size: 12))
-                        .foregroundStyle(Color.agMutedForeground)
-                        .tracking(1)
-
-                    Spacer()
-
-                    Button {
-                        showDiscardConfirm = true
-                    } label: {
-                        Image(icon: "xmark")
-                            .font(.system(size: 14))
-                            .foregroundStyle(Color.agMutedForeground)
-                            .frame(width: 36, height: 36)
-                            .background(Color.agMuted)
-                            .clipShape(Circle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Close")
-                }
-                .padding(.horizontal, 16)
-                .padding(.top, 20)
-                .padding(.bottom, 12)
-
-                // Progress dots
-                HStack(spacing: 8) {
-                    ForEach(Array(progressSteps.enumerated()), id: \.offset) { index, _ in
-                        Capsule()
-                            .fill(index <= progressIndex ? Color.agPrimary : Color.agMuted)
-                            .frame(width: index <= progressIndex ? 32 : 16, height: 6)
-                    }
-                }
-                .padding(.bottom, 16)
-                .animation(.spring(duration: 0.3), value: progressIndex)
-
-                // Content
                 ScrollViewReader { proxy in
                     ScrollView {
-                        VStack(spacing: 20) {
-                            switch step {
-                            case .choose: EmptyView()
-                            case .services: servicesView
-                            case .details: detailsView
-                            case .review: reviewView
-                            }
+                        Group {
+                            if step == .details { detailsView } else { servicesView }
                         }
                         .padding(.horizontal, 20)
-                        .padding(.bottom, 100)
+                        .padding(.top, 6)
+                        .padding(.bottom, 18)
+                        // Tapping empty space closes the keyboard. The gesture is on the background
+                        // because on the form it swallows taps meant for the calendar.
+                        .background {
+                            Color.agBackground
+                                .contentShape(Rectangle())
+                                .onTapGesture { focusedField = nil }
+                        }
                     }
-                    // Bring the field being edited fully above the keyboard once it has opened.
-                    .onChange(of: focusedField) { _, field in
+                    .id(step) // each step starts at the top
+                    .scrollBounceBehavior(.basedOnSize)
+                    // Bring the field being edited above the keyboard once it has opened.
+                    .onChange(of: focusedField) { oldField, field in
+                        // "89" becomes "89.00" once the cost is left.
+                        if case .serviceCost(let service) = oldField, let cost = serviceCostTexts[service].flatMap(parsedCostInput) {
+                            serviceCostTexts[service] = cost.formatted(.number.precision(.fractionLength(2)))
+                        }
                         guard let field else { return }
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-                            withAnimation(.easeOut(duration: 0.25)) {
-                                proxy.scrollTo(field, anchor: .center)
-                            }
+                            withAnimation(.easeOut(duration: 0.25)) { proxy.scrollTo(field) }
                         }
                     }
                 }
 
-                // Bottom CTA — hidden while typing so the keyboard doesn't push it over the field
+                // Hidden while typing so the keyboard doesn't push it over the field.
                 if focusedField == nil {
-                    bottomCTA
+                    if step == .details { saveBar } else { continueBar }
                 }
             }
             .background(Color.agBackground)
@@ -196,531 +169,575 @@ struct QuickLogView: View {
         }
     }
 
-    /// One step back in the flow. Shared by the Back button and swipe-back.
-    private func goBack() {
-        withAnimation(.spring(duration: 0.25)) {
-            switch step {
-            case .services: step = .choose
-            case .details: step = .services
-            case .review: step = .details
-            default: break
-            }
+    private var entryHeader: some View {
+        VStack(spacing: 3) {
+            Text("Log service")
+                .font(.quicksandScaled(.bold, size: 17))
+                .foregroundStyle(ScanStyle.ink)
+                .accessibilityAddTraits(.isHeader)
+            Text(step == .details ? "Step 2 of 2" : "Step 1 of 2")
+                .font(.quicksandScaled(.semibold, size: 12))
+                .foregroundStyle(ScanStyle.muted)
         }
+        .frame(maxWidth: .infinity, minHeight: 44)
+        .overlay(alignment: .leading) { BackButton(action: goBack) }
+        .overlay(alignment: .trailing) {
+            Button { showDiscardConfirm = true } label: {
+                Image(icon: "xmark")
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(ScanStyle.muted)
+                    .frame(width: 36, height: 36)
+                    .background(Color.theme.surfaceAlt, in: Circle())
+                    .contentShape(Rectangle().inset(by: -4))
+            }
+            .buttonStyle(ScaleButtonStyle())
+            .accessibilityLabel("Close")
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 20)
+        .padding(.bottom, 12)
     }
 
-    // MARK: - Services Step
+    private func stepTitle(_ title: String, _ detail: String) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(title)
+                .font(.quicksandScaled(.bold, size: 22))
+                .foregroundStyle(ScanStyle.ink)
+                .accessibilityAddTraits(.isHeader)
+            Text(detail)
+                .font(.quicksandScaled(.medium, size: 15))
+                .foregroundStyle(ScanStyle.muted)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
 
-    var servicesView: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            VStack(spacing: 4) {
-                Text("What Was Done?")
-                    .font(.quicksandScaled(.bold, size: 18))
-                    .foregroundStyle(Color.agForeground)
-                Text("Select all services performed")
-                    .font(.quicksandScaled(.regular, size: 14))
-                    .foregroundStyle(Color.agMutedForeground)
-            }
-            .frame(maxWidth: .infinity)
+    /// One step back in the flow. Shared by the Back button and swipe-back.
+    private func goBack() {
+        focusedField = nil
+        withAnimation(.spring(duration: 0.25)) { step = step == .details ? .services : .choose }
+    }
+
+    // MARK: - Step 1: What was done?
+
+    private var servicesView: some View {
+        VStack(alignment: .leading, spacing: 11) {
+            stepTitle("What was done?", "Select all services for your \(vehicle?.displayName ?? "car").")
 
             if receipt != nil {
                 Label("Receipt added. It’ll be saved with this service.", icon: "checkmark.circle")
-                    .font(.quicksandScaled(.medium, size: 13))
-                    .foregroundStyle(Color.agSuccess)
-                    .frame(maxWidth: .infinity)
+                    .font(.quicksandScaled(.semibold, size: 13))
+                    .foregroundStyle(ScanStyle.green)
             }
 
-            // Service grid
-            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
-                ForEach(VehicleDatabase.commonServices, id: \.self) { service in
-                    let isSelected = selectedServices.contains(service)
-                    Button {
-                        if isSelected { selectedServices.removeAll { $0 == service } }
-                        else { selectedServices.append(service) }
-                    } label: {
-                        HStack(spacing: 6) {
-                            if isSelected {
-                                Image(icon: "checkmark")
-                                    .font(.system(size: 10, weight: .bold))
-                            }
-                            Text(service)
-                                .font(.quicksandScaled(.medium, size: 12))
-                                .lineLimit(1)
-                        }
-                        .foregroundStyle(isSelected ? .white : Color.agForeground)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 12)
-                        .frame(height: 40)
-                        .background(isSelected ? Color.agPrimary : Color.agMuted)
-                        .clipShape(RoundedRectangle(cornerRadius: 12))
-                    }
-                    .buttonStyle(ScaleButtonStyle())
+            VStack(alignment: .leading, spacing: 11) {
+                ForEach(VehicleDatabase.serviceGroups, id: \.title) { group in
+                    let isLast = group.title == VehicleDatabase.serviceGroups.last?.title
+                    serviceGroup(group.title, group.services + (isLast ? customServices : []))
                 }
             }
+            .padding(.top, 20)
 
-            // Custom service
-            HStack(spacing: 8) {
-                TextField("Other service...", text: $customService)
-                    .font(.quicksandScaled(.regular, size: 14))
-                    .padding(.horizontal, 12)
-                    .frame(height: 40)
-                    .background(Color.agCard)
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 12)
-                            .strokeBorder(Color.agBorder, lineWidth: 1)
-                    )
-                    .focused($focusedField, equals: .customService)
-                    .id(QuickLogField.customService)
-                    .onSubmit { addCustomService() }
-
-                Button {
-                    addCustomService()
-                } label: {
+            Button {
+                newService = ""
+                showAddService = true
+            } label: {
+                HStack(spacing: 10) {
                     Image(icon: "plus")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(.white)
-                        .frame(width: 40, height: 40)
-                        .background(Color.agPrimary)
-                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                        .font(.system(size: 15, weight: .semibold))
+                        .frame(width: 15)
+                    Text("Add another service")
+                        .font(.quicksandScaled(.bold, size: 15))
                 }
-                .buttonStyle(ScaleButtonStyle())
-                .disabled(customService.trimmingCharacters(in: .whitespaces).isEmpty)
-                .opacity(customService.trimmingCharacters(in: .whitespaces).isEmpty ? 0.4 : 1)
+                .foregroundStyle(ScanStyle.green)
+                .padding(.horizontal, 14)
+                .frame(maxWidth: .infinity, minHeight: 46, alignment: .leading)
+                .outlinedBox(radius: 13)
             }
-
-            // Selected summary
-            if !selectedServices.isEmpty {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("SELECTED (\(selectedServices.count))")
-                        .font(.quicksandScaled(.semibold, size: 11))
-                        .foregroundStyle(Color.agMutedForeground)
-                        .tracking(0.5)
-
-                    FlowLayout(spacing: 6) {
-                        ForEach(selectedServices, id: \.self) { service in
-                            HStack(spacing: 4) {
-                                Text(service)
-                                    .font(.quicksandScaled(.medium, size: 12))
-                                    .foregroundStyle(Color.agPrimary)
-                                Button {
-                                    selectedServices.removeAll { $0 == service }
-                                } label: {
-                                    Image(icon: "xmark")
-                                        .font(.system(size: 8, weight: .bold))
-                                        .foregroundStyle(Color.agPrimary.opacity(0.6))
-                                }
-                                .buttonStyle(.plain)
-                                .accessibilityLabel("Remove \(service)")
-                            }
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 4)
-                            .background(Color.agPrimary.opacity(0.1))
-                            .clipShape(Capsule())
-                        }
-                    }
-                }
-                .padding(12)
-                .background(Color.agCard)
-                .clipShape(RoundedRectangle(cornerRadius: 12))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 12)
-                        .strokeBorder(Color.agBorder, lineWidth: 1)
-                )
+            .buttonStyle(ScaleButtonStyle())
+            .padding(.top, 4)
+            .alert("Add a service", isPresented: $showAddService) {
+                TextField("Service", text: $newService)
+                Button("Cancel", role: .cancel) {}
+                Button("Add", action: addCustomService)
             }
         }
     }
 
-    // MARK: - Details Step
-
-    var detailsView: some View {
-        VStack(spacing: 12) {
-            VStack(spacing: 4) {
-                Text("Fill In Details")
-                    .font(.quicksandScaled(.bold, size: 18))
-                    .foregroundStyle(Color.agForeground)
-                Text("Add cost, shop, and mileage")
-                    .font(.quicksandScaled(.regular, size: 14))
-                    .foregroundStyle(Color.agMutedForeground)
+    private func serviceGroup(_ title: String, _ services: [String]) -> some View {
+        let columns = typeSize.isAccessibilitySize ? 1 : 2
+        return VStack(alignment: .leading, spacing: 11) {
+            Text(title)
+                .font(.quicksandScaled(.bold, size: 16))
+                .foregroundStyle(ScanStyle.ink)
+                .accessibilityAddTraits(.isHeader)
+            VStack(spacing: 7) {
+                ForEach(Array(stride(from: 0, to: services.count, by: columns)), id: \.self) { start in
+                    HStack(spacing: 10) {
+                        ForEach(services[start..<min(start + columns, services.count)], id: \.self) { serviceCheckbox($0) }
+                        if services.count - start < columns { Color.clear }
+                    }
+                    // Both boxes in a row are as tall as the taller one.
+                    .fixedSize(horizontal: false, vertical: true)
+                }
             }
-            .frame(maxWidth: .infinity)
+        }
+        .padding(.bottom, 1)
+    }
 
-            detailField(label: "DATE") {
-                DatePicker("", selection: $date, displayedComponents: .date)
-                    .datePickerStyle(.compact)
+    private func serviceCheckbox(_ service: String) -> some View {
+        let isSelected = selectedServices.contains(service)
+        return Button {
+            if isSelected { selectedServices.removeAll { $0 == service } } else { selectedServices.append(service) }
+        } label: {
+            HStack(spacing: 9) {
+                RoundedRectangle(cornerRadius: 6)
+                    .fill(isSelected ? ScanStyle.green : .white)
+                    .strokeBorder(isSelected ? ScanStyle.green : Color(hex: "B9BDBB"), lineWidth: 1)
+                    .overlay {
+                        if isSelected {
+                            Image(icon: "checkmark")
+                                .font(.system(size: 11, weight: .bold))
+                                .foregroundStyle(.white)
+                        }
+                    }
+                    .frame(width: 19, height: 19)
+                    .accessibilityHidden(true)
+                Text(service)
+                    .font(.quicksandScaled(isSelected ? .bold : .semibold, size: 14))
+                    .foregroundStyle(isSelected ? ScanStyle.green : ScanStyle.ink)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(.leading, 12)
+            .padding(.trailing, 8)
+            .padding(.vertical, 6)
+            .frame(minHeight: 49, maxHeight: .infinity)
+            .outlinedBox(radius: 13, isSelected: isSelected)
+        }
+        .buttonStyle(ScaleButtonStyle())
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    private func addCustomService() {
+        let name = newService.trimmingCharacters(in: .whitespaces)
+        guard !name.isEmpty else { return }
+        let known = VehicleDatabase.serviceGroups.flatMap(\.services) + customServices
+        // Typing one that's already listed just ticks it.
+        let service = known.first { $0.caseInsensitiveCompare(name) == .orderedSame } ?? name
+        withAnimation {
+            if !known.contains(service) { customServices.append(service) }
+            if !selectedServices.contains(service) { selectedServices.append(service) }
+        }
+    }
+
+    private var continueBar: some View {
+        let count = selectedServices.count
+        return bottomBar {
+            bottomButton(count == 0 ? "Continue" : "Continue · \(count) selected", isEnabled: count > 0) {
+                withAnimation(.spring(duration: 0.25)) { step = .details }
+            }
+            .padding(.top, 19)
+        }
+    }
+
+    // MARK: - Step 2: Service details
+
+    private var detailsView: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            stepTitle(
+                "Service details",
+                [vehicle?.displayName ?? "", vehicle?.trim ?? ""].filter { !$0.isEmpty }.joined(separator: " · ")
+            )
+
+            // Side by side, or stacked when the text is large.
+            let dateAndMileage = typeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 13))
+                : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
+            dateAndMileage {
+                field("Date") {
+                    Button {
+                        focusedField = nil
+                        withAnimation(.easeInOut(duration: 0.25)) { showDatePicker.toggle() }
+                    } label: {
+                        Text(date.formatted(.dateTime.month(.abbreviated).day().year()))
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .fieldBox(isActive: showDatePicker)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Date, \(date.formatted(date: .long, time: .omitted))")
+                }
+                field("Mileage") {
+                    HStack(spacing: 6) {
+                        TextField("", text: $mileageText, prompt: Text("Enter miles").foregroundStyle(ScanStyle.muted))
+                            .mileageCommas($mileageText)
+                            .keyboardType(.numberPad)
+                            .focused($focusedField, equals: .mileage)
+                            .accessibilityLabel("Mileage")
+                        Text("mi")
+                            .font(.quicksandScaled(.bold, size: 14))
+                            .foregroundStyle(ScanStyle.muted)
+                    }
+                    .fieldBox(isActive: focusedField == .mileage)
+                    .id(QuickLogField.mileage)
+                }
+            }
+            .padding(.top, 23)
+
+            if showDatePicker {
+                DatePicker("", selection: $date, in: ...Date.now, displayedComponents: .date)
+                    .datePickerStyle(.graphical)
                     .labelsHidden()
+                    .tint(ScanStyle.green)
+                    .onChange(of: date) { _, _ in
+                        withAnimation(.easeInOut(duration: 0.25)) { showDatePicker = false }
+                    }
+                    .padding(.top, 8)
             }
 
-            costsCard
-
-            detailField(label: "SHOP / LOCATION") {
-                TextField("e.g. Jiffy Lube", text: $shop)
-                    .font(.quicksandScaled(.medium, size: 16))
+            // Required, so every receipt has a name. Figma has it as optional.
+            field("Shop *") {
+                TextField("", text: $shop, prompt: Text("e.g. Jiffy Lube").foregroundStyle(ScanStyle.muted))
+                    .autocorrectionDisabled()
+                    .textInputAutocapitalization(.words)
+                    .submitLabel(.done)
                     .focused($focusedField, equals: .shop)
+                    .accessibilityLabel("Shop, required")
+                    .fieldBox(isActive: focusedField == .shop)
                     .id(QuickLogField.shop)
             }
+            .padding(.top, 13)
 
-            detailField(label: "MILEAGE") {
-                TextField(vehicle.map { $0.mileage.formatted() } ?? "0", text: $mileageText)
-                    .mileageCommas($mileageText)
-                    .font(.quicksandScaled(.medium, size: 16))
-                    .keyboardType(.numberPad)
-                    .focused($focusedField, equals: .mileage)
-                    .id(QuickLogField.mileage)
-            }
-
-            // Receipt photo or PDF
-            detailField(label: "RECEIPT (OPTIONAL)") {
-                HStack(spacing: 8) {
-                    PhotosPicker(selection: $receiptPhoto, matching: .images) {
-                        HStack(spacing: 8) {
-                            Image(icon: "camera.fill")
-                                .font(.system(size: 14))
-                                .foregroundStyle(Color.agPrimary)
-                            Text(receiptLabel)
-                                .font(.quicksandScaled(.medium, size: 14))
-                                .foregroundStyle(receipt != nil ? Color.agSuccess : Color.agPrimary)
-                                .lineLimit(1)
-                                .truncationMode(.middle)
-                        }
-                    }
-                    if receipt != nil {
-                        Spacer(minLength: 0)
-                        Button { receipt = nil } label: {
-                            Image(icon: "xmark")
-                                .font(.system(size: 12, weight: .medium))
-                                .foregroundStyle(Color.agMutedForeground)
-                                .frame(width: 36, height: 36)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Remove receipt")
-                    }
-                }
-            }
-        }
-        .onChange(of: receiptPhoto) { _, item in
-            guard let item else { return }
-            receiptPhoto = nil
-            Task {
-                if let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data) {
-                    receipt = PendingDocument(image: image, category: .receipts)
-                }
-            }
-        }
-    }
-
-    private var receiptLabel: String {
-        guard let receipt else { return "Add photo" }
-        return receipt.suggestedTitle ?? "Photo added"
-    }
-
-    // MARK: - Costs
-
-    /// A cost field for each selected service and their running total.
-    /// "$ 0.00" stays grey until a cost is typed; the total is grey at $0.
-    var costsCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("COST PER SERVICE")
-                .font(.quicksandScaled(.semibold, size: 11))
-                .foregroundStyle(Color.agMutedForeground)
-                .tracking(0.5)
-
-            ForEach(selectedServices, id: \.self) { service in
-                HStack(spacing: 12) {
-                    Text(service)
-                        .font(.quicksandScaled(.medium, size: 14))
-                        .foregroundStyle(Color.agForeground)
-                        .lineLimit(2)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    serviceCostField(service)
-                }
-            }
-
-            Rectangle()
-                .fill(Color.agBorder)
-                .frame(height: 1)
-
-            HStack {
-                Text("Total")
-                    .font(.quicksandScaled(.semibold, size: 14))
-                    .foregroundStyle(Color.agForeground)
+            HStack(alignment: .firstTextBaseline) {
+                Text("Services completed")
+                    .font(.quicksandScaled(.bold, size: 18))
+                    .foregroundStyle(ScanStyle.ink)
+                    .accessibilityAddTraits(.isHeader)
                 Spacer()
-                Text("$\(formattedAmount(totalCost))")
-                    .font(.quicksandScaled(.semibold, size: 16))
-                    .monospacedDigit()
-                    .foregroundStyle(totalCost > 0 ? Color.agForeground : Color.agMutedForeground)
-                    .contentTransition(.numericText())
-                    .animation(.easeOut(duration: 0.15), value: totalCost)
+                Button(action: goBack) {
+                    Text("Edit")
+                        .font(.quicksandScaled(.bold, size: 15))
+                        .foregroundStyle(ScanStyle.green)
+                        .padding(12)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .padding(-12)
+                .accessibilityLabel("Edit services")
             }
-            .accessibilityElement(children: .combine)
+            .padding(.top, 25)
+
+            VStack(spacing: 8) {
+                ForEach(selectedServices, id: \.self) { serviceCard($0) }
+            }
+            .padding(.top, 14)
+
+            receiptRow
+                .padding(.top, 14)
+        }
+    }
+
+    private func field(_ label: String, @ViewBuilder content: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(label)
+                .font(.quicksandScaled(.semibold, size: 14))
+                .foregroundStyle(ScanStyle.muted)
+                .accessibilityHidden(true)
+            content()
+                .font(.quicksandScaled(.semibold, size: 16))
+                .foregroundStyle(ScanStyle.ink)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .background(Color.agCard)
-        .clipShape(RoundedRectangle(cornerRadius: 12))
-        .overlay(
-            RoundedRectangle(cornerRadius: 12)
-                .strokeBorder(Color.agBorder, lineWidth: 1)
-        )
     }
 
-    func serviceCostField(_ service: String) -> some View {
+    /// One service with its cost, and how it turned out when it's an inspection.
+    private func serviceCard(_ service: String) -> some View {
+        let isInspection = ServiceStatus.saysInspection(service)
+        return VStack(spacing: 9) {
+            HStack(spacing: 4) {
+                Image(ServiceCategoryIcon.asset(for: service))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(isInspection ? "Inspection" : VehicleDatabase.isReplacement(service) ? "Replacement" : "Maintenance")
+                        .font(.quicksandScaled(.medium, size: 12))
+                        .foregroundStyle(ScanStyle.muted)
+                    Text(service)
+                        .font(.quicksandScaled(.semibold, size: 15))
+                        .foregroundStyle(ScanStyle.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityElement(children: .combine)
+                costField(service)
+            }
+            .padding(.leading, 7)
+            .padding(.trailing, 11)
+
+            if isInspection {
+                resultChoices(for: service)
+                    .padding(.horizontal, 10)
+                .padding(.bottom, 2)
+            }
+        }
+        .padding(.vertical, 9)
+        .frame(minHeight: 56)
+        .outlinedBox(radius: 15)
+    }
+
+    private func costField(_ service: String) -> some View {
         let text = Binding(
             get: { serviceCostTexts[service] ?? "" },
-            set: { newValue in
-                let formatted = formattedCostInput(newValue)
-                serviceCostTexts[service] = formatted.isEmpty ? nil : formatted
-            }
+            set: { serviceCostTexts[service] = $0.isEmpty ? nil : $0 }
         )
-        let hasValue = !(serviceCostTexts[service] ?? "").isEmpty
+        let focus = QuickLogField.serviceCost(service)
         return HStack(spacing: 4) {
             Text("$")
-                .foregroundStyle(hasValue ? Color.agForeground : Color.agMutedForeground)
-            TextField("", text: text, prompt: Text("0.00").foregroundStyle(Color.agMutedForeground))
-                .foregroundStyle(Color.agForeground)
+                .font(.quicksandScaled(.semibold, size: 14))
+                .foregroundStyle(ScanStyle.muted)
+            TextField("", text: text, prompt: Text("0.00").foregroundStyle(ScanStyle.ink))
+                .font(.quicksandScaled(.bold, size: 15))
+                .foregroundStyle(ScanStyle.ink)
+                .multilineTextAlignment(.trailing)
                 .keyboardType(.decimalPad)
                 .monospacedDigit()
-                .focused($focusedField, equals: .serviceCost(service))
+                .focused($focusedField, equals: focus)
+                .costCommas(text)
         }
-        .font(.quicksandScaled(.medium, size: 15))
-        .padding(.horizontal, 10)
-        .frame(width: 112, height: 36)
-        .background(Color.agCard)
-        .clipShape(RoundedRectangle(cornerRadius: 8))
-        .overlay(
-            RoundedRectangle(cornerRadius: 8)
-                .strokeBorder(Color.agBorder, lineWidth: 1)
-        )
-        .id(QuickLogField.serviceCost(service))
+        .padding(.leading, 8)
+        .padding(.trailing, 10)
+        .frame(width: typeSize.isAccessibilitySize ? 140 : 96)
+        .frame(minHeight: 36)
+        .background(Color(hex: "FAF9F6"), in: RoundedRectangle(cornerRadius: 10))
+        .overlay {
+            RoundedRectangle(cornerRadius: 10)
+                .strokeBorder(focusedField == focus ? ScanStyle.green : ScanStyle.border, lineWidth: 1)
+        }
+        .contentShape(Rectangle())
+        .onTapGesture { focusedField = focus }
+        .id(focus)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(service) cost")
     }
 
-    // MARK: - Review Step
-
-    var reviewView: some View {
-        VStack(spacing: 16) {
-            VStack(spacing: 4) {
-                Text("Confirm & Save")
-                    .font(.quicksandScaled(.bold, size: 18))
-                    .foregroundStyle(Color.agForeground)
-                Text("Everything look right?")
-                    .font(.quicksandScaled(.regular, size: 14))
-                    .foregroundStyle(Color.agMutedForeground)
-            }
-            .frame(maxWidth: .infinity)
-
-            // Summary card
-            VStack(alignment: .leading, spacing: 12) {
-                HStack {
-                    Text("SERVICE DETAILS")
-                        .font(.quicksandScaled(.bold, size: 11))
-                        .foregroundStyle(Color.agMutedForeground)
-                        .tracking(0.5)
-                    Spacer()
-                    Button {
-                        withAnimation(.spring(duration: 0.2)) { step = .details }
-                    } label: {
-                        HStack(spacing: 4) {
-                            Image(icon: "pencil")
-                                .font(.system(size: 10))
-                            Text("Edit")
-                                .font(.quicksandScaled(.medium, size: 12))
-                        }
-                        .foregroundStyle(Color.agPrimary)
-                    }
-                    .buttonStyle(.plain)
-                }
-
-                // Service names can be long, so they get the full width
-                // instead of the narrow label column the other rows use.
-                ForEach(selectedServices, id: \.self) { service in
-                    HStack(alignment: .firstTextBaseline, spacing: 12) {
-                        Text(service)
-                            .font(.quicksandScaled(.regular, size: 14))
-                            .foregroundStyle(Color.agMutedForeground)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        Text("$\(formattedAmount(cost(for: service)))")
-                            .font(.quicksandScaled(.semibold, size: 14))
-                            .foregroundStyle(Color.agForeground)
-                            .monospacedDigit()
-                    }
-                }
-                reviewRow("Total", "$\(formattedAmount(totalCost))")
-                    .padding(.bottom, 4)
-                reviewRow("Date", formattedDate)
-                reviewRow("Shop", shop.isEmpty ? "—" : shop)
-                reviewRow("Mileage", "\((Int(mileageText.filter(\.isNumber)) ?? vehicle?.mileage ?? 0).formatted()) mi")
-            }
-            .padding(16)
-            .background(Color.agCard)
-            .clipShape(RoundedRectangle(cornerRadius: 12))
-            .overlay(
-                RoundedRectangle(cornerRadius: 12)
-                    .strokeBorder(Color.agBorder, lineWidth: 1)
-            )
-
-            Text("Tap Edit to fix any incorrect info")
-                .font(.quicksandScaled(.regular, size: 12))
-                .foregroundStyle(Color.agMutedForeground)
-        }
-    }
-
-    // MARK: - Bottom CTA
-
-    var bottomCTA: some View {
-        VStack(spacing: 0) {
-            Divider()
-            VStack(spacing: 12) {
-                switch step {
-                case .choose:
-                    EmptyView()
-                case .services:
-                    Button {
-                        withAnimation(.spring(duration: 0.25)) { step = .details }
-                    } label: {
-                        HStack(spacing: 6) {
-                            Text("Continue")
-                                .font(.quicksandScaled(.semibold, size: 14))
-                            Image(icon: "chevron.right")
-                                .font(.system(size: 12, weight: .semibold))
-                        }
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 48)
-                        .background(Color.agPrimary)
-                        .clipShape(RoundedRectangle(cornerRadius: 16))
-                    }
-                    .buttonStyle(ScaleButtonStyle())
-                    .disabled(selectedServices.isEmpty)
-                    .opacity(selectedServices.isEmpty ? 0.4 : 1)
-
-                case .details:
-                    Button {
-                        withAnimation(.spring(duration: 0.25)) { step = .review }
-                    } label: {
-                        HStack(spacing: 6) {
-                            Text("Review")
-                                .font(.quicksandScaled(.semibold, size: 14))
-                            Image(icon: "chevron.right")
-                                .font(.system(size: 12, weight: .semibold))
-                        }
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 48)
-                        .background(Color.agPrimary)
-                        .clipShape(RoundedRectangle(cornerRadius: 16))
-                    }
-                    .buttonStyle(ScaleButtonStyle())
-
-                case .review:
-                    Button {
-                        saveLog()
-                    } label: {
-                        HStack(spacing: 8) {
-                            Image(icon: "checkmark")
-                                .font(.system(size: 14, weight: .bold))
-                            Text("Save to Service History")
-                                .font(.quicksandScaled(.semibold, size: 14))
-                        }
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 52)
-                        .background(Color.agPrimary)
-                        .clipShape(RoundedRectangle(cornerRadius: 16))
-                        .shadow(color: Color.agPrimary.opacity(0.3), radius: 8, y: 4)
-                    }
-                    .buttonStyle(ScaleButtonStyle())
-                }
-
-                // Vehicle context
-                if let vehicle {
-                    Text("Logging for **\(vehicle.displayName)**")
-                        .font(.quicksandScaled(.regular, size: 11))
-                        .foregroundStyle(Color.agMutedForeground)
-                }
-            }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 12)
-        }
-        .background(Color.agBackground.opacity(0.95))
-    }
-
-    // MARK: - Helpers
-
     @ViewBuilder
-    func detailField(label: String, @ViewBuilder content: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(label)
-                .font(.quicksandScaled(.semibold, size: 11))
-                .foregroundStyle(Color.agMutedForeground)
-                .tracking(0.5)
-            content()
-                .frame(maxWidth: .infinity, alignment: .leading)
+    private func resultChoices(for service: String) -> some View {
+        let notSure = resultButton("Not sure", nil, for: service)
+        let allGood = resultButton("All good", .allGood, for: service)
+        let needsAttention = resultButton("Needs attention", .needsAttention, for: service)
+        if typeSize >= .xxLarge {
+            VStack(spacing: 7) { notSure; allGood; needsAttention }
+        } else {
+            // The design's widths, scaled to the card so all three fit on any phone.
+            GeometryReader { proxy in
+                let unit = (proxy.size.width - 14) / 328
+                HStack(spacing: 7) {
+                    notSure.frame(width: 103 * unit)
+                    allGood.frame(width: 85 * unit)
+                    needsAttention.frame(width: 140 * unit)
+                }
+            }
+            .frame(height: 36)
+        }
+    }
+
+    private func resultButton(_ title: String, _ result: InspectionState?, for service: String) -> some View {
+        let isSelected = inspectionResults[service] == result
+        return Button { inspectionResults[service] = result } label: {
+            Text(title)
+                .font(.quicksandScaled(.semibold, size: 13))
+                .foregroundStyle(isSelected ? ScanStyle.green : ScanStyle.muted)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
                 .padding(.horizontal, 12)
-                .frame(height: 40)
-                .background(Color.agCard)
-                .clipShape(RoundedRectangle(cornerRadius: 8))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 8)
-                        .strokeBorder(Color.agBorder, lineWidth: 1)
-                )
+                .frame(maxWidth: .infinity, minHeight: 36)
+                .outlinedBox(radius: 10, isSelected: isSelected)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .background(Color.agCard)
-        .clipShape(RoundedRectangle(cornerRadius: 12))
-        .overlay(
-            RoundedRectangle(cornerRadius: 12)
-                .strokeBorder(Color.agBorder, lineWidth: 1)
-        )
+        .buttonStyle(ScaleButtonStyle())
+        .accessibilityLabel("\(service), \(title)")
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
-    func reviewRow(_ label: String, _ value: String) -> some View {
-        HStack(alignment: .top) {
-            Text(label)
-                .font(.quicksandScaled(.regular, size: 14))
-                .foregroundStyle(Color.agMutedForeground)
-                .frame(width: 70, alignment: .leading)
-            Spacer()
-            Text(value)
-                .font(.quicksandScaled(.semibold, size: 14))
-                .foregroundStyle(Color.agForeground)
-                .multilineTextAlignment(.trailing)
+    // MARK: Receipt
+
+    /// Optional photo or PDF. Tapping it again swaps the file; the x takes it off.
+    private var receiptRow: some View {
+        HStack(spacing: 0) {
+            Button {
+                focusedField = nil
+                showReceiptSources = true
+            } label: {
+                HStack(spacing: 15) {
+                    Image("logservice-icon-receipt")
+                        .foregroundStyle(receipt == nil ? ScanStyle.ink : ScanStyle.green)
+                        .frame(width: 14, height: 18)
+                        .accessibilityHidden(true)
+                    Text(receipt.map { $0.fileName ?? $0.suggestedTitle ?? "Photo added" } ?? "Add receipt")
+                        .font(.quicksandScaled(.semibold, size: 15))
+                        .foregroundStyle(ScanStyle.ink)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    if receipt == nil, !typeSize.isAccessibilitySize { // no room beside large text
+                        Text("Photo or PDF")
+                            .font(.quicksandScaled(.medium, size: 14))
+                            .foregroundStyle(ScanStyle.muted)
+                            .lineLimit(1)
+                    }
+                }
+                .padding(.leading, 15)
+                .padding(.trailing, receipt == nil ? 15 : 0)
+                .frame(minHeight: 48)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .combine)
+            .confirmationDialog("Add a receipt", isPresented: $showReceiptSources, titleVisibility: .visible) {
+                if UIImagePickerController.isSourceTypeAvailable(.camera) {
+                    Button("Take Photo") { showCamera = true }
+                }
+                Button("Choose from Photos") { showPhotoPicker = true }
+                Button("Choose File") { showFileImporter = true }
+            }
+
+            if receipt != nil {
+                Button { receipt = nil } label: {
+                    Image("logservice-icon-receipt-remove")
+                        .foregroundStyle(ScanStyle.muted)
+                        .frame(width: 46, height: 48)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Remove receipt")
+            }
+        }
+        .outlinedBox(radius: 13)
+        .photosPicker(isPresented: $showPhotoPicker, selection: $photoItem, matching: .images)
+        .onChange(of: photoItem) { _, item in
+            guard let item else { return }
+            photoItem = nil
+            Task { await attachPhoto(item) }
+        }
+        .fileImporter(isPresented: $showFileImporter, allowedContentTypes: [.pdf, .image]) { result in
+            do {
+                receipt = try PendingDocument(fileURL: result.get(), category: .receipts)
+            } catch {
+                receiptError = error.localizedDescription
+            }
+        }
+        .fullScreenCover(isPresented: $showCamera) {
+            CameraCapture { image in
+                if let image { receipt = PendingDocument(image: image, category: .receipts) }
+            }
+            .ignoresSafeArea()
+        }
+        .alert(
+            "Couldn’t add the receipt",
+            isPresented: Binding(get: { receiptError != nil }, set: { if !$0 { receiptError = nil } })
+        ) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(receiptError ?? "")
         }
     }
 
-    var formattedDate: String {
-        let f = DateFormatter()
-        f.dateStyle = .medium
-        return f.string(from: date)
+    private func attachPhoto(_ item: PhotosPickerItem) async {
+        guard let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data) else {
+            receiptError = "That photo couldn’t be loaded. Try another one."
+            return
+        }
+        receipt = PendingDocument(image: image, category: .receipts)
     }
 
-    func addCustomService() {
-        let trimmed = customService.trimmingCharacters(in: .whitespaces)
-        guard !trimmed.isEmpty, !selectedServices.contains(trimmed) else { return }
-        selectedServices.append(trimmed)
-        customService = ""
+    // MARK: - Bottom Bars
+
+    private var saveBar: some View {
+        bottomBar {
+            HStack {
+                Text("Total cost")
+                    .font(.quicksandScaled(.semibold, size: 16))
+                Spacer()
+                Text("$" + totalCost.formatted(.number.precision(.fractionLength(2))))
+                    .font(.quicksandScaled(.bold, size: 20))
+                    .monospacedDigit()
+            }
+            .foregroundStyle(ScanStyle.ink)
+            .accessibilityElement(children: .combine)
+            .padding(.top, 9)
+            .padding(.bottom, 13)
+            bottomButton("Save service", isEnabled: canSave) { saveLog() }
+        }
+        .alert("Couldn’t save the receipt", isPresented: $showSaveFailed) {
+            Button("Cancel", role: .cancel) {}
+            Button("Save Without It") { saveLog(keepsReceipt: false) }
+        } message: {
+            Text("There may not be enough free space on this phone.")
+        }
     }
+
+    private func bottomBar(@ViewBuilder content: () -> some View) -> some View {
+        VStack(spacing: 0) { content() }
+            .padding(.horizontal, 20)
+            .padding(.bottom, 4)
+            .background(Color.white.ignoresSafeArea(edges: .bottom))
+            .overlay(alignment: .top) { ScanStyle.border.frame(height: 1) }
+    }
+
+    private func bottomButton(_ title: String, isEnabled: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.quicksandScaled(.bold, size: 17))
+                .foregroundStyle(isEnabled ? .white : Color(hex: "7A7F87"))
+                .frame(maxWidth: .infinity, minHeight: 54)
+                .background(isEnabled ? ScanStyle.green : Color(hex: "EAEAE6"), in: RoundedRectangle(cornerRadius: 16))
+        }
+        .buttonStyle(ScaleButtonStyle())
+        .disabled(!isEnabled)
+    }
+
+    // MARK: - Saving
+
+    private var enteredMileage: Int? {
+        Int(mileageText.filter(\.isNumber)).flatMap { $0 > 0 ? $0 : nil }
+    }
+
+    private var trimmedShop: String { shop.trimmingCharacters(in: .whitespaces) }
+
+    private var canSave: Bool { !selectedServices.isEmpty && enteredMileage != nil && !trimmedShop.isEmpty }
+
+    private func cost(for service: String) -> Double {
+        serviceCostTexts[service].flatMap(parsedCostInput) ?? 0
+    }
+
+    /// Sum of the selected services' costs; removed services drop out.
+    private var totalCost: Double { selectedServices.reduce(0) { $0 + cost(for: $1) } }
 
     /// Saves one log per selected service, each with its own cost, so the
     /// Cost section lists them as separate lines under one visit (same day
     /// and shop) whose total is their sum.
-    func saveLog() {
-        guard let vehicleId = appState.selectedVehicleId else { return }
-        let logMileage = Int(mileageText.filter(\.isNumber)) ?? vehicle?.mileage ?? 0
-        let trimmedShop = shop.trimmingCharacters(in: .whitespaces)
-        let receiptId = saveReceipt(vehicleId: vehicleId, shop: trimmedShop)
+    private func saveLog(keepsReceipt: Bool = true) {
+        guard canSave, let vehicleId = appState.selectedVehicleId, let mileage = enteredMileage else { return }
+        var receiptId: UUID?
+        if keepsReceipt, let receipt {
+            receiptId = appState.addDocument(
+                vehicleId: vehicleId, title: trimmedShop, category: .receipts,
+                kind: receipt.kind, data: receipt.data, serviceDate: date
+            )?.id
+            if receiptId == nil {
+                showSaveFailed = true
+                return
+            }
+        }
         let logs = selectedServices.map { service in
             ServiceLog(
                 id: UUID(),
                 vehicleId: vehicleId,
                 name: service,
                 date: date,
-                mileage: logMileage,
+                mileage: mileage,
                 cost: cost(for: service),
-                shop: trimmedShop.isEmpty ? nil : trimmedShop,
-                notes: nil,
+                shop: trimmedShop,
+                notes: ServiceStatus.saysInspection(service) ? inspectionResults[service]?.label : nil,
                 category: .inferred(from: service),
                 receiptDocumentId: receiptId
             )
@@ -728,30 +745,25 @@ struct QuickLogView: View {
         logs.forEach(appState.addServiceLog)
         withAnimation(.easeInOut(duration: 0.25)) { saved = ServiceReceipt(services: logs) }
     }
+}
 
-    /// Saves the receipt photo or PDF, if one was added, as a Receipt in the
-    /// vehicle's Documents and returns its id so the visit can link to it.
-    func saveReceipt(vehicleId: UUID, shop: String) -> UUID? {
-        guard let receipt else { return nil }
-        return appState.addDocument(
-            vehicleId: vehicleId, title: shop.isEmpty ? "Service" : shop, category: .receipts,
-            kind: receipt.kind, data: receipt.data, serviceDate: date
-        )?.id
+private extension View {
+    /// White box with a thin outline, or green when it's picked.
+    func outlinedBox(radius: CGFloat, isSelected: Bool = false) -> some View {
+        let shape = RoundedRectangle(cornerRadius: radius)
+        return background(isSelected ? Color(hex: "E3F1EB") : .white, in: shape)
+            .overlay(shape.strokeBorder(isSelected ? ScanStyle.green : ScanStyle.border, lineWidth: 1))
+            .contentShape(shape)
     }
 
-    func cost(for service: String) -> Double {
-        serviceCostTexts[service].flatMap(parsedCostInput) ?? 0
+    func fieldBox(isActive: Bool) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 13)
+        return padding(.horizontal, 14)
+            .frame(minHeight: 46)
+            .background(.white, in: shape)
+            .overlay(shape.strokeBorder(isActive ? ScanStyle.green : ScanStyle.border, lineWidth: 1))
+            .contentShape(shape)
     }
-
-    /// Sum of the selected services' costs; removed services drop out.
-    var totalCost: Double {
-        selectedServices.reduce(0) { $0 + cost(for: $1) }
-    }
-
-    func formattedAmount(_ value: Double) -> String {
-        value.formatted(.number.precision(.fractionLength(2)))
-    }
-
 }
 
 #Preview {
@@ -760,14 +772,14 @@ struct QuickLogView: View {
 }
 
 private enum QuickLogField: Hashable {
-    case customService, shop, mileage
+    case shop, mileage
     case serviceCost(String)
 
     /// Number and decimal pads have no return key and need a Done button.
     var isNumberPad: Bool {
         switch self {
         case .mileage, .serviceCost: return true
-        case .customService, .shop: return false
+        case .shop: return false
         }
     }
 }

@@ -236,7 +236,7 @@ enum ServiceStatus {
         return parts(in: log.name).contains(wanted)
     }
 
-    private static func saysInspection(_ name: String) -> Bool {
+    static func saysInspection(_ name: String) -> Bool {
         let name = name.lowercased()
         return (name.contains("inspect") || name.contains("check")) && !name.contains("replac") && !name.contains("change")
     }

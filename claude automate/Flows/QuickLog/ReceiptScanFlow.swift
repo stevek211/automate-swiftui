@@ -76,6 +76,7 @@ struct ReceiptScanFlow: View {
         let result = await ReceiptService.read(source, car: car, openAI: openAI)
         _ = await pause
         guard !Task.isCancelled else { return }
+        if let result, !result.details.isEmpty { appState.countReceiptScan() }
         withAnimation(.easeInOut(duration: 0.25)) {
             if let result, !result.details.isEmpty { phase = .review(result) } else { phase = .failed }
         }

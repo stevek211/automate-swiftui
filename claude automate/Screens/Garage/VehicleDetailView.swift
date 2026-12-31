@@ -97,14 +97,16 @@ struct VehicleDetailView: View {
 
             Spacer()
 
-            circleButton(label: "Settings") {
-                appState.selectedVehicleId = current.id
-                appState.showEditVehicle = true
-            } icon: {
-                Image("vehicle-icon-settings")
-                    .renderingMode(.template)
-                    .foregroundStyle(Color.vdInk)
-                    .frame(width: 16, height: 16)
+            if EditVehicleSheet.isAvailable {
+                circleButton(label: "Settings") {
+                    appState.selectedVehicleId = current.id
+                    appState.showEditVehicle = true
+                } icon: {
+                    Image("vehicle-icon-settings")
+                        .renderingMode(.template)
+                        .foregroundStyle(Color.vdInk)
+                        .frame(width: 16, height: 16)
+                }
             }
         }
         .padding(.horizontal, 16)

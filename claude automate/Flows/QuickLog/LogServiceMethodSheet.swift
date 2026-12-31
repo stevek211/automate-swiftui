@@ -9,6 +9,10 @@ struct LogServiceMethodSheet: View {
     /// Called with the photo or PDF the user took or picked.
     let onReceipt: (PendingDocument) -> Void
 
+    @Environment(AppState.self) private var appState
+    @State private var showPaywall = false
+    /// What to do once the paywall has closed. nil if they just closed it.
+    @State private var afterPaywall: AfterPaywall?
     @State private var showSources = false
     @State private var showPhotoPicker = false
     @State private var showFileImporter = false
@@ -16,6 +20,8 @@ struct LogServiceMethodSheet: View {
     @State private var photoItems: [PhotosPickerItem] = []
     @State private var isLoadingPhoto = false
     @State private var receiptError: String?
+
+    private enum AfterPaywall { case scan, manual }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -79,7 +85,8 @@ struct LogServiceMethodSheet: View {
 
     private var header: some View {
         Text("Log a service")
-            .font(.quicksandScaled(.bold, size: 22))
+            .font(.quicksandScaled(.medium, size: 20))
+            .tracking(-0.45)
             .foregroundStyle(Color.theme.ink.opacity(0.9))
             .accessibilityAddTraits(.isHeader)
             .padding(.horizontal, 44) // clear the close button
@@ -104,12 +111,34 @@ struct LogServiceMethodSheet: View {
             iconColor: Color.theme.brand,
             iconFill: .agPrimary10,
             title: "Scan a receipt",
-            detail: "Take a photo or upload a receipt. We’ll fill in the details for you.",
-            fill: Color(hex: "E5F2EC"),
-            border: Color(hex: "E6E6E6"),
-            isLoading: isLoadingPhoto
-        ) { showSources = true }
+            detail: appState.freeScansLeft > 0
+                ? "Take a photo or upload a receipt. We’ll fill in the details for you."
+                : "Get unlimited receipt scans with Reevvv Plus.",
+            fill: .agPrimary10,
+            isLoading: isLoadingPhoto,
+            freeScansLeft: appState.freeScansLeft
+        ) {
+            if appState.freeScansLeft > 0 { showSources = true } else { showPaywall = true }
+        }
         .disabled(isLoadingPhoto)
+        .fullScreenCover(isPresented: $showPaywall, onDismiss: {
+            defer { afterPaywall = nil }
+            switch afterPaywall {
+            case .scan: showSources = true
+            case .manual: onManual()
+            case nil: break
+            }
+        }) {
+            // Opened from a short sheet, a plain view is laid out under the status bar (see ReceiptScanFlow).
+            NavigationStack {
+                PaywallView(
+                    reason: .noScansLeft,
+                    onUnlock: { afterPaywall = .scan },
+                    onEnterManually: { afterPaywall = .manual }
+                )
+                .toolbar(.hidden, for: .navigationBar)
+            }
+        }
         .confirmationDialog("Scan a receipt", isPresented: $showSources, titleVisibility: .visible) {
             if UIImagePickerController.isSourceTypeAvailable(.camera) {
                 Button("Take Photo") { showCamera = true }
@@ -181,8 +210,10 @@ private struct MethodCard: View {
     let title: String
     let detail: String
     let fill: Color
-    let border: Color
+    var border: Color = .clear
     var isLoading = false
+    /// Shown beside the title when set.
+    var freeScansLeft: Int?
     let action: () -> Void
 
     private let shape = RoundedRectangle(cornerRadius: 18)
@@ -203,9 +234,26 @@ private struct MethodCard: View {
                 .background(iconFill, in: RoundedRectangle(cornerRadius: 12))
 
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(title)
-                        .font(.quicksandScaled(.bold, size: 18))
-                        .foregroundStyle(Color.theme.ink)
+                    if let freeScansLeft {
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: 0) {
+                                titleText
+                                Spacer(minLength: 6)
+                                FreeScansPill(left: freeScansLeft)
+                            }
+                            HStack(spacing: 0) { // narrow phones
+                                titleText
+                                Spacer(minLength: 6)
+                                FreeScansPill(left: freeScansLeft, isCompact: true)
+                            }
+                            VStack(alignment: .leading, spacing: 4) { // large text
+                                titleText
+                                FreeScansPill(left: freeScansLeft, isCompact: true)
+                            }
+                        }
+                    } else {
+                        titleText
+                    }
                     Text(detail)
                         .font(.quicksandScaled(.medium, size: 15))
                         .foregroundStyle(LogServiceMethodSheet.detailText)
@@ -218,13 +266,35 @@ private struct MethodCard: View {
             .padding(.trailing, 14)
             .padding(.vertical, 14)
             .frame(minHeight: 104)
-            .background {
-                shape.fill(fill)
-                    .shadow(color: .black.opacity(0.25), radius: 2, y: 2)
-            }
+            .background(fill, in: shape)
+            .background(Color.theme.card, in: shape) // tinted fills sit on white, not the sheet color
             .overlay(shape.strokeBorder(border, lineWidth: 1))
             .contentShape(shape)
         }
         .buttonStyle(ScaleButtonStyle())
+    }
+
+    private var titleText: some View {
+        Text(title)
+            .font(.quicksandScaled(.semibold, size: 17))
+            .tracking(-0.43)
+            .foregroundStyle(Color.theme.ink)
+    }
+}
+
+/// "3 free scans left": green, amber for the last one, gray when they're gone.
+private struct FreeScansPill: View {
+    let left: Int
+    var isCompact = false
+
+    var body: some View {
+        Text(left == 0 ? "No free scans left" : "\(left) free scan\(left == 1 ? "" : "s") left")
+            .font(.quicksandScaled(.bold, size: isCompact ? 12 : 13))
+            .foregroundStyle(Color(hex: left == 0 ? "55585F" : left == 1 ? "87520B" : "216D63"))
+            .lineLimit(1)
+            .fixedSize() // never cut off; ViewThatFits moves it under the title instead
+            .padding(.horizontal, isCompact ? 7 : 12)
+            .frame(minWidth: isCompact ? nil : 138, minHeight: 25)
+            .background(Color(hex: left == 0 ? "EEECE7" : left == 1 ? "FFF0D5" : "E4F2EE"), in: .capsule)
     }
 }

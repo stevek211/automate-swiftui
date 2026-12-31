@@ -3,6 +3,7 @@ import SwiftUI
 struct ContentView: View {
     @Environment(AppState.self) private var appState
     @State private var bottomNavHeight: CGFloat = 0
+    @State private var unlockedAddVehicle = false
 
     var body: some View {
         @Bindable var state = appState
@@ -33,6 +34,14 @@ struct ContentView: View {
         }
         .sheet(isPresented: $state.showAddVehicle) {
             AddVehicleFlowView()
+        }
+        .fullScreenCover(isPresented: $state.showPaywall, onDismiss: {
+            // Add vehicle can only open once the paywall is gone.
+            guard unlockedAddVehicle else { return }
+            unlockedAddVehicle = false
+            appState.showAddVehicle = true
+        }) {
+            PaywallView(reason: .secondVehicle) { unlockedAddVehicle = true }
         }
         .sheet(isPresented: $state.showMileageUpdater) {
             MileageUpdaterSheet()

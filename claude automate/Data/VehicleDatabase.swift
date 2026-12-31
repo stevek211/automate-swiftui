@@ -95,20 +95,18 @@ enum VehicleDatabase {
     ]
 
     // MARK: - Common Services
-    static let commonServices: [String] = [
-        "Oil Change",
-        "Tire Rotation",
-        "Brake Inspection",
-        "Brake Pad Replacement",
-        "Air Filter Replacement",
-        "Transmission Fluid",
-        "Coolant Flush",
-        "Spark Plugs",
-        "Battery Replacement",
-        "Wheel Alignment",
-        "AC Service",
-        "Wiper Blades",
+    /// The services to pick from when logging one by hand.
+    static let serviceGroups: [(title: String, services: [String])] = [
+        ("Routine maintenance", ["Oil change", "Air filter replacement", "Wiper blades", "Battery replacement"]),
+        ("Tires & brakes", ["Tire rotation", "Wheel alignment", "Brake inspection", "Brake pad replacement"]),
+        ("Other services", ["Coolant flush", "Transmission fluid", "Spark plugs", "A/C service"]),
     ]
+
+    /// Whether a service puts something new in the car, rather than adjusting what's there.
+    static func isReplacement(_ service: String) -> Bool {
+        let name = service.lowercased()
+        return ["replac", "change", "flush", "fluid", "wiper", "spark plug"].contains { name.contains($0) }
+    }
 
     static let commonColors = ["Black", "White", "Silver", "Gray", "Blue", "Red", "Green", "Brown", "Beige", "Other"]
 

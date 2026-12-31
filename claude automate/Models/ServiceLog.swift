@@ -97,7 +97,7 @@ enum ServiceCategory: String, Codable, CaseIterable, Identifiable {
         if text.contains("battery") { return .battery }
         if text.contains("transmission") || text.contains("cvt") { return .transmission }
         if text.contains("filter") { return .filters }
-        if text.contains("coolant") || text.contains("ac service") { return .cooling }
+        if text.contains("coolant") || text.contains("ac service") || text.contains("a/c") { return .cooling }
         if text.contains("spark") || text.contains("wiper") { return .electrical }
         if text.contains("fluid") { return .fluids }
         if text.contains("inspect") { return .inspection }

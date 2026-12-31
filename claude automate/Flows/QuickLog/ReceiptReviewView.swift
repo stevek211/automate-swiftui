@@ -540,7 +540,7 @@ extension View {
 }
 
 /// The design's three icons: a drop for oil and fluids, a disc for brakes and tires, tools for the rest.
-private enum ServiceCategoryIcon {
+enum ServiceCategoryIcon {
     static func asset(for name: String) -> String {
         switch ServiceCategory.inferred(from: name) {
         case .oil, .fluids, .cooling: "logservice-icon-category-drop"
