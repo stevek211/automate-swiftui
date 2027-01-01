@@ -961,7 +961,7 @@ struct ServicePlanView: View {
     private var sourceFooter: some View {
         HStack(alignment: .top, spacing: 8) {
             Image(icon: "info.circle")
-                .font(.system(size: 13))
+                .font(.system(size: 15))
                 .foregroundStyle(ServicePlanPalette.textMuted)
 
             if sources.isEmpty {
@@ -969,13 +969,13 @@ struct ServicePlanView: View {
                 // or the vehicle predates source capture). Don't claim a specific
                 // interval here — it may not match the schedule shown above.
                 Text("Source — Typical manufacturer intervals. We couldn't link a source for your exact vehicle yet.")
-                    .font(.quicksand(.medium, size: 12))
+                    .font(.quicksand(.medium, size: 14))
                     .foregroundStyle(ServicePlanPalette.textMuted)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(footerText)
-                        .font(.quicksand(.medium, size: 12))
+                        .font(.quicksand(.medium, size: 14))
                         .foregroundStyle(ServicePlanPalette.textMuted)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .fixedSize(horizontal: false, vertical: true)
@@ -1003,12 +1003,12 @@ private struct SourceLinkRow: View {
             Link(destination: url) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Image(icon: "link")
-                        .font(.system(size: 10, weight: .semibold))
+                        .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(ServicePlanPalette.teal)
-                        .frame(width: 12, alignment: .center)
+                        .frame(width: 14, alignment: .center)
 
                     Text(source.name)
-                        .font(.quicksand(.medium, size: 13))
+                        .font(.quicksand(.medium, size: 15))
                         .foregroundStyle(ServicePlanPalette.teal)
                         .underline()
                         .fixedSize(horizontal: false, vertical: true)
@@ -1021,12 +1021,12 @@ private struct SourceLinkRow: View {
         } else {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Image(icon: "link")
-                    .font(.system(size: 10, weight: .semibold))
+                    .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(ServicePlanPalette.textMuted)
-                    .frame(width: 12, alignment: .center)
+                    .frame(width: 14, alignment: .center)
 
                 Text(source.name)
-                    .font(.quicksand(.medium, size: 13))
+                    .font(.quicksand(.medium, size: 15))
                     .foregroundStyle(ServicePlanPalette.textMuted)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
