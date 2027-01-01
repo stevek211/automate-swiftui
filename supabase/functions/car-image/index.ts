@@ -8,13 +8,16 @@
 // Making one takes up to two minutes, so it carries on after the reply is sent. The next request finds it.
 // Limits and the off switch are in the car_image_settings table.
 //
-// Secrets: OPENAI_API_KEY, and CARAPI_TOKEN and CARAPI_SECRET for the factory color lists.
+// Gemini makes the picture, and OpenAI does if Gemini can't. OpenAI also works out which car it is and checks the picture.
+//
+// Secrets: OPENAI_API_KEY, GEMINI_API_KEY, and CARAPI_TOKEN and CARAPI_SECRET for the factory color lists.
 import { adminClient, json, requireUser } from "../_shared/auth.ts";
 import { carApiGet } from "../_shared/carapi.ts";
-import { ask, hasKey, IMAGE_MODEL, makeImage, OpenAIError, RESERVE } from "./openai.ts";
+import { GEMINI_IMAGE_MODEL, hasGemini, makeGeminiImage } from "./gemini.ts";
+import { ask, hasKey, IMAGE_MODEL, LOST_IMAGE, makeImage, OpenAIError, RESERVE } from "./openai.ts";
 import { ANGLES, CHECK_SCHEMA, checkPrompt, type Checks, imagePrompt, verdict } from "./prompt.ts";
 import { pickReference, type Reference, referencePrompt, type ReferenceSet } from "./references.ts";
-import { decodePNG, encodePNG, findCar, hasShadow, onGray, placeCar } from "./png.ts";
+import { decodePNG, encodePNG, fadeEdges, findCar, hasShadow, onGray, placeCar } from "./png.ts";
 import {
   type Answer, ANSWER_INSTRUCTIONS, ANSWER_SCHEMA, buildSpec, cacheKey, type CatalogColor, catalogColors, parseRequest,
   type Request as CarRequest, type Spec, specKey,
@@ -26,6 +29,8 @@ const BUCKET = "car-images";
 const PHOTOS = "car-references";
 /// The error of a picture that is fine apart from its missing shadow. It is made once more, and used if that goes wrong.
 const NO_SHADOW = "no ground shadow";
+/// Supabase's free plan stops the work after 150 seconds. Gemini usually needs 15 to 60, OpenAI 25 to 40.
+const TIME = { gemini: 75_000, all: 130_000 };
 
 type Admin = ReturnType<typeof adminClient>;
 
@@ -110,6 +115,32 @@ async function shadowless(admin: Admin, key: string): Promise<string | null> {
   return data?.error === NO_SHADOW ? data.path : null;
 }
 
+/// The picture from the first maker that can make it. Gemini goes first, except on a second try: that follows a picture that
+/// was turned down, so the other maker has a go. `spend` is told every cost, also of a maker that failed.
+async function draw(
+  spec: Spec, angle: number, attempt: number, style: Blob[], found: { reference: Reference; photos: Blob[] } | null, spend: (dollars: number) => void,
+): Promise<{ png: Uint8Array; model: string }> {
+  const until = Date.now() + TIME.all, left = () => until - Date.now();
+  const gemini = async () => ({ png: await makeGeminiImage(spec, angle, style, found, Math.min(TIME.gemini, left()), spend), model: GEMINI_IMAGE_MODEL });
+  const openai = async () => {
+    const prompt = imagePrompt(spec, angle) + (found ? referencePrompt(spec, found.reference, angle) : "");
+    const made = await makeImage(prompt, ANGLES[angle].size, [...style, ...found?.photos ?? []], left());
+    spend(made.dollars);
+    return { png: made.png, model: IMAGE_MODEL };
+  };
+  const makers = !hasGemini() ? [openai] : attempt > 1 ? [openai, gemini] : [gemini, openai];
+  for (const [i, maker] of makers.entries()) {
+    try {
+      return await maker();
+    } catch (e) {
+      if (e instanceof OpenAIError && !e.free) spend(e.dollars || LOST_IMAGE); // assume the worst
+      if (i === makers.length - 1 || left() < 20_000) throw e;
+      console.error("trying the other maker:", e instanceof Error ? e.message : e);
+    }
+  }
+  throw new Error("no maker");
+}
+
 /// One paid try at a picture. Always reports back, so the row is never left "working".
 async function make(admin: Admin, key: string, spec: Spec, angle: number, attempt: number, licenses: string[]) {
   const began = Date.now();
@@ -117,8 +148,8 @@ async function make(admin: Admin, key: string, spec: Spec, angle: number, attemp
     outcome: "error" as "ready" | "rejected" | "error",
     path: null as string | null, review: false, checks: null as unknown, error: null as string | null, free: false, dollars: 0,
   };
-  const { size, canvas, examples = [], drawn } = ANGLES[angle];
-  let photosFailed: string | null = null, spare: string | null = null;
+  const { canvas, examples = [], drawn } = ANGLES[angle];
+  let photosFailed: string | null = null, spare: string | null = null, model: string | null = null;
   try {
     if (attempt > 1) spare = await shadowless(admin, key);
     // Without the examples the style would be off, so there is no picture yet and it is tried again later.
@@ -128,19 +159,17 @@ async function make(admin: Admin, key: string, spec: Spec, angle: number, attemp
       photosFailed = `made without its photos: ${e instanceof Error ? e.message : e}`;
       return null;
     });
-    const image = await makeImage(
-      imagePrompt(spec, angle) + (found ? referencePrompt(spec, found.reference, angle) : ""), size, [...style, ...found?.photos ?? []],
-    );
+    const image = await draw(spec, angle, attempt, style, found, (dollars) => result.dollars += dollars);
+    model = image.model;
     const { error: unsaved } = await admin.from("car_images").update({ reference_id: found?.reference.set.id ?? null }).eq("cache_key", key);
     if (unsaved) console.error(`${key}: saving which photos were used: ${unsaved.message}`);
-    result.dollars += image.dollars;
     let file = image.png;
     result.outcome = "rejected";
     try {
       const pixels = await decodePNG(image.png);
       const car = findCar(pixels, canvas.shape);
       if ("problem" in car) throw new Error(car.problem);
-      const placed = placeCar(pixels, car, canvas);
+      const placed = drawn ? placeCar(pixels, car, canvas) : fadeEdges(placeCar(pixels, car, canvas));
       file = await encodePNG(placed);
       try {
         const { answer, dollars } = await ask<Checks>({
@@ -173,8 +202,7 @@ async function make(admin: Admin, key: string, spec: Spec, angle: number, attemp
   } catch (e) {
     result.outcome = "error"; // there is no saved file to show, whatever we thought of the picture
     result.error = e instanceof Error ? e.message : String(e);
-    result.free = e instanceof OpenAIError ? e.free : !result.dollars; // stopped before anything was paid for
-    if (e instanceof OpenAIError && !e.free && !result.dollars) result.dollars = RESERVE.image; // assume the worst
+    result.free = result.dollars < 0.01; // no picture was paid for, at most a small question about the car
   }
   if (spare && result.outcome !== "ready") {
     result.outcome = "ready";
@@ -191,7 +219,7 @@ async function make(admin: Admin, key: string, spec: Spec, angle: number, attemp
   await rpc(admin, "car_image_finish", {
     p_key: key, p_attempt: attempt, p_outcome: result.outcome, p_path: result.path, p_review: result.review, p_checks: result.checks,
     p_error: result.error, p_free: result.free, p_reserved: RESERVE.image, p_dollars: result.dollars,
-    p_latency: Date.now() - began, p_model: IMAGE_MODEL,
+    p_latency: Date.now() - began, p_model: model,
   });
 }
 

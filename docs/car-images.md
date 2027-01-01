@@ -6,6 +6,9 @@ photos, and only those are uploaded there: the 2023 Accord EX and the 2024 Impre
 same code run on a Mac: 2020 M2 CS, 2025 Camry LE, 2018 F-150 XLT, 2019 Civic Sport hatchback. All had the right body, generation
 and factory paint. Small badges and wheel-center logos are slightly garbled up close. Prices are from OpenAI's site.
 
+**Since 2026-12-31, Gemini makes the pictures and OpenAI is the fallback (section 12).** This is on dev only, and starts there once
+`GEMINI_API_KEY` is set. Sections 3 to 5 and the costs in 10 and 11 describe OpenAI's pictures.
+
 ## 1. What was there
 
 - The app showed another company's stock pictures directly, by year, make, model, body style and color:
@@ -140,6 +143,29 @@ pictures, a black Escalade and a white Supra, go along as style examples. Cars i
 - **Cost**: 7 to 9 cents a picture, so a new car costs about 13 cents with the Home picture. Medium quality saved about a cent and lost
   detail. Making one took 32 to 38 seconds.
 - Cars without photos can look like a close relative: a BMW M240i came out with a front much like a 3 Series.
+
+## 12. Gemini first, OpenAI as the fallback
+
+`gemini.ts` has the requests, `draw` in `index.ts` the order.
+
+- **First try**: Gemini (`gemini-nano-banana-3`). If it is down, refuses, or takes over 75 seconds, OpenAI makes the picture in the same run.
+- **Second try**, after a finished picture was turned down: OpenAI first, then Gemini.
+- Without `GEMINI_API_KEY`, OpenAI makes everything, as before. Removing the secret is the way back.
+- `car_images.model` says who made each picture. Fallbacks are in the function's log ("trying the other maker").
+- **OpenAI is still needed** either way: it works out which car it is and checks the picture. If it is down, a car nobody has added before can't
+  be identified, so it gets no picture yet.
+- **Garage takes up to four steps**: look up the car's height and width (without them low cars come out as tall as SUVs), draw, look for the cabin showing
+  through the windshield, and darken the glass if it does (nearly always). If a helper step fails, the picture is used without it.
+- Home shadows are faded out at the picture's edge (`fadeEdges`), because Gemini's can be wider than the picture.
+- **Cost**: about 6 cents for Home and 14 for Garage, so 20 cents a new car instead of about 12. The $5 daily limit then covers about 25 new cars.
+- **Time**: about 15 seconds for Home and 30 to 60 for Garage.
+- **Processing limit**: the server stops a worker after 2 seconds of computing, and Home and Garage often share one. The first version went over (2.3 seconds,
+  "CPU Time exceeded" in the log), which left the picture "working" until the 5-minute takeover. So `gemini.ts` hands Gemini's pictures on as they came, and
+  each is decoded once: 1.2 seconds for both on dev. Look at `cpu_time_used` in the log's Shutdown lines after changing any of this.
+- **Why**: in 35 cars drawn without photos, Gemini's Garage picture was better for most and Home was about even. In 5 cars drawn from photos, OpenAI was as
+  good or better. Neither knows the newest redesigns (2026 RAV4, 2026 Outback, 2027 Telluride) without photos.
+
+Pictures already made stay as they are. Raise `image_version` to have every car made again.
 
 ## Trying it on dev
 

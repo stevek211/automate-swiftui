@@ -3,7 +3,8 @@
 // stand-ins, so this costs nothing and touches no project.
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import { PGlite } from "npm:@electric-sql/pglite@0.3";
-import { CANVAS, decodePNG, encodePNG, findCar, hasShadow, type Pixels, placeCar, SQUARE } from "./png.ts";
+import { garageParts } from "./gemini.ts";
+import { CANVAS, decodePNG, encodePNG, fadeEdges, findCar, hasShadow, type Pixels, placeCar, SQUARE } from "./png.ts";
 import { imagePrompt, verdict } from "./prompt.ts";
 import { pickReference, referencePrompt, type ReferenceSet } from "./references.ts";
 import { type Answer, buildSpec, cacheKey, parseRequest, pickColor, type Spec, specKey } from "./spec.ts";
@@ -129,6 +130,23 @@ Deno.test("pictures: a missing shadow is noticed", () => {
   assert(!/No visible floor|Fully transparent alpha background"/.test(imagePrompt(s, 45)));
 });
 
+Deno.test("pictures: a shadow wider than the picture fades out, the car doesn't", () => {
+  const p = block(1200, 600, 0, 100, 1200, 470);
+  for (let y = 570; y < 600; y++) for (let x = 0; x < 1200; x++) p.data[(y * 1200 + x) * 4 + 3] = 90;
+  const out = fadeEdges(p), alpha = (x: number, y: number) => out.data[(y * 1200 + x) * 4 + 3];
+  assertEquals([alpha(0, 572), alpha(1199, 572), alpha(600, 599), alpha(600, 572), alpha(0, 300)], [0, 0, 0, 90, 255]);
+});
+
+Deno.test("Gemini's Garage request: real proportions, and a low car isn't shown the tall example", () => {
+  const s = buildSpec(M2, [], ANSWER), style = [new Blob(["tall"]), new Blob(["low"])];
+  const images = (parts: ReturnType<typeof garageParts>) => parts.flatMap((p) => "image" in p ? [p.image] : []);
+  const text = (parts: ReturnType<typeof garageParts>) => parts.map((p) => "text" in p ? p.text : "").join("\n");
+  const low = garageParts(s, style, null, { height: 55, width: 73 }), tall = garageParts(s, style, null, { height: 70, width: 77 });
+  assertEquals([images(low), images(tall), images(garageParts(s, style, null, null))], [[style[1]], style, style]);
+  assert(text(low).includes("0.75 times as tall") && text(low).includes("low, wide car") && !text(tall).includes("low, wide car"));
+  assert(text(low).includes("Misano Blue Metallic (approximately RGB 31, 95, 168)") && !text(garageParts(s, style, null, null)).includes("inches"));
+});
+
 Deno.test("the whole function", async (t) => {
   const db = new PGlite();
   // The parts of Supabase the migration expects.
@@ -146,6 +164,7 @@ Deno.test("the whole function", async (t) => {
 
   let images = 0, storageDown = false, prompts: string[] = [], sent: number[] = [], photosDown = false, picture = shaded(block(1536, 768, 140, 200, 1250, 400));
   let checks: Record<string, string> = { ...GOOD }, imageStatus = 200, answer: Answer = ANSWER;
+  let gemini: "good" | "busy" | "empty" | "lost" = "good", geminiImages = 0, seeThrough = false;
   const files = new Map<string, Uint8Array>();
   let background: Promise<unknown>[] = [];
   Object.assign(globalThis, { EdgeRuntime: { waitUntil: (p: Promise<unknown>) => background.push(p) } });
@@ -170,6 +189,20 @@ Deno.test("the whole function", async (t) => {
       }
       const out = body.text.format.name === "car" ? answer : checks;
       return reply({ output: [{ content: [{ type: "output_text", text: JSON.stringify(out) }] }], usage: { input_tokens: 1000, output_tokens: 200 } });
+    }
+    if (url.host === "generativelanguage.googleapis.com") {
+      const body = await req.json();
+      if (path.endsWith("generateContent")) {
+        const asked = Object.keys(body.generationConfig.responseSchema.properties), out = asked.includes("visible") ? { visible: seeThrough } : { height: 55, width: 73 };
+        return reply({ candidates: [{ content: { parts: [{ text: JSON.stringify(out) }] } }], usageMetadata: { promptTokenCount: 100, candidatesTokenCount: 10 } });
+      }
+      geminiImages++;
+      if (gemini === "busy") return reply({ error: { message: "busy" } }, 503);
+      if (gemini === "lost") throw new TypeError("connection reset");
+      if (gemini === "empty") return reply({ steps: [], usage: { total_input_tokens: 1000, total_output_tokens: 0 } });
+      let binary = "";
+      for (const b of await encodePNG(picture)) binary += String.fromCharCode(b);
+      return reply({ steps: [{ type: "model_output", content: [{ type: "image", data: btoa(binary) }] }], usage: { total_input_tokens: 1000, total_output_tokens: 1680 } });
     }
     if (path === "/auth/v1/user") {
       const id = people[Number(req.headers.get("Authorization")!.slice(-1))];
@@ -374,6 +407,51 @@ Deno.test("the whole function", async (t) => {
     assertEquals([row.status, sent.at(-1), row.reference_id, row.needs_review], ["ready", 4, "2023-honda-accord-ex", false]);
     assert(prompts.at(-1)!.includes("The images after the style examples are photos of this exact model"));
     answer = ANSWER;
+  });
+  await t.step("Gemini makes the picture, and OpenAI does when it can't", async () => {
+    Deno.env.set("GEMINI_API_KEY", "test");
+    await db.exec("update car_image_settings set images_per_person = 100, lookups_per_person = 100");
+    const wide = shaded(block(1536, 768, 140, 200, 1250, 400)), row = (year: number) => one(`select * from car_images where cache_key like '${year}%'`);
+    const draw = async (year: number, angle = 45) => {
+      const before = [geminiImages, images];
+      await get({ ...M2, year }, 0, angle); await settle();
+      return { ...await row(year), asked: [geminiImages - before[0], images - before[1]] } as Record<string, unknown>;
+    };
+    picture = wide;
+    const costs = (a: unknown, b: number) => assert(Math.abs(Number(a) - b) < 1e-3, `${a} is not ${b}`);
+    let r = await draw(1990);
+    assertEquals([r.status, r.model, r.asked], ["ready", "gemini-nano-banana-3", [1, 0]]);
+    costs(r.dollars, 0.0521);
+    for (const [year, state, dollars] of [[1991, "busy", 0.0307], [1992, "empty", 0.0322], [1993, "lost", 0.1307]] as const) {
+      gemini = state;
+      r = await draw(year);
+      assertEquals([r.status, r.model, r.asked], ["ready", "gpt-image-2.6-sunburst", [1, 1]], state);
+      costs(r.dollars, dollars);
+    }
+    // Both down: free, and no try is used up, even in Garage where a small question was paid for first.
+    gemini = "busy"; imageStatus = 429;
+    r = await draw(1994);
+    assertEquals([r.status, r.attempts, Number(r.dollars), r.asked], ["queued", 0, 0, [1, 1]]);
+    r = await draw(1995, 0);
+    assertEquals([r.status, r.attempts, r.asked], ["queued", 0, [1, 1]]);
+    gemini = "good"; imageStatus = 200;
+    // A picture that was turned down goes to the other maker, and back to Gemini if that one is down.
+    checks = { ...GOOD, view: "no" };
+    await draw(1996); await draw(1997);
+    checks = { ...GOOD };
+    r = await draw(1996);
+    assertEquals([r.status, r.model, r.asked], ["ready", "gpt-image-2.6-sunburst", [0, 1]]);
+    imageStatus = 429;
+    r = await draw(1997);
+    assertEquals([r.status, r.model, r.asked], ["ready", "gemini-nano-banana-3", [1, 1]]);
+    imageStatus = 200;
+    // Garage: the windshield is darkened only if the cabin shows through.
+    picture = block(1024, 1024, 150, 200, 700, 600);
+    assertEquals((await draw(1998, 0)).asked, [1, 0]);
+    seeThrough = true;
+    r = await draw(1999, 0);
+    assertEquals([r.status, r.model, r.asked], ["ready", "gemini-nano-banana-3", [2, 0]]);
+    Deno.env.delete("GEMINI_API_KEY");
   });
   await t.step("the app's own keys can't reach any of it", async () => {
     for (const role of ["anon", "authenticated"]) {

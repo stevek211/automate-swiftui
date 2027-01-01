@@ -1,4 +1,4 @@
-// Reads the picture OpenAI returns, checks its transparency, and places the car the same way every time.
+// Reads the picture the model returns, checks its transparency, and places the car the same way every time.
 // Plain code, no libraries: Edge Functions allow little CPU time, and zlib is built in.
 
 export interface Pixels { width: number; height: number; data: Uint8Array } // RGBA
@@ -43,11 +43,16 @@ export async function decodePNG(file: Uint8Array): Promise<Pixels> {
   if (raw.length < (row + 1) * height) throw new Error("the picture is cut short");
   const data = new Uint8Array(row * height);
   for (let y = 0; y < height; y++) {
-    const from = y * (row + 1), filter = raw[from], to = y * row, up = to - row;
-    for (let x = 0; x < row; x++) {
-      const a = x >= 4 ? data[to + x - 4] : 0, b = y ? data[up + x] : 0, c = x >= 4 && y ? data[up + x - 4] : 0;
-      const guess = filter === 0 ? 0 : filter === 1 ? a : filter === 2 ? b : filter === 3 ? (a + b) >> 1 : paeth(a, b, c);
-      data[to + x] = raw[from + 1 + x] + guess;
+    // One loop per filter: Gemini's pictures have 4 million pixels, and this is most of the work.
+    const from = y * (row + 1), filter = raw[from], to = y * row, end = to + row;
+    const line = raw.subarray(from + 1, from + 1 + row), up = y ? data.subarray(to - row, to) : new Uint8Array(row);
+    if (filter === 0) data.set(line, to);
+    else if (filter === 2) for (let x = 0; x < row; x++) data[to + x] = line[x] + up[x];
+    else {
+      for (let x = 0; x < 4; x++) data[to + x] = line[x] + (filter === 1 ? 0 : filter === 3 ? up[x] >> 1 : up[x]);
+      if (filter === 1) for (let i = to + 4, x = 4; i < end; i++, x++) data[i] = line[x] + data[i - 4];
+      else if (filter === 3) for (let i = to + 4, x = 4; i < end; i++, x++) data[i] = line[x] + ((data[i - 4] + up[x]) >> 1);
+      else for (let i = to + 4, x = 4; i < end; i++, x++) data[i] = line[x] + paeth(data[i - 4], up[x], up[x - 4]);
     }
   }
   return { width, height, data };
@@ -153,6 +158,18 @@ export function placeCar(from: Pixels, car: Box, canvas = CANVAS): Pixels {
     }
   }
   return { width, height, data };
+}
+
+/// Fades a soft shadow out before the edge of the picture. Gemini's can be wider than the picture, and would end in a straight line.
+export function fadeEdges({ width, height, data }: Pixels): Pixels {
+  const out = data.slice(), side = 50, bottom = 25;
+  for (let y = 0, i = 3; y < height; y++) {
+    for (let x = 0; x < width; x++, i += 4) {
+      const near = Math.min(x / side, (width - 1 - x) / side, (height - 1 - y) / bottom);
+      if (near < 1 && out[i] < 200) out[i] *= near; // the car itself is solid
+    }
+  }
+  return { width, height, data: out };
 }
 
 /// On light gray, for the checking model: some models see transparent as black.
