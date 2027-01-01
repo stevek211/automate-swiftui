@@ -127,6 +127,8 @@ struct LearnSearchIndex {
         case .paragraph(let text), .callout(let text): return [Passage(text, 1)]
         case .figure(_, let caption): return [Passage(caption, 1)]
         case .bullets(let items), .numbered(let items): return items.map { Passage($0, 1) }
+        case .questions(let items): return items.flatMap { [Passage($0.question, 3), Passage($0.answer, 1)] }
+        case .carStatus: return []
         case .diveDeeper(let title, let blocks): return [Passage(title, 3)] + blocks.flatMap { passages($0) }
         }
     }

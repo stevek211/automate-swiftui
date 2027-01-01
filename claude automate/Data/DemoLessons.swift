@@ -1,7 +1,7 @@
 import Foundation
 
 enum DemoLessons {
-    static let all: [InteractiveLesson] = [engine, brakes, suspension, battery]
+    static let all: [InteractiveLesson] = [engine, oilChange, brakes, suspension, battery]
 
     static func lesson(id: String) -> InteractiveLesson? {
         all.first { $0.id == id }
@@ -188,10 +188,70 @@ enum DemoLessons {
             This is called a misfire. Ease off the gas and get it checked right away, because it can damage \
             other parts.
             """),
+        ]
+    )
+
+    static let oilChange = InteractiveLesson(
+        id: "oil-change",
+        title: "Why change your oil?",
+        subtitle: "An oil change replaces worn-out oil so it can keep protecting your engine.",
+        readTimeMinutes: 2,
+        blocks: [
+            // The figure explains each view itself.
+            .figure(.oilChange, caption: ""),
+            .carStatus(topicId: "oil"),
+
+            .heading("At the shop"),
+            .paragraph("Ask: **“What’s the total with parts, labor and fees?”**"),
+            .questions([
+                LessonQuestion(
+                    question: "What am I paying for?",
+                    answer: "Usually fresh oil, a new oil filter and the labor. Ask for a price breakdown before approving any extra work."
+                ),
+                LessonQuestion(
+                    question: "Do I need a new air filter?",
+                    answer: """
+                    An oil change normally includes an oil filter. The engine and cabin air filters are separate. \
+                    Ask to see their condition before paying for either.
+                    """,
+                    lastDoneTopicId: "cabin-filter"
+                ),
+                LessonQuestion(
+                    question: "Do I need an engine flush?",
+                    answer: """
+                    A flush is an extra cleaning service, and most cars don’t need one. Check whether your owner’s \
+                    manual calls for it, then ask what problem it would solve and what it costs.
+                    """
+                ),
+            ]),
+
+            .heading("Common questions"),
+            .questions([
+                LessonQuestion(
+                    question: "Can I just add more oil?",
+                    answer: "A top-off replaces missing oil. It leaves the used oil behind. Check the dipstick and only add oil if the level is low."
+                ),
+                LessonQuestion(
+                    question: "Does low oil life mean I’m running low?",
+                    answer: """
+                    No. The oil life percentage on your dashboard tells you an oil change is coming up. Check the \
+                    dipstick to see how much oil is in the engine.
+                    """
+                ),
+                LessonQuestion(
+                    question: "Do I need full synthetic oil?",
+                    answer: """
+                    It depends on your car. Your owner’s manual lists the thickness, such as 0W-20, and the \
+                    specification the oil must meet. Ask for oil that matches both and compare the prices.
+                    """
+                ),
+                LessonQuestion(
+                    question: "How do I compare prices?",
+                    answer: "Ask two shops for an itemized total for the same oil, filter, labor and fees. Have them list any extra work separately."
+                ),
+            ]),
         ],
-        relatedSystemName: "Engine",
-        relatedTitle: "Engine parts and common issues",
-        relatedSubtitle: "Components, warning signs and service schedule"
+        shortcutHeading: "At the shop"
     )
 
     static let brakes = InteractiveLesson(

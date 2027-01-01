@@ -78,11 +78,15 @@ struct LearnTopic: Identifiable, Hashable {
 }
 
 enum LearnTopicCatalog {
+    static func topic(id: String) -> LearnTopic? {
+        (systems + routineCare + spendLess + deepDives).first { $0.id == id }
+    }
+
     // MARK: 01 How your car works
 
     static let systems: [LearnTopic] = [
         LearnTopic(id: "sys-engine", title: "Engine", icon: "learn-sys-engine",
-                   carSystemName: "Engine", lessonId: "engine-basics", applies: .combustion),
+                   lessonId: "engine-basics", applies: .combustion),
         LearnTopic(id: "sys-motor", title: "Electric Motor", systemSymbol: "bolt.car",
                    applies: .electric, inGeneric: false),
         LearnTopic(id: "sys-brakes", title: "Brakes", icon: "learn-sys-brakes", carSystemName: "Brakes",
@@ -101,7 +105,7 @@ enum LearnTopicCatalog {
 
     static let routineCare: [LearnTopic] = [
         LearnTopic(id: "oil", title: "Oil Change", subtitle: "Every 5k–7k mi", cost: "$85-100",
-                   icon: "learn-care-oil", articlePrefix: "oil change", applies: .combustion,
+                   icon: "learn-care-oil", articlePrefix: "oil change", lessonId: "oil-change", applies: .combustion,
                    keywords: ["oil change", "engine oil", "oil and filter", "oil & filter"],
                    excludes: ["transmission", "differential", "transfer", "fluid"],
                    categories: ["oil"]),

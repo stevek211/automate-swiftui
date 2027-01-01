@@ -276,6 +276,36 @@ enum EngineArtwork {
         drawPiston(ctx, f, ink, pin: pin, angle: a, showPin: true)
     }
 
+    /// The same cylinder with the bottom of the crankcase cut off at `sumpTop`, so
+    /// an oil pan can sit under it. No gas or spark: the oil lesson is about the metal.
+    static let sumpTop = -38.0
+
+    static func drawOpenCylinder(_ ctx: GraphicsContext, _ f: EngineFrame, angle: Double) {
+        let ink = inks
+        let a = K.wrap720(angle)
+        let pin = K.pinHeight(angle: a)
+
+        var cut = ctx
+        cut.clip(to: Path(f.box(-C.blockHalf - 20, sumpTop, C.blockHalf + 20, C.coverTop + 4)))
+        cut.fill(f.place(disc(C.crankcaseRadius - 3)), with: .color(ink.hollow))
+        cut.fill(Path(f.box(-hb - 2, 30, hb + 2, deck)), with: .color(ink.hollow))
+        drawHead(cut, f, ink)
+        for intake in [true, false] {
+            drawValve(cut, f, ink, x: intake ? -seatX : seatX,
+                      lift: intake ? K.intakeLift(angle: a) : K.exhaustLift(angle: a),
+                      tint: intake ? EngineDrawing.intakeColor : EngineDrawing.exhaustColor)
+            drawCam(cut, f, ink, intake: intake, angle: a)
+        }
+        // Drawn as at angle 0, so there's no spark and no glow on the crown.
+        drawPlug(cut, f, ink, angle: 0)
+        drawBlock(cut, f, ink)
+
+        ctx.fill(Path(f.box(-30, pin - C.skirtBelowPin + 3, 30, pin + 4)), with: .color(ink.mid))
+        drawCrank(ctx, f, ink, turn: a * .pi / 180)
+        drawRod(ctx, f, ink, cp: K.crankPin(angle: a), pin: pin)
+        drawPiston(ctx, f, ink, pin: pin, angle: 0, showPin: true)
+    }
+
     private static func drawCrank(_ ctx: GraphicsContext, _ f: EngineFrame, _ ink: Inks, turn: Double) {
         let web = f.place(web, turn: turn)
         ctx.fill(web, with: .linearGradient(Gradient(colors: [ink.light, ink.mid]),

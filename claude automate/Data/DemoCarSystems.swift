@@ -3,31 +3,6 @@ import Foundation
 extension DemoData {
     static let carSystems: [CarSystem] = [
         CarSystem(
-            id: UUID(), name: "Engine", category: .basics,
-            description: "The heart of your car — converts fuel into motion.",
-            iconName: "engine.combustion.fill",
-            overview: "Your engine is an internal combustion machine that converts fuel into mechanical energy through controlled explosions.",
-            components: [
-                SystemComponent(name: "Pistons", description: "Move up and down in cylinders to create power"),
-                SystemComponent(name: "Spark Plugs", description: "Ignite the fuel-air mixture at precisely the right moment"),
-                SystemComponent(name: "Camshaft", description: "Opens and closes valves in sync with pistons"),
-                SystemComponent(name: "Oil Pump", description: "Circulates oil to keep everything lubricated"),
-                SystemComponent(name: "Timing Belt/Chain", description: "Synchronizes the crankshaft and camshaft rotation"),
-            ],
-            howItWorks: [
-                "Intake: Air and fuel are drawn into the cylinder",
-                "Compression: The piston compresses the mixture",
-                "Power: Spark plug ignites the mixture, forcing the piston down",
-                "Exhaust: Burned gases are pushed out through the exhaust valve",
-            ],
-            commonIssues: [
-                CommonIssue(name: "Check Engine Light", symptoms: ["Dashboard warning light", "Rough idle", "Reduced power"], causes: ["Loose gas cap", "O2 sensor", "Catalytic converter"], estimatedCost: "$0–$500+"),
-                CommonIssue(name: "Misfiring", symptoms: ["Rough idle", "Hesitation on acceleration", "Poor fuel economy"], causes: ["Worn spark plugs", "Faulty ignition coil", "Fuel injector issue"], estimatedCost: "$80–$400"),
-                CommonIssue(name: "Knocking/Pinging", symptoms: ["Metallic knocking sound", "Loss of power"], causes: ["Wrong fuel octane", "Carbon buildup", "Timing issue"], estimatedCost: "$50–$500"),
-            ],
-            serviceSchedule: ["Oil change every 5,000–7,500 miles", "Spark plugs every 30,000–100,000 miles", "Timing belt every 60,000–100,000 miles"]
-        ),
-        CarSystem(
             id: UUID(), name: "Brakes", category: .basics,
             description: "Your most important safety system — stops your car reliably.",
             iconName: "brake.signal",

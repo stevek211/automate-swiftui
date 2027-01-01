@@ -7,6 +7,28 @@ struct InteractiveLessonView: View {
     @State private var interactedFigures: Set<LessonFigure> = []
 
     var body: some View {
+        ScrollViewReader { proxy in
+            page
+                .toolbar {
+                    if let heading = lesson.shortcutHeading {
+                        ToolbarItem(placement: .topBarTrailing) { shortcut(to: heading, proxy) }
+                    }
+                }
+        }
+    }
+
+    private func shortcut(to heading: String, _ proxy: ScrollViewProxy) -> some View {
+        Button {
+            withAnimation(.snappy) { proxy.scrollTo(heading, anchor: .top) }
+        } label: {
+            Text(heading)
+                .font(.quicksand(.semibold, size: 14))
+                .foregroundStyle(Color.agPrimary)
+        }
+        .accessibilityHint("Scrolls to this section")
+    }
+
+    private var page: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: AGSpacing.xl) {
                 header
@@ -78,6 +100,7 @@ struct InteractiveLessonView: View {
                 .foregroundStyle(Color.agForeground)
                 .padding(.top, AGSpacing.sm)
                 .accessibilityAddTraits(.isHeader)
+                .id(text)
 
         case .paragraph(let text):
             Text(styled(text))
@@ -130,6 +153,14 @@ struct InteractiveLessonView: View {
                     }
                 }
             }
+
+        case .questions(let items):
+            VStack(spacing: AGSpacing.sm) {
+                ForEach(items, id: \.question) { LessonQuestionCard(item: $0) }
+            }
+
+        case .carStatus(let topicId):
+            LessonCarStatus(topicId: topicId)
 
         case .figure(let figure, let caption):
             VStack(alignment: .leading, spacing: AGSpacing.sm) {
@@ -194,6 +225,7 @@ struct InteractiveLessonView: View {
         case .suspensionComparison: SuspensionComparisonFigure(onInteract: interact)
         case .suspensionAssembly3D: SuspensionAssembly3DFigure(onInteract: interact)
         case .battery3D: Battery3DFigure(onInteract: interact)
+        case .oilChange: OilChangeFigure(onInteract: interact)
         }
     }
 

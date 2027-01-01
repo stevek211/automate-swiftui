@@ -60,6 +60,12 @@ struct CylinderLayout {
         frame = EngineFrame(origin: CGPoint(x: rect.midX, y: rect.midY - used / 2 + top * scale), scale: scale)
     }
 
+    /// A whole cylinder placed by a figure that draws more around it.
+    init(frame: EngineFrame) {
+        showHead = true
+        self.frame = frame
+    }
+
     var origin: CGPoint { frame.origin }
     func p(_ x: Double, _ y: Double) -> CGPoint { frame.p(x, y) }
     func len(_ v: Double) -> CGFloat { frame.len(v) }

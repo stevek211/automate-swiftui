@@ -78,6 +78,9 @@ final class EngineClock {
 struct EngineFigureCard<Content: View, Footer: View>: View {
     /// Scrubber range: 360 for crank-only figures, 720 for the full cycle.
     let range: Double
+    /// For figures that scrub through something other than the crankshaft: says where
+    /// it is now, in place of the degrees and the stroke.
+    let progress: ((_ angle: Double) -> String)?
     let onInteract: () -> Void
     let content: (_ angle: Double, _ clock: EngineClock) -> Content
     /// Shown under the controls.
@@ -85,10 +88,12 @@ struct EngineFigureCard<Content: View, Footer: View>: View {
 
     @State private var clock: EngineClock
 
-    init(range: Double = 720, initialAngle: Double = 0, onInteract: @escaping () -> Void = {},
+    init(range: Double = 720, initialAngle: Double = 0, progress: ((_ angle: Double) -> String)? = nil,
+         onInteract: @escaping () -> Void = {},
          @ViewBuilder content: @escaping (_ angle: Double, _ clock: EngineClock) -> Content,
          @ViewBuilder footer: () -> Footer = { EmptyView() }) {
         self.range = range
+        self.progress = progress
         self.onInteract = onInteract
         self.content = content
         self.footer = footer()
@@ -121,7 +126,8 @@ struct EngineFigureCard<Content: View, Footer: View>: View {
     }
 
     private func wrapped(_ angle: Double) -> Double {
-        range == 360 ? EngineKinematics.wrap360(angle) : EngineKinematics.wrap720(angle)
+        let r = angle.truncatingRemainder(dividingBy: range)
+        return r < 0 ? r + range : r
     }
 
     @ViewBuilder
@@ -153,19 +159,25 @@ struct EngineFigureCard<Content: View, Footer: View>: View {
                 in: 0...range
             )
             .tint(Color.agPrimary)
-            .accessibilityLabel("Crankshaft position")
-            .accessibilityValue("\(Int(shown)) degrees")
+            .accessibilityLabel(progress == nil ? "Crankshaft position" : "Progress")
+            .accessibilityValue(progress?(shown) ?? "\(Int(shown)) degrees")
 
-            Text("\(Int(shown))°")
-                .font(.quicksand(.semibold, size: 13))
-                .monospacedDigit()
-                .foregroundStyle(Color.agForeground)
-                .frame(width: 40, alignment: .trailing)
-                .accessibilityHidden(true)
+            if progress == nil {
+                Text("\(Int(shown))°")
+                    .font(.quicksand(.semibold, size: 13))
+                    .monospacedDigit()
+                    .foregroundStyle(Color.agForeground)
+                    .frame(width: 40, alignment: .trailing)
+                    .accessibilityHidden(true)
+            }
         }
 
         HStack {
-            if range == 720 {
+            if let progress {
+                Text(progress(shown))
+                    .font(.quicksand(.semibold, size: 13))
+                    .foregroundStyle(Color.agForeground)
+            } else if range == 720 {
                 let stroke = EngineStroke(angle: angle)
                 HStack(spacing: 6) {
                     Circle()
