@@ -111,10 +111,18 @@ func visit(_ name: String, _ miles: Int, for scheduled: Int) -> ServiceLog { var
 let plan = [svc("Oil & filter change", every: 7_500), svc("Tire rotation", "rotate", every: 7_500), svc("Brake inspection", "inspect", every: 7_500)]
 let oldVisit = [log("Oil & filter change", 22_100), log("Tire rotation", 22_100), log("Brake inspection", 22_100, note: "Not checked")]
 checkNext("nothing logged", next(22_000, plan, []), 22_500)
-checkNext("done early moves on", next(22_000, plan, [visit("Oil & filter change", 22_100, for: 22_500)]), 30_000)
-checkNext("done late moves on once", next(22_000, plan, [visit("Oil & filter change", 27_000, for: 22_500)]), 30_000)
-checkNext("done late doesn't skip the one after", next(23_600, plan, [visit("Oil & filter change", 27_000, for: 22_500)]), 30_000)
-checkNext("a visit saved before this was kept", next(22_000, plan, oldVisit), 30_000)
+// A single line or an unchecked inspection is no longer a completed milestone.
+checkNext("early oil alone leaves other work", next(22_000, plan, [visit("Oil & filter change", 22_100, for: 22_500)]), 22_500)
+checkNext("late oil alone leaves other work", next(22_000, plan, [visit("Oil & filter change", 27_000, for: 22_500)]), 22_500)
+checkNext("legacy unchecked inspection remains due", next(22_000, plan, oldVisit), 22_500)
+for miles in [22_100, 27_000] {
+    let complete = plan.map { entry in
+        var line = visit(entry.name, miles, for: 22_500)
+        if entry.action.isInspection { line.notes = "Checked — all good" }
+        return line
+    }
+    checkNext("all work logged moves on once", next(22_000, plan, complete), 30_000)
+}
 checkNext("only part of it done elsewhere", next(22_000, plan, [log("Oil change", 22_100)]), 22_500)
 checkNext("the last visit's log isn't this one's", next(16_000, plan, oldVisit.map { var l = $0; l.mileage = 15_200; return l }), 22_500)
 checkNext("a setup answer isn't a visit", next(22_000, [plan[0]], [answer("Oil Change", 22_000)]), 22_500)
@@ -237,6 +245,307 @@ ok("next service: everything on record counts from when it was done",
 check("no record still has no due mileage", item(hondaTires, 144_483), .noRecord)
 let savedSchedule = #"{"name":"Tire rotation","action":"rotate","category":"tires","type":"recurring","severeOnly":false,"timing":"dashboard"}"#
 ok("older saved schedules load", (try? JSONDecoder().decode(OEMScheduleItemInput.self, from: Data(savedSchedule.utf8)))?.timing == .dashboard)
+
+// Every item in the guide. The schedule is the real one our lookup saved for a 2019 Charger R/T.
+let chargerFile = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("charger-2019.json")
+let charger = Vehicle(id: id, year: 2019, make: "Dodge", model: "Charger", mileage: 79_000, color: "", healthScore: 0,
+                      maintenanceCurrent: 0, maintenanceTotal: 0, usage: [], conditions: [], annualMileage: "10k-15k")
+let chargerFound = try JSONDecoder().decode(CarScheduleService.Found.self, from: Data(contentsOf: chargerFile))
+let chargerItems = AIMaintenanceAnalyzer.analyze(found: chargerFound, vehicle: charger).schedule
+let chargerPlan = ServicePlanBuilder.build(items: chargerItems, currentMileage: 79_000)
+func visit(_ miles: Int, in plan: ServicePlan = chargerPlan) -> ServicePlanMilestone { plan.milestones.first { $0.mileage == miles }! }
+func names(_ items: [ServicePlanItem]) -> Set<String> { Set(items.map { $0.name.lowercased() }) }
+let at80 = visit(80_000), at90 = visit(90_000)
+ok("80,000: \(names(at80.services).sorted())", at80.services.map(\.action) == [.replace, .replace, .rotate, .adjust])
+ok("80,000: 4 services and 7 inspections", at80.summary == "4 services and 7 inspections")
+ok("80,000: \(names(at80.inspections).sorted())", ["brake", "battery", "cooling", "exhaust", "suspension", "tie rod", "rear axle"]
+    .allSatisfy { part in at80.inspections.contains { $0.name.lowercased().contains(part) } })
+ok("the longest distance is said once, on the oil change", at80.items.filter { $0.note?.contains("At most every 10,000 miles") == true }.map(\.name) == ["Oil & filter change"])
+ok("90,000: oil, engine air filter and rotation", at90.services.map(\.action) == [.replace, .replace, .rotate])
+ok("90,000: CV joints, but not the 20,000-mile checks",
+   at90.inspections.contains { $0.name.contains("CV") } && !at90.inspections.contains { $0.name.lowercased().contains("suspension") })
+ok("no all-wheel-drive rows on a rear-wheel-drive car", !chargerItems.contains { $0.name.lowercased().contains("transfer") || $0.name.lowercased().contains("front axle") })
+ok("severe-driving rows stay out", !chargerPlan.milestones.contains { $0.mileage == 4_000 })
+ok("monthly checks go by time", chargerItems.contains { $0.name.lowercased().contains("tire") && $0.timeIntervalText == "Every month" })
+let small = ["parking", "park brake", "battery", "exhaust"]
+ok("nothing small is 'No record'", !ServiceStatus.items(for: charger, schedule: chargerItems, logs: []).contains { item in
+    item.status == .noRecord && small.contains { item.name.lowercased().contains($0) }
+})
+
+// The schedule those owners had before, and the visit they logged from it.
+var oldFound = chargerFound
+oldFound.items = nil; oldFound.format = nil
+let oldItems = AIMaintenanceAnalyzer.analyze(found: oldFound, vehicle: charger).schedule
+let oldPlan = ServicePlanBuilder.build(items: oldItems, currentMileage: 79_000)
+func planned(_ item: ServicePlanItem, _ miles: Int, daysAgo: Double) -> ServiceLog {
+    var l = log(item.name, miles, daysAgo: daysAgo, note: item.action.isInspection ? InspectionNote.good : nil); l.scheduledMileage = miles
+    return l
+}
+enum InspectionNote { static let good = ServiceLog.checkedNotePrefix + "all good" }
+let logged70 = visit(70_000, in: oldPlan).dueItems.map { planned($0, 70_000, daysAgo: 200) }
+let fuller = OEMScheduleItemInput.marking(chargerItems, addedSince: oldItems, on: .now)
+let fullerPlan = ServicePlanBuilder.build(items: fuller, currentMileage: 79_000)
+ok("only the new items are dated", fuller.filter { $0.addedOn != nil }.count == chargerItems.count - oldItems.count)
+ok("a past visit still counts as complete", {
+    let shown = ServiceStatus.asLogged(visit(70_000, in: fullerPlan), logs: logged70)
+    return ServiceStatus.servicedCount(shown, logs: logged70) == shown.dueItems.count && shown.dueItems.count == logged70.count
+}())
+let loose70 = logged70.map { l in var l = l; l.scheduledMileage = nil; return l }
+ok("so does one logged without its mileage", ServiceStatus.visitsDone(fullerPlan.milestones, logs: loose70) == ServiceStatus.visitsDone(oldPlan.milestones, logs: loose70)
+    && ServiceStatus.visitsDone(fullerPlan.milestones, logs: loose70).contains(70_000))
+let logged80 = visit(80_000, in: fullerPlan).dueItems.map { planned($0, 80_000, daysAgo: 0) }
+ok("a new visit counts every item", ServiceStatus.servicedCount(ServiceStatus.asLogged(visit(80_000, in: fullerPlan), logs: logged80), logs: logged80) == 11)
+let again = OEMScheduleItemInput.marking(chargerItems, addedSince: fuller, on: .now.addingTimeInterval(86_400))
+ok("a later refresh keeps the first date", again.map(\.addedOn) == fuller.map(\.addedOn))
+ok("dates survive saving", (try? JSONDecoder().decode([OEMScheduleItemInput].self, from: JSONEncoder().encode(fuller)))?.filter { $0.addedOn != nil }.count == fuller.filter { $0.addedOn != nil }.count)
+
+// Shapes other guides have
+func found(_ items: String, oil: String = #"{"due":"miles","first_miles":5000,"every_miles":5000}"#) -> [OEMScheduleItemInput] {
+    let json = #"{"source":"carmaker","label":null,"guides":{},"format":2,"services":{"engine_oil":\#(oil)},"items":[\#(items)]}"#
+    return AIMaintenanceAnalyzer.analyze(found: try! JSONDecoder().decode(CarScheduleService.Found.self, from: Data(json.utf8)), vehicle: charger).schedule
+}
+let twoJobs = found(#"{"name":"Sunroof","action":"clean","category":"general","due":"miles","first_miles":10000,"every_miles":10000},{"name":"Sunroof","action":"lubricate","category":"general","due":"miles","first_miles":10000,"every_miles":10000},{"name":"Sunroof","action":"inspect","category":"general","due":"miles","first_miles":10000,"every_miles":10000}"#)
+ok("cleaning, lubricating and checking one part are three items", Set(twoJobs.dropFirst().map(\.name)).count == 2 && twoJobs.count == 4)
+let maybe = ServicePlanBuilder.build(items: found(#"{"name":"Propeller shaft","action":"inspect","category":"suspension","due":"miles","first_miles":5000,"every_miles":5000,"only_for":"AWD"}"#), currentMileage: 0).milestones[0]
+ok("a row for some cars isn't counted as due", maybe.summary == "1 service" && maybe.possibleInspections.first?.note == "Only for: AWD")
+ok("'all applicable vehicles' is put in plain words", found(#"{"name":"Sunroof","action":"test","category":"general","due":"miles","first_miles":5000,"every_miles":5000,"only_for":"All Applicable Vehicles"}"#).last?.note == "Only if your car has this")
+let perOil = #"{"name":"Battery","action":"inspect","category":"battery","due":"oil_change","oil_changes":2}"#
+ok("every second oil change", found(perOil).last?.resolvedFirstDueMiles == 10_000)
+ok("even when the dashboard decides the oil", found(perOil, oil: #"{"due":"dashboard_reminder"}"#).last?.resolvedFirstDueMiles == 15_000)
+ok("dashboard codes keep their name", found(#"{"name":"Valve clearance","action":"inspect","category":"engine","due":"dashboard","when":"4"}"#).last?.when == "Service 4")
+ok("no mileage is made up", found(#"{"name":"Fuel filter","action":"inspect","category":"filters","due":"unknown"}"#).last?.timing == .unknown)
+ok("a one-time item happens once", ServicePlanBuilder.build(items: found(#"{"name":"Belt","action":"replace","category":"belts","due":"miles","first_miles":40000,"every_miles":null,"one_time":true}"#), currentMileage: 0)
+    .milestones.filter { $0.items.contains { $0.name == "Belt" } }.map(\.mileage) == [40_000])
+
+
+let boundaries: [(Int, Int, MileageGauge.State, Int)] = [
+    (47_230, 0, .upcoming, 2770), (49_499, 0, .upcoming, 501),
+    (49_500, 0, .soon, 500), (49_999, 0, .soon, 1), (50_000, 0, .due, 0),
+    (50_001, 0, .overdue, 1), (50_420, 0, .overdue, 420),
+    (47_230, 30, .outdated, 2770), (50_420, 30, .overdue, 420),
+    (49_500, 31, .soon, 500), (50_000, 30, .due, 0), (47_230, 29, .upcoming, 2770)
+]
+for (miles, days, state, delta) in boundaries {
+    let gauge = MileageGauge(current: miles, start: 45_000, target: 50_000, age: days)!
+    ok("gauge \(miles) age \(days)", gauge.state == state && gauge.miles == delta &&
+       abs(gauge.fraction - min(1, Double(miles - 45_000) / 5000)) < 0.00001)
+}
+ok("missing target", MileageGauge(current: 1, start: 0, target: nil, age: nil) == nil)
+ok("invalid interval", MileageGauge(current: 1, start: 2, target: 2, age: nil)?.fraction == 0)
+ok("before interval", MileageGauge(current: 1, start: 2, target: 3, age: nil)?.fraction == 0)
+func book(_ vehicle: Vehicle, _ entries: [OEMScheduleItemInput], _ lines: [ServiceLog] = []) -> LogbookSchedule {
+    LogbookSchedule(plan: ServicePlanBuilder.build(items: entries, currentMileage: vehicle.mileage),
+                    entries: entries, vehicle: vehicle, logs: lines)
+}
+var tracked = car(50_420)
+tracked.serviceTrackingStart = 47_230
+tracked.mileageUpdatedAt = Date(timeIntervalSince1970: 1_780_000_000)
+let restored = try JSONDecoder().decode(Vehicle.self, from: JSONEncoder().encode(tracked))
+let tire = svc("Tire rotation", "rotate", every: 5000)
+let checks = [svc("Battery", "inspect", every: 5000), svc("Hoses", "check", every: 5000)]
+let work = [oil, tire]
+let untouched = book(restored, work)
+ok("restart preserves timestamp and overdue milestone", restored.mileageUpdatedAt == tracked.mileageUpdatedAt &&
+   untouched.upcomingMilestones.first?.mileage == 50_000 && untouched.intervalStart == 45_000)
+ok("unknown history starts at saved mileage", book(car(50_420), work).upcomingMilestones.first?.mileage == 55_000)
+ok("exact boundary", book(car(50_000), work).upcomingMilestones.first?.mileage == 50_000)
+ok("no inspection", untouched.upcomingMilestones.first?.summary == "2 services")
+ok("one inspection", book(tracked, work + [checks[0]]).upcomingMilestones.first?.summary == "2 services and 1 inspection")
+ok("multiple inspections", book(tracked, checks).upcomingMilestones.first?.summary == "2 inspections")
+let nextVisit = book(tracked, [oil, svc("Spark plugs", every: 5000), svc("Lights", "test", every: 5000)] + checks)
+ok("next service names replacements", nextVisit.upcomingMilestones.first?.nextServiceSummary == "2 replacements and 3 inspections")
+ok("next service excludes conditional checks", maybe.nextServiceSummary == "1 replacement")
+ok("next service keeps mixed work together", at80.nextServiceSummary == "4 services and 7 inspections")
+let partial = [visit("Battery", 50_420, for: 50_000), visit("Hoses", 50_420, for: 50_000)]
+var results = partial
+results[0].notes = "Checked — needs attention"
+results[1].notes = ServiceLog.notCheckedNote
+let saved = try JSONDecoder().decode([ServiceLog].self, from: JSONEncoder().encode(results))
+let outstanding = book(restored, checks, saved)
+ok("an unchecked inspection stays in history and comes up next time", outstanding.records[50_000]?.map(\.notes) == results.map(\.notes)
+   && outstanding.upcomingMilestones.first?.mileage == 55_000
+   && Set(outstanding.upcomingMilestones.first?.items.map(\.name) ?? []) == ["Battery", "Hoses"])
+for scan in [false, true] {
+    var line = log("Oil Change", 50_420)
+    line.isFromReceiptScan = scan
+    let partialBook = book(tracked, work, [line])
+    ok("partial, scan \(scan)", partialBook.upcomingMilestones.first?.items.map(\.name) == ["Tire rotation"])
+    let repeatBook = book(tracked, [oil], [line])
+    ok("late recurring service", repeatBook.upcomingMilestones.first?.mileage == 55_420 && repeatBook.intervalStart == 50_420)
+    line.vehicleId = UUID()
+    ok("other car ignored", book(tracked, [oil], [line]).upcomingMilestones.first?.mileage == 50_000)
+}
+ok("early repeat", book(tracked, [oil], [visit(oil.name, 49_700, for: 50_000)]).upcomingMilestones.first?.mileage == 54_700)
+ok("no dashboard countdown", book(tracked, [svc("Oil", timing: .dashboard)]).upcomingMilestones.isEmpty)
+let timed = svc("Brake fluid", months: 12)
+ok("known time limit", ServiceStatus.timeDue(timed, logs: [log("Brake fluid", 1000, daysAgo: 400)]))
+ok("no assumed deadline", !ServiceStatus.timeDue(timed, logs: []))
+ok("flush label", ServiceAction.normalize("Flush").displayText == "FLUSH")
+
+// Feed recognized rows to the app's receipt parser, then project its confirmed lines.
+let receiptRows = [["Mission Auto"], ["Mileage 50,420"], ["Oil & filter change", "$89.00"],
+                   ["RECOMMENDED / NOT PERFORMED"], ["Tire rotation"], ["Total paid", "$89.00"]]
+let parsedReceipt = ReceiptParser.parse(receiptRows.map { columns in
+    ReceiptRow(cells: columns.enumerated().map { i, text in
+        ReceiptRow.Cell(text: text, midX: i == 0 ? 0.2 : 0.9, height: 0.03)
+    })
+})
+let scanned = parsedReceipt.services.map { service in
+    var line = log(service.name, parsedReceipt.mileage ?? 0)
+    line.cost = service.cost ?? 0
+    line.isFromReceiptScan = true
+    return line
+}
+ok("receipt leaves recommended rotation due", parsedReceipt.mileage == 50_420 &&
+   scanned.reduce(0) { $0 + $1.cost } == 89 &&
+   book(tracked, work, scanned).upcomingMilestones.first?.items.map(\.name) == ["Tire rotation"])
+ok("replacement counts as service", book(tracked, [oil]).upcomingMilestones.first?.summary == "1 service")
+ok("unconfirmed mileage is an estimate", unconfirmedOil.isMileageEstimate)
+ok("estimated milestone at odometer does not become due", book(car(100_000), civic).upcomingMilestones.first?.mileage == 105_000)
+
+let legacyPartial = book(car(50_420), work, [visit(oil.name, 50_010, for: 50_000)])
+ok("known legacy partial visit remains due", legacyPartial.upcomingMilestones.first?.mileage == 50_000 &&
+    legacyPartial.upcomingMilestones.first?.items.map(\.name) == ["Tire rotation"])
+let fixed = [svc("First check", "inspect", first: 45_000, type: "one_time"),
+             svc("Valve clearance", "adjust", first: 50_000, type: "one_time"),
+             svc("Spark plugs", first: 55_000, type: "one_time")]
+ok("fixed interval starts at prior milestone", book(tracked, fixed).intervalStart == 45_000)
+ok("fixed milestone stays fixed after late work", book(tracked, fixed, [visit("Valve clearance", 50_420, for: 50_000)]).upcomingMilestones.first?.mileage == 55_000)
+ok("fixed milestone stays fixed after early work", book(car(49_000), fixed, [visit("Valve clearance", 49_000, for: 50_000)]).upcomingMilestones.first?.mileage == 55_000)
+
+// Moving on from a logged visit, on the real Charger schedule
+func dodge(_ miles: Int) -> Vehicle { var v = charger; v.mileage = miles; v.serviceTrackingStart = 79_000; return v }
+func chargerVisit(_ items: [ServicePlanItem], at miles: Int, for scheduled: Int, unchecked: Set<String> = []) -> [ServiceLog] {
+    items.map { item in
+        var line = visit(item.name, miles, for: scheduled)
+        if item.action.isInspection { line.notes = unchecked.contains(item.name) ? ServiceLog.notCheckedNote : InspectionNote.good }
+        return line
+    }
+}
+func chargerBook(_ miles: Int, _ lines: [ServiceLog]) -> LogbookSchedule { book(dodge(miles), chargerItems, lines) }
+let allChecks = Set(at80.inspections.map(\.name))
+for miles in [80_000, 95_000] {
+    let moved = chargerBook(miles, chargerVisit(at80.dueItems, at: 80_000, for: 80_000, unchecked: allChecks))
+    ok("unchecked inspections don't hold 80,000 open, at \(miles)", moved.upcomingMilestones.first?.mileage == 90_000
+       && names(moved.upcomingMilestones[0].dueItems) == names(at90.dueItems))
+    ok("they stay 'Not checked' in its history, at \(miles)",
+       moved.records[80_000]?.filter { $0.notes == ServiceLog.notCheckedNote }.count == allChecks.count)
+}
+let noRotation = chargerBook(80_000, chargerVisit(at80.dueItems.filter { $0.name != "Tire rotation" }, at: 80_000, for: 80_000, unchecked: allChecks))
+ok("a removed service is still due", noRotation.upcomingMilestones.first?.mileage == 80_000
+   && noRotation.upcomingMilestones.first?.dueItems.map(\.name) == ["Tire rotation"])
+for (done, due) in [(80_420, 90_000), (79_700, 89_700), (81_000, 90_000), (79_000, 89_000)] {
+    let first = chargerVisit(at80.dueItems, at: done, for: 80_000)
+    let after = chargerBook(done, first)
+    ok("done at \(done): one visit at \(due)", after.upcomingMilestones.first?.mileage == due
+       && names(after.upcomingMilestones[0].dueItems) == names(at90.dueItems) && after.upcomingMilestones[0].dueItems.count == at90.dueItems.count
+       && after.upcomingMilestones[1].mileage >= due + 9_000)
+    ok("in the guide's order, from \(done)", after.upcomingMilestones[0].services.map(\.name) == at90.services.map(\.name))
+    // Logging that visit closes all of it, and the guide's 90,000 isn't left behind.
+    let second = chargerBook(due + 200, first + chargerVisit(after.upcomingMilestones[0].dueItems, at: due + 200, for: due, unchecked: ["CV joints"]))
+    ok("then it closes, from \(done)", (second.upcomingMilestones.first?.mileage ?? 0) >= 99_000)
+    let later = chargerBook(95_000, first + chargerVisit(after.upcomingMilestones[0].dueItems, at: due + 200, for: due))
+    ok("and is in the history once, from \(done)", later.completedMilestones.filter { (85_000...95_000).contains($0.mileage) }.map(\.mileage) == [due])
+}
+let far = chargerBook(82_500, chargerVisit(at80.dueItems, at: 82_500, for: 80_000))
+ok("far apart stays two visits", far.upcomingMilestones.prefix(2).map(\.mileage) == [90_000, 92_500])
+ok("the guide's own close visits stay apart", book(car(4_000), [svc("Oil", every: 5_000), svc("Belt", first: 5_500, type: "one_time")])
+    .upcomingMilestones.prefix(2).map(\.mileage) == [5_000, 5_500])
+// A one-time job and an "only if" one, logged with a visit that was moved a little earlier
+let mixed = [svc("Oil", every: 10_000), svc("Belt", first: 90_000, type: "one_time")]
+let oilEarly = visit("Oil", 79_700, for: 80_000)
+let both90 = book(dodge(79_700), mixed, [oilEarly])
+ok("a one-time job joins the visit", both90.upcomingMilestones.first?.mileage == 89_700 && both90.upcomingMilestones[0].items.count == 2)
+ok("and isn't asked for again", book(dodge(89_700), mixed, [oilEarly, visit("Oil", 89_700, for: 89_700), visit("Belt", 89_700, for: 89_700)])
+    .upcomingMilestones.allSatisfy { !$0.items.contains { $0.name == "Belt" } })
+var onlyIf = svc("Filter", every: 10_000); onlyIf.conditional = true; onlyIf.note = "Only if dusty"
+ok("an 'only if' job doesn't hold a visit open", book(dodge(79_700), [mixed[0], onlyIf], [oilEarly]).upcomingMilestones.first?.mileage == 89_700)
+// Checked last time, not this time
+let hoses = svc("Hoses", "inspect", every: 10_000)
+func hosesAt(_ miles: Int, _ note: String) -> ServiceLog { var l = visit("Hoses", miles, for: miles); l.notes = note; return l }
+ok("checked at 70,000 but not at 80,000: next is 90,000", book(dodge(80_000), [hoses], [hosesAt(70_000, InspectionNote.good), hosesAt(80_000, ServiceLog.notCheckedNote)])
+    .upcomingMilestones.first?.mileage == 90_000)
+
+// Overdue work is listed once, in one visit
+func overdueVisits(_ b: LogbookSchedule, at miles: Int) -> [ServicePlanMilestone] { b.upcomingMilestones.filter { $0.mileage <= miles } }
+var neverOil = answer("Oil Change", 0); neverOil.notes = ServiceLog.neverDoneNote
+let oilOnce = chargerBook(79_000, [neverOil])
+ok("oil never changed is overdue once", overdueVisits(oilOnce, at: 79_000).map(\.mileage) == [10_000]
+   && oilOnce.upcomingMilestones[0].dueItems.map(\.name) == ["Oil & filter change"])
+ok("and not due again 1,000 miles later", oilOnce.upcomingMilestones[1].mileage == 80_000
+   && !oilOnce.upcomingMilestones[1].items.contains { $0.category == "oil" }
+   && oilOnce.upcomingMilestones[2].mileage == 90_000 && oilOnce.upcomingMilestones[2].items.contains { $0.category == "oil" })
+for miles in [90_000, 95_000, 99_500, 115_000] {
+    let missed = chargerBook(miles, [])
+    let late = overdueVisits(missed, at: miles)
+    ok("nothing logged by \(miles): one visit to catch up", late.map(\.mileage) == [80_000]
+       && Set(late[0].dueItems.map { $0.name + $0.action.rawValue }).count == late[0].dueItems.count
+       && names(late[0].dueItems).isSuperset(of: names(at80.dueItems + at90.dueItems)))
+    let caught = chargerBook(miles, chargerVisit(late[0].dueItems, at: miles, for: 80_000))
+    ok("logging it clears all of it, at \(miles)", overdueVisits(caught, at: miles).isEmpty)
+    let record = caught.completedMilestones.first { $0.mileage == 80_000 }!
+    ok("and the history lists all of it, at \(miles)",
+       ServiceStatus.servicedCount(record, logs: caught.records[80_000]!) == late[0].dueItems.count && record.dueItems.count == late[0].dueItems.count)
+}
+let skipsOil = chargerBook(95_000, chargerVisit(overdueVisits(chargerBook(95_000, []), at: 95_000)[0].dueItems.filter { $0.category != "oil" }, at: 95_000, for: 80_000))
+ok("only what wasn't done stays overdue", overdueVisits(skipsOil, at: 95_000).flatMap(\.dueItems).map(\.category) == ["oil"])
+let lateBelt = [svc("Oil", every: 10_000), svc("Belt", first: 90_000, type: "one_time")]
+let beltVisit = overdueVisits(book(dodge(95_000), lateBelt), at: 95_000)
+ok("a missed one-time job joins it", beltVisit.map(\.mileage) == [80_000] && beltVisit[0].items.count == 2)
+ok("and isn't asked for again once done", book(dodge(95_000), lateBelt, [visit("Oil", 95_000, for: 80_000), visit("Belt", 95_000, for: 80_000)])
+    .upcomingMilestones.allSatisfy { $0.mileage > 95_000 && !$0.items.contains { $0.name == "Belt" } })
+ok("nothing overdue: nothing changes", chargerBook(79_000, []).upcomingMilestones.prefix(2).map(\.summary)
+   == ["4 services and 7 inspections", "3 services and 5 inspections"])
+
+// Home and the logbook agree about missed visits
+func home(_ v: Vehicle, _ entries: [OEMScheduleItemInput], _ lines: [ServiceLog] = []) -> [MaintenanceItem] { ServiceStatus.items(for: v, schedule: entries, logs: lines) }
+func overdueNames(_ items: [MaintenanceItem]) -> [String] { items.filter { $0.status == .overdue }.map(\.name).sorted() }
+func agree(_ what: String, _ v: Vehicle, _ entries: [OEMScheduleItemInput], _ lines: [ServiceLog] = []) {
+    let book = LogbookSchedule(vehicle: v, entries: LogbookSchedule.entries(for: v, in: entries), logs: lines)
+    let items = home(v, entries, lines)
+    let late = book.upcomingMilestones.flatMap(\.dueItems).filter { ($0.dueMileage ?? .max) < v.mileage }.map(\.name).sorted()
+    let same = ServiceStatus.next(in: items)?.mileage == book.upcomingMilestones.first?.mileage && overdueNames(items) == late
+    ok("Home = logbook: \(what)", same)
+    if !same { print("     Home \(ServiceStatus.next(in: items)?.mileage ?? -1) \(overdueNames(items)) | logbook \(book.upcomingMilestones.first?.mileage ?? -1) \(late)") }
+}
+var aviator = car(55_000); aviator.serviceTrackingStart = 49_000
+let aviatorItems = [svc("Oil & filter change", every: 12_500), svc("Cabin air filter", every: 25_000), svc("Tire rotation", "rotate", every: 12_500),
+                    svc("Brake inspection", "inspect", every: 12_500), svc("Engine air filter", every: 18_500)]
+let missed50 = home(aviator, aviatorItems)
+ok("missed 50,000: Home says it was due at 50,000", ServiceStatus.next(in: missed50)?.mileage == 50_000)
+ok("missed 50,000: its 4 services are overdue, the others aren't",
+   overdueNames(missed50) == ["Brake inspection", "Cabin air filter", "Oil & filter change", "Tire rotation"])
+ok("a missed service can be answered", missed50.filter { $0.isMissed == true }.count == 4)
+let book55 = book(aviator, aviatorItems)
+ok("missed 50,000 is only on the overdue card", book55.upcomingMilestones.first?.mileage == 50_000 && !book55.completedMilestones.contains { $0.mileage >= 49_000 })
+ok("visits from before the car was added stay", book55.completedMilestones.map(\.mileage) == [12_500, 18_500, 25_000, 37_000, 37_500])
+let logged50 = book55.upcomingMilestones[0].dueItems.map { item -> ServiceLog in
+    var line = visit(item.name, 55_000, for: 50_000); if item.action.isInspection { line.notes = InspectionNote.good }; return line
+}
+ok("logging it clears Home", overdueNames(home(aviator, aviatorItems, logged50)).isEmpty)
+ok("and puts it in Previous Services", book(aviator, aviatorItems, logged50).completedMilestones.last?.mileage == 50_000)
+var added = car(55_000); added.serviceTrackingStart = 55_000
+ok("nothing is overdue for a car just added", overdueNames(home(added, aviatorItems)).isEmpty && home(added, aviatorItems).contains { $0.status == .noRecord })
+var addedAt50 = car(50_000); addedAt50.serviceTrackingStart = 50_000
+ok("added right at 50,000: to check, not overdue", home(addedAt50, aviatorItems).allSatisfy { $0.isMissed != true && $0.status != .overdue })
+for miles in stride(from: 79_000, through: 149_000, by: 2_500) {
+    agree("charger \(miles), nothing logged", dodge(miles), chargerItems)
+    agree("charger \(miles), oil never", dodge(miles), chargerItems, [neverOil])
+    agree("charger \(miles), 80,000 done", dodge(miles), chargerItems, miles < 80_000 ? [] : chargerVisit(at80.dueItems, at: 80_000, for: 80_000))
+    agree("charger \(miles), 80,000 unchecked", dodge(miles), chargerItems, miles < 80_000 ? [] : chargerVisit(at80.dueItems, at: 80_000, for: 80_000, unchecked: allChecks))
+    if miles >= 90_000 {
+        agree("charger \(miles), 90,000 unchecked after a checked 80,000", dodge(miles), chargerItems,
+              chargerVisit(at80.dueItems, at: 80_000, for: 80_000) + chargerVisit(at90.dueItems, at: 90_000, for: 90_000, unchecked: Set(at90.inspections.map(\.name))))
+    }
+    let first = chargerBook(miles, []).upcomingMilestones[0]
+    agree("charger \(miles), caught up", dodge(miles), chargerItems, first.mileage > miles ? [] : chargerVisit(first.dueItems, at: miles, for: first.mileage))
+    agree("charger \(miles), all but oil", dodge(miles), chargerItems, first.mileage > miles ? [] : chargerVisit(first.dueItems.filter { $0.category != "oil" }, at: miles, for: first.mileage))
+}
+for miles in stride(from: 49_000, through: 120_000, by: 1_700) {
+    var v = aviator; v.mileage = miles
+    agree("aviator \(miles)", v, aviatorItems)
+    agree("aviator \(miles), loose oil", v, aviatorItems, [log("Oil change", 49_000)])
+}
 
 print(failures == 0 ? "\nAll passed" : "\n\(failures) failed")
 exit(failures == 0 ? 0 : 1)

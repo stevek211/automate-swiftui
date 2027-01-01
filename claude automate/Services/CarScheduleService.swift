@@ -12,6 +12,33 @@ enum CarScheduleService {
         let label: String?
         let guides: [String: String] // model year → link
         let services: [String: Service]
+        /// Everything else the guide asks for. nil from a server that doesn't send it yet.
+        var items: [GuideItem]? = nil
+        /// How thoroughly the guide was read. Below `fullFormat`, `items` is missing.
+        var format: Int? = nil
+    }
+
+    /// From this format on, a schedule lists every item in the guide.
+    static let fullFormat = 2
+
+    /// One row of the carmaker's guide that the main services don't already say.
+    struct GuideItem: Decodable {
+        let name: String
+        let action: String
+        var service: String? = nil
+        let category: String
+        let due: String // "miles" | "months" | "oil_change" | "dashboard" | "unknown"
+        var first_miles: Int? = nil
+        var every_miles: Int? = nil
+        var one_time: Bool? = nil
+        var first_months: Int? = nil
+        var every_months: Int? = nil
+        /// Due at every oil change (1), every second one (2), and so on.
+        var oil_changes: Int? = nil
+        var when: String? = nil
+        var severe_only: Bool? = nil
+        var only_for: String? = nil
+        var if_needed: String? = nil
     }
 
     struct Service: Decodable {
@@ -30,6 +57,8 @@ enum CarScheduleService {
         /// Where an oil mileage comes from when the guide has no plain "change it every N miles":
         /// "guide_check" | "guide_math" | "years" | "typical". See find_schedule.py.
         var basis: String? = nil
+        /// Set when the guide asks for something other than the usual ("replace" the drive belt).
+        var action: String? = nil
         let sources: [String]?
     }
 
@@ -102,6 +131,9 @@ enum CarScheduleService {
         var note: String? = nil
         var typicalMileageNote: String? = nil
         var rangeMiles: [Int]? = nil
+        var conditional: Bool? = nil
+        var fromGuide: Bool? = nil
+        var when: String? = nil
     }
 
     /// Our service keys in the order they're listed, with the app's names.
@@ -123,6 +155,86 @@ enum CarScheduleService {
     ]
 
     static func items(from found: Found, vehicle: Vehicle) -> [Item] {
+        // Severe-driving rows are saved with the schedule but not listed: they only apply to some
+        // owners, and the logbook has no place for them yet.
+        let rows = (found.items ?? []).filter { $0.severe_only != true }
+        var main = mainServices(from: found, vehicle: vehicle)
+        // A main service we couldn't settle gives way to the guide's own row for it.
+        func settles(_ row: GuideItem) -> Bool { row.service != nil && row.only_for == nil && row.due != "unknown" }
+        for row in rows where settles(row) {
+            guard let name = known.first(where: { $0.key == row.service })?.name else { continue }
+            if row.service == "engine_oil" {
+                guard let index = main.firstIndex(where: { $0.name == name }), found.services["engine_oil"]?.due != "miles",
+                      row.due == "miles", let miles = row.every_miles, miles > 0 else { continue }
+                main[index] = Item(name: name, action: "replace", category: "oil", type: "recurring", firstMiles: miles, everyMiles: miles)
+            } else {
+                main.removeAll { $0.name.hasPrefix(name) && $0.timing == .unknown }
+            }
+        }
+        let oil = main.first { $0.category == "oil" && $0.action == "replace" }
+        var taken = Set(main.map { nameKey($0.name, $0.action) })
+        let extras = rows.filter { $0.service != "engine_oil" }.map { row in
+            var item = guideItem(row, oil: oil, vehicle: vehicle)
+            // The same part can be both cleaned and adjusted. Logs go by name, so each needs its own.
+            if !taken.insert(nameKey(item.name, item.action)).inserted, item.conditional != true {
+                item = item.renamed("\(item.name) \(ServiceAction.normalize(item.action).kind.lowercased())")
+                taken.insert(nameKey(item.name, item.action))
+            }
+            return item
+        }
+        return main + extras
+    }
+
+    private static func nameKey(_ name: String, _ action: String) -> String {
+        "\(name.lowercased())|\(ServiceAction.normalize(action).isInspection)"
+    }
+
+    private static func guideItem(_ row: GuideItem, oil: Item?, vehicle: Vehicle) -> Item {
+        func sentence(_ text: String) -> String { text.prefix(1).uppercased() + text.dropFirst() }
+        let condition = row.only_for.map { text in
+            let lower = text.lowercased()
+            // Words that only mean "some cars have this part".
+            if ["if equipped", "all applicable vehicles", "applicable vehicles", "where fitted", "if so equipped", "if fitted"].contains(lower) {
+                return "Only if your car has this"
+            }
+            return ["if ", "only ", "for ", "when "].contains(where: lower.hasPrefix) ? sentence(text) : "Only for: \(text)"
+        }
+        let note = [condition, row.if_needed.map(sentence)].compactMap { $0 }.joined(separator: ". ")
+        var item = Item(name: sentence(row.name), action: row.action, category: row.category, type: "recurring",
+                        note: note.isEmpty ? nil : note, conditional: condition == nil ? nil : true, fromGuide: true)
+        switch row.due {
+        case "oil_change":
+            // Lands on the same visits as the oil change we show, whatever its mileage is based on.
+            let count = max(1, row.oil_changes ?? 1)
+            if let every = oil?.everyMiles ?? oil?.firstMiles {
+                item.everyMiles = every * count
+                item.firstMiles = count == 1 ? oil?.firstMiles ?? every : every * count
+                return item.firstMiles == item.everyMiles ? item : item.typed("recurring_after_first")
+            }
+            item.when = count == 1 ? "At every oil change" : "At every \(count) oil changes"
+            return unsure(item)
+        case "miles":
+            guard let first = row.first_miles ?? row.every_miles, first > 0 else { return unsure(item) }
+            item.firstMiles = first
+            guard row.one_time != true, let every = row.every_miles, every > 0 else { return item.typed("one_time") }
+            item.everyMiles = every
+            return first == every ? item : item.typed("recurring_after_first")
+        case "months":
+            guard let every = row.every_months ?? row.first_months, every > 0 else { return unsure(item) }
+            item.firstMonths = row.first_months
+            item.everyMonths = every
+            return item
+        default:
+            item.when = row.when.map { text in
+                // Honda's dashboard shows a code: "B", "4".
+                text.count <= 2 ? "Service \(text.uppercased())" : sentence(text)
+            }
+            item.timing = row.due == "dashboard" ? .dashboard : .unknown
+            return item
+        }
+    }
+
+    private static func mainServices(from found: Found, vehicle: Vehicle) -> [Item] {
         known.compactMap { entry in
             let service = found.services[entry.key]
             // Every car with an engine gets an oil change with a mileage, whatever the lookup found.
@@ -140,7 +252,7 @@ enum CarScheduleService {
                 note = "Only for cars with: \(equipment)"
             }
             func item(_ type: String) -> Item {
-                Item(name: name, action: entry.action, category: entry.category, type: type, note: note)
+                Item(name: name, action: service.action ?? entry.action, category: entry.category, type: type, note: note)
             }
             switch service.due {
             case "miles":
@@ -148,7 +260,9 @@ enum CarScheduleService {
                 let advice = switch service.basis {
                 case "guide_check": "Check the oil life and change the oil if needed. Go sooner if your dashboard tells you to"
                 case "typical": typicalOilNote(for: vehicle, dashboardDecides: service.dashboard_reminder == true)
-                default: service.dashboard_reminder == true ? "Your dashboard may remind you sooner" : nil as String?
+                // Said once, on the oil change: work due at the same mileage goes along with it.
+                default: service.dashboard_reminder == true && (entry.key == "engine_oil" || service.every_miles != found.services["engine_oil"]?.every_miles)
+                    ? dashboardNote(every: service.one_time == true ? nil : service.every_miles) : nil as String?
                 }
                 // Honda and Acura: every such mileage comes from dealers, and says so.
                 let isHonda = ["honda", "acura"].contains(vehicle.make.lowercased())
@@ -187,6 +301,11 @@ enum CarScheduleService {
                 return unsure(item("recurring"))
             }
         }
+    }
+
+    /// The guide sets a longest distance and lets the dashboard ask sooner, so the mileage isn't a target.
+    private static func dashboardNote(every miles: Int?) -> String {
+        (miles.map { "At most every \($0.formatted()) miles. " } ?? "") + "Go sooner if your dashboard tells you to"
     }
 
     /// The one service we never leave out. Used when nothing gives a mileage; its note says so.
@@ -239,6 +358,18 @@ enum CarScheduleService {
         // The label must never be lost, even if a page list came back empty.
         if pages.isEmpty, let label = found.label { return [OEMScheduleSource(type: found.source, name: label, url: nil, label: label)] }
         return pages
+    }
+}
+
+private extension CarScheduleService.Item {
+    func typed(_ type: String) -> Self { copy(name: name, type: type) }
+    func renamed(_ name: String) -> Self { copy(name: name, type: type) }
+
+    private func copy(name: String, type: String) -> Self {
+        .init(name: name, action: action, category: category, type: type, firstMiles: firstMiles, everyMiles: everyMiles,
+              firstMonths: firstMonths, everyMonths: everyMonths, timing: timing, note: note,
+              typicalMileageNote: typicalMileageNote, rangeMiles: rangeMiles,
+              conditional: conditional, fromGuide: fromGuide, when: when)
     }
 }
 

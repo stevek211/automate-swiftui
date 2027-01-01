@@ -24,18 +24,18 @@ enum InspectionState: CaseIterable, Equatable {
     }
 }
 
-/// Colors for the Log Service sheet (Figma: Log Service · Refresh).
+/// Colors for the Log Service sheet (Figma: Log Service).
 private enum LogSheetStyle {
     static var label: Color { Color.theme.mutedText }
     static var placeholder: Color { Color.theme.mutedText.opacity(0.85) }
     static var outline: Color { Color.theme.border }
-    static var itemFill: Color { Color.theme.background }
+    static var itemFill: Color { Color(hex: "F7F7F5") }
     static var disabledFill: Color { Color.theme.surfaceAlt }
     static var green: Color { Color.theme.brandDeep }
     static var greenFill: Color { Color.theme.success.opacity(0.13) }
     // No palette token matches these, so they're fixed design colors.
-    static let attention = Color(hex: "934229")
-    static let attentionFill = Color(hex: "FBE6D9")
+    static let inspectionFill = Color(hex: "EFF6F3")
+    static let attention = Color(hex: "955714")
 }
 
 private struct PendingServiceItemRemoval: Identifiable, Equatable {
@@ -51,8 +51,9 @@ private struct PendingServiceItemRemoval: Identifiable, Equatable {
 
 // MARK: - Log Milestone Sheet
 
-/// The "Log Service" sheet (Figma: Log Service · Refresh).
-/// Each service item has its own cost; Total Cost is their running sum.
+/// The "Log Service" sheet (Figma: Log Service).
+/// Each service has its own cost; Total Cost is their running sum. Parts that were only looked at
+/// sit together under "Multi-point inspection" and have a result instead of a cost.
 struct LogMilestoneSheet: View {
     let milestone: ServicePlanMilestone
     let vehicle: Vehicle
@@ -71,6 +72,8 @@ struct LogMilestoneSheet: View {
     @State private var removedItemIDs: Set<UUID> = []
     /// "If needed" items the user says were done. They start out, so nobody logs one by accident.
     @State private var addedConditionalIDs: Set<UUID> = []
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var inspectionsOpen = false
     @State private var customItems: [String] = []
     /// Cost typed for each service item, keyed by `costKey(for:)`.
     @State private var itemCostTexts: [String: String] = [:]
@@ -121,11 +124,6 @@ struct LogMilestoneSheet: View {
             }
         }
         .animation(Self.resizeAnimation, value: pendingRemoval)
-        .onAppear {
-            for item in milestone.inspections {
-                inspectionStates[item.id] = .notChecked
-            }
-        }
         .modifier(AnimatedSheetHeight(height: sheetHeight))
         .presentationDragIndicator(.hidden)
         .photosPicker(isPresented: $showPhotoPicker, selection: $photoItem, matching: .images)
@@ -189,7 +187,7 @@ struct LogMilestoneSheet: View {
                 ScrollView {
                     formContent
                         .padding(.horizontal, 20)
-                        .padding(.top, 22)
+                        .padding(.top, 20)
                         .padding(.bottom, 44)
                         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { newHeight in
                             // The first measurement sets the opening size, so it isn't animated.
@@ -207,6 +205,13 @@ struct LogMilestoneSheet: View {
                 .scrollDismissesKeyboard(.interactively)
                 // Only scrolls once the form is taller than the sheet can get.
                 .scrollBounceBehavior(.basedOnSize)
+                // Opening the inspections brings them up, so their choices are on screen.
+                .onChange(of: inspectionsOpen) { _, open in
+                    guard open == true else { return }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                        withAnimation(.easeOut(duration: 0.25)) { proxy.scrollTo(Self.inspectionsID, anchor: UnitPoint(x: 0.5, y: 0.027)) }
+                    }
+                }
                 .onChange(of: focusedField) { _, field in
                     guard let field else { return }
                     // Wait for the keyboard, then scroll only if the field is hidden
@@ -244,9 +249,9 @@ struct LogMilestoneSheet: View {
     private var dragHandle: some View {
         Capsule()
             .fill(Color.theme.borderStrong)
-            .frame(width: 40, height: 4)
+            .frame(width: 38, height: 4)
             .frame(maxWidth: .infinity)
-            .frame(height: 23)
+            .frame(height: 24)
     }
 
     private var visitName: String { title ?? "\(milestone.mileage.formatted()) mi service" }
@@ -256,10 +261,9 @@ struct LogMilestoneSheet: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("LOG SERVICE")
                     .font(.quicksand(.bold, size: 11))
-                    .tracking(1.25)
-                    .foregroundStyle(LogSheetStyle.label)
+                                        .foregroundStyle(LogSheetStyle.label)
                 Text(visitName)
-                    .font(.quicksand(.semibold, size: 22))
+                    .font(.quicksand(.bold, size: 21))
                     .foregroundStyle(ServicePlanPalette.textPrimary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
@@ -267,7 +271,7 @@ struct LogMilestoneSheet: View {
             .frame(maxWidth: .infinity, alignment: .leading)
 
             Button { dismiss() } label: {
-                Image("logservice-icon-close")
+                Image("logbook-icon-close")
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
@@ -277,8 +281,7 @@ struct LogMilestoneSheet: View {
             .accessibilityLabel("Close")
         }
         .padding(.horizontal, 20)
-        .frame(minHeight: 57)
-        .padding(.bottom, 1)
+        .frame(minHeight: 60)
         .overlay(alignment: .bottom) { divider }
     }
 
@@ -291,7 +294,7 @@ struct LogMilestoneSheet: View {
     // MARK: - Form Content
 
     private var formContent: some View {
-        VStack(alignment: .leading, spacing: 28) {
+        VStack(alignment: .leading, spacing: 20) {
             VStack(alignment: .leading, spacing: 14) {
                 dateAndMileageRow
                 if showDatePicker { datePicker }
@@ -305,53 +308,51 @@ struct LogMilestoneSheet: View {
     // MARK: Date + Mileage
 
     private var dateAndMileageRow: some View {
-        HStack(alignment: .top, spacing: 12) {
+        HStack(alignment: .top, spacing: 14) {
             labeledField("Date") {
                 Button {
                     focusedField = nil
                     withAnimation(Self.resizeAnimation) { showDatePicker.toggle() }
                 } label: {
-                    HStack(spacing: 9) {
-                        Image("logservice-icon-calendar")
-                            .foregroundStyle(LogSheetStyle.label)
-                            .frame(width: 16, height: 17)
-                        Text(selectedDate.formatted(.dateTime.month(.abbreviated).day().year()))
-                            .font(.quicksand(.medium, size: 16))
-                            .foregroundStyle(ServicePlanPalette.textPrimary)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-                    }
-                    .outlinedInput(active: showDatePicker)
+                    Text(selectedDate.formatted(.dateTime.month(.abbreviated).day().year()))
+                        .font(.quicksand(.medium, size: 15))
+                        .foregroundStyle(ServicePlanPalette.textPrimary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .outlinedInput(active: showDatePicker)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Date, \(selectedDate.formatted(date: .long, time: .omitted))")
             }
 
             labeledField("Mileage *", focusing: .mileage) {
-                HStack(spacing: 9) {
+                HStack(spacing: 4) {
                     TextField(
                         "",
                         text: $serviceMileageText,
-                        prompt: Text("Enter miles")
-                            .font(.quicksand(.regular, size: 16))
+                        prompt: Text(serviceMileageText.isEmpty ? "Enter miles" : "") // a hidden hint would still take its width
+                            .font(.quicksand(.regular, size: 15))
                             .foregroundStyle(LogSheetStyle.placeholder)
                     )
                     .mileageCommas($serviceMileageText)
-                    .font(.quicksand(.medium, size: 16))
+                    .font(.quicksand(.medium, size: 15))
                     .foregroundStyle(ServicePlanPalette.textPrimary)
                     .keyboardType(.numberPad)
                     .textFieldStyle(.plain)
                     .monospacedDigit()
                     .focused($focusedField, equals: .mileage)
                     .accessibilityLabel("Mileage, required")
-                    Text("mi")
-                        .font(.quicksand(.medium, size: 14))
-                        .foregroundStyle(LogSheetStyle.label)
+                    // "80,000 mi": the unit follows the number once there is one.
+                    .fixedSize(horizontal: !serviceMileageText.isEmpty, vertical: false)
+                    if !serviceMileageText.isEmpty {
+                        Text("mi")
+                            .font(.quicksand(.medium, size: 15))
+                            .foregroundStyle(ServicePlanPalette.textPrimary)
+                    }
                 }
                 .outlinedInput(active: focusedField == .mileage)
                 .id(LogSheetField.mileage)
             }
-            .frame(width: 168)
         }
     }
 
@@ -373,11 +374,11 @@ struct LogMilestoneSheet: View {
             TextField(
                 "",
                 text: $shop,
-                prompt: Text("e.g. Jiffy Lube")
-                    .font(.quicksand(.regular, size: 16))
+                prompt: Text("Enter shop name")
+                    .font(.quicksand(.regular, size: 15))
                     .foregroundStyle(LogSheetStyle.placeholder)
             )
-            .font(.quicksand(.medium, size: 16))
+            .font(.quicksand(.medium, size: 15))
             .foregroundStyle(ServicePlanPalette.textPrimary)
             // Shop names are proper nouns: autocorrect flags them and its
             // replacement popovers swallow the next tap.
@@ -486,16 +487,13 @@ struct LogMilestoneSheet: View {
         Button(action: editCosts) {
             HStack(spacing: 10) {
                 Text("Total cost")
-                    .font(.quicksand(.semibold, size: 16))
+                    .font(.quicksand(.semibold, size: 17))
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Text("$\(formattedAmount(totalCost))")
-                    .font(.quicksand(.bold, size: 21))
+                    .font(.quicksand(.bold, size: 19))
                     .monospacedDigit()
                     .contentTransition(.numericText())
                     .animation(.easeOut(duration: 0.15), value: totalCost)
-                Image("logservice-icon-edit")
-                    .foregroundStyle(LogSheetStyle.label)
-                    .frame(width: 14, height: 14)
             }
             .foregroundStyle(ServicePlanPalette.textPrimary)
             .frame(minHeight: 32)
@@ -521,12 +519,12 @@ struct LogMilestoneSheet: View {
     private var saveButton: some View {
         Button { save() } label: {
             Text("Save service")
-                .font(.quicksand(.semibold, size: 17))
-                .foregroundStyle(canSave ? .white : LogSheetStyle.placeholder)
+                .font(.quicksand(.bold, size: 17))
+                .foregroundStyle(canSave ? .white : LogSheetStyle.label)
                 .frame(maxWidth: .infinity)
-                .frame(height: 50)
-                .background(canSave ? ServicePlanPalette.textPrimary : LogSheetStyle.disabledFill)
-                .clipShape(RoundedRectangle(cornerRadius: 16))
+                .frame(height: 47)
+                .background(canSave ? LogSheetStyle.green : LogSheetStyle.disabledFill)
+                .clipShape(RoundedRectangle(cornerRadius: 14))
         }
         // Not .plain: that fades a disabled button on top of its grey.
         .buttonStyle(ScaleButtonStyle())
@@ -535,95 +533,72 @@ struct LogMilestoneSheet: View {
 
     // MARK: - Services Completed
 
+    private static let inspectionsID = "inspections"
+
+    private var hasWork: Bool { !visibleServices.isEmpty || !customItems.isEmpty }
+
     private var servicesCompletedSection: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text("Services completed")
-                .font(.quicksand(.bold, size: 18))
-                .foregroundStyle(ServicePlanPalette.textPrimary)
-                .accessibilityAddTraits(.isHeader)
+        VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Services completed")
+                    .font(.quicksand(.bold, size: 18))
+                    .foregroundStyle(ServicePlanPalette.textPrimary)
+                    .accessibilityAddTraits(.isHeader)
 
-            Text(visibleCostKeys.isEmpty
-                 ? "You can save this visit without any items."
-                 : "Remove any work that wasn’t done.")
-                .font(.quicksand(.medium, size: 14))
-                .foregroundStyle(LogSheetStyle.label)
+                Text(hasWork ? "Remove any work that wasn’t done."
+                     : listedInspections.isEmpty ? "You can save this visit without any items." : "Mark what was checked.")
+                    .font(.quicksand(.medium, size: 14))
+                    .foregroundStyle(LogSheetStyle.label)
+            }
+            .padding(.bottom, 5)
 
-            ForEach(visibleReplacements) { milestoneRow($0, kind: "Replacement") }
-            // "Do it" items (perform, rotate, clean, adjust). Listed as done, like
-            // replacements; the user removes any that weren't done.
-            ForEach(visibleServices) { milestoneRow($0, kind: "Service") }
-            ForEach(visibleInspections) { item in
-                milestoneRow(item, kind: "Inspection") { inspectionChoices(for: item) }
+            // Listed as done; the user removes any that weren't.
+            ForEach(visibleServices) { item in
+                itemCard(item.name, kind: item.action.kind, category: item.category, action: item.action, costKey: costKey(for: item)) {
+                    pendingRemoval = PendingServiceItemRemoval(name: item.name, source: .milestone(item.id))
+                }
             }
             ForEach(customItems, id: \.self) { name in
-                itemCard(name, kind: "Other", category: "", costKey: customCostKey(name)) {
+                itemCard(name, kind: "Other", category: "", action: nil, costKey: customCostKey(name)) {
                     pendingRemoval = PendingServiceItemRemoval(name: name, source: .custom(name))
                 }
             }
+            if !listedInspections.isEmpty { inspectionSection }
             ForEach(openConditionals) { conditionalCard($0) }
 
             addAnotherItem
         }
-        .padding(.top, 4)
     }
 
     // MARK: Item Cards
 
-    private func milestoneRow<Extra: View>(
-        _ item: ServicePlanItem,
-        kind: String,
-        @ViewBuilder extra: () -> Extra = { EmptyView() }
-    ) -> some View {
-        itemCard(item.name, kind: kind, category: item.category, costKey: costKey(for: item), onRemove: {
-            pendingRemoval = PendingServiceItemRemoval(name: item.name, source: .milestone(item.id))
-        }, extra: extra)
-    }
-
     /// One service: icon, kind and name, its cost, and the remove button.
-    private func itemCard<Extra: View>(
-        _ name: String,
-        kind: String,
-        category: String,
-        costKey: String,
-        onRemove: @escaping () -> Void,
-        @ViewBuilder extra: () -> Extra = { EmptyView() }
+    private func itemCard(
+        _ name: String, kind: String, category: String, action: ServiceAction?, costKey: String, onRemove: @escaping () -> Void
     ) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 9) {
-                Image(categoryIcon(name: name, category: category))
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(kind)
-                        .font(.quicksand(.medium, size: 12))
-                        .foregroundStyle(LogSheetStyle.label)
-                    Text(name)
-                        .font(.quicksand(.semibold, size: 15))
-                        .foregroundStyle(ServicePlanPalette.textPrimary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityElement(children: .combine)
-                costField(key: costKey, name: name)
-                removeButton(name: name, action: onRemove)
+        HStack(spacing: 10) {
+            ServiceItemIconView(name: name, category: category, action: action)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(kind)
+                    .font(.quicksand(.medium, size: 12))
+                    .foregroundStyle(LogSheetStyle.label)
+                Text(name)
+                    .font(.quicksand(.bold, size: 14))
+                    .foregroundStyle(ServicePlanPalette.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .frame(minHeight: 44)
-            extra()
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
+            costField(key: costKey, name: name)
+            removeButton(name: name, action: onRemove)
         }
         .padding(.horizontal, 12)
-        .padding(.vertical, 11)
-        .background(LogSheetStyle.itemFill, in: RoundedRectangle(cornerRadius: 16))
+        .padding(.vertical, 8)
+        .frame(minHeight: 57)
+        .background(LogSheetStyle.itemFill, in: RoundedRectangle(cornerRadius: 14))
     }
 
-    /// The three icons in the design: a drop for oil, a disc for brakes and tires, tools for the rest.
-    private func categoryIcon(name: String, category: String) -> String {
-        switch ServiceItemIcon.asset(name: name, category: category) {
-        case "service-icon-oil": return "logservice-icon-category-drop"
-        case "service-icon-brakes", "service-icon-tire": return "logservice-icon-category-disc"
-        default: return "logservice-icon-category-tools"
-        }
-    }
-
-    /// "$ 0.00" cost input for one item. The text never shrinks: "9,999.99" fits, and longer amounts scroll.
+    /// "$ 0.00" cost input for one item. The box widens for amounts over "999.99".
     private func costField(key: String, name: String) -> some View {
         let text = Binding(
             get: { itemCostTexts[key] ?? "" },
@@ -634,10 +609,10 @@ struct LogMilestoneSheet: View {
         return HStack(spacing: 4) {
             Text("$")
                 .font(.quicksand(.medium, size: 14))
-                .foregroundStyle(LogSheetStyle.label)
+                .foregroundStyle(ServicePlanPalette.textPrimary)
                 .fixedSize()
             TextField("", text: text, prompt: Text("0.00").foregroundStyle(ServicePlanPalette.textPrimary))
-                .font(.quicksand(.semibold, size: 15))
+                .font(.quicksand(.semibold, size: 14))
                 .foregroundStyle(ServicePlanPalette.textPrimary)
                 .multilineTextAlignment(.trailing)
                 .keyboardType(.decimalPad)
@@ -645,8 +620,8 @@ struct LogMilestoneSheet: View {
                 .focused($focusedField, equals: field)
                 .costCommas(text)
         }
-        .padding(.horizontal, 9)
-        .frame(width: 112, height: 38)
+        .padding(.horizontal, 14)
+        .frame(width: text.wrappedValue.count > 6 ? 108 : 84, height: 37)
         .outlined(radius: 10, active: focusedField == field)
         .contentShape(Rectangle())
         .onTapGesture { focusedField = field }
@@ -657,65 +632,129 @@ struct LogMilestoneSheet: View {
 
     private func removeButton(name: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image("logservice-icon-remove")
+            Image("logbook-icon-remove")
                 .foregroundStyle(LogSheetStyle.label)
-                .padding(.trailing, 12)
+                .padding(.trailing, 13)
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         // The tap area runs to the edge of the card.
         .padding(.trailing, -12)
+        .padding(.vertical, -4)
         .accessibilityLabel("Remove \(name)")
     }
 
-    // MARK: Inspection Result
+    // MARK: Multi-point Inspection
 
-    private func inspectionChoices(for item: ServicePlanItem) -> some View {
-        // The design's widths, scaled to the card so all three fit on narrower phones.
-        GeometryReader { proxy in
-            let unit = (proxy.size.width - 10) / 328
-            HStack(spacing: 5) {
-                inspectionChoice(.notChecked, for: item).frame(width: 107 * unit)
-                inspectionChoice(.allGood, for: item).frame(width: 88 * unit)
-                inspectionChoice(.needsAttention, for: item).frame(width: 133 * unit)
+    private var showsInspections: Bool { listedInspections.count == 1 || inspectionsOpen }
+
+    /// "3 of 7 checked · 1 needs attention"
+    private var inspectionSummary: String {
+        let states = listedInspections.map { inspectionStates[$0.id] ?? .notChecked }
+        let checked = states.filter { $0 != .notChecked }.count
+        let attention = states.filter { $0 == .needsAttention }.count
+        if checked == states.count && attention == 0 { return "\(checked) of \(checked) checked · All good" }
+        return "\(checked) of \(states.count) checked" + (attention == 0 ? "" : " · \(attention) need\(attention == 1 ? "s" : "") attention")
+    }
+
+    private var inspectionSection: some View {
+        VStack(alignment: .leading, spacing: 11) {
+            if listedInspections.count > 1 {
+                Button {
+                    focusedField = nil
+                    withAnimation(Self.resizeAnimation) { inspectionsOpen = !showsInspections }
+                } label: {
+                    HStack(spacing: 10) {
+                        Image("logbook-icon-checklist")
+                            .frame(width: 22)
+                            .accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Multi-point inspection")
+                                .font(.quicksand(.bold, size: 15))
+                                .foregroundStyle(ServicePlanPalette.textPrimary)
+                            Text(inspectionSummary)
+                                .font(.quicksand(.semibold, size: 13))
+                                .foregroundStyle(LogSheetStyle.green)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        Image(showsInspections ? "logbook-icon-up" : "logbook-icon-down")
+                            .padding(.trailing, 3)
+                            .accessibilityHidden(true)
+                    }
+                    .foregroundStyle(ServicePlanPalette.teal)
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: 62)
+                    .background(LogSheetStyle.inspectionFill, in: RoundedRectangle(cornerRadius: 14))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint(showsInspections ? "Hides the list" : "Shows the list")
+                .id(Self.inspectionsID)
+            }
+
+            if showsInspections {
+                VStack(alignment: .leading, spacing: 13) {
+                    ForEach(listedInspections) { item in
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text(item.name)
+                                .font(.quicksand(.bold, size: 14))
+                                .foregroundStyle(ServicePlanPalette.textPrimary)
+                                .fixedSize(horizontal: false, vertical: true)
+                            if let note = item.note { ServiceItemNote(text: note) }
+                            inspectionChoices(for: item)
+                        }
+                    }
+                }
+                .padding(.bottom, 6)
+                .transition(.opacity)
             }
         }
-        .frame(height: 44)
+    }
+
+    @ViewBuilder
+    private func inspectionChoices(for item: ServicePlanItem) -> some View {
+        if typeSize.isAccessibilitySize {
+            VStack(spacing: 6) {
+                ForEach(InspectionState.allCases, id: \.choiceTitle) { inspectionChoice($0, for: item) }
+            }
+        } else {
+            // The design's widths, scaled so all three fit on narrower phones.
+            GeometryReader { proxy in
+                let unit = proxy.size.width / 346
+                HStack(spacing: 0) {
+                    inspectionChoice(.notChecked, for: item).frame(width: 111 * unit)
+                    inspectionChoice(.allGood, for: item).frame(width: 96 * unit)
+                    inspectionChoice(.needsAttention, for: item).frame(width: 139 * unit)
+                }
+            }
+            .frame(height: 34)
+            .background(LogSheetStyle.itemFill, in: RoundedRectangle(cornerRadius: 10))
+        }
     }
 
     private func inspectionChoice(_ option: InspectionState, for item: ServicePlanItem) -> some View {
         let selected = (inspectionStates[item.id] ?? .notChecked) == option
-        let colors: (text: Color, fill: Color) = switch option {
-        case _ where !selected: (LogSheetStyle.label, .white)
-        case .notChecked: (.white, ServicePlanPalette.textPrimary)
-        case .allGood: (LogSheetStyle.green, LogSheetStyle.greenFill)
-        case .needsAttention: (LogSheetStyle.attention, LogSheetStyle.attentionFill)
+        let fill: Color = switch option {
+        case .notChecked: ServicePlanPalette.textPrimary
+        case .allGood: LogSheetStyle.green
+        case .needsAttention: LogSheetStyle.attention
         }
         return Button {
             inspectionStates[item.id] = option
         } label: {
-            HStack(spacing: 5) {
-                if selected && option == .allGood {
-                    Image("logservice-icon-check")
-                        .frame(width: 12, height: 9)
-                }
-                Text(option.choiceTitle)
-                    .font(.quicksand(selected ? .bold : .medium, size: 13))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-            }
-            .foregroundStyle(colors.text)
-            .frame(maxWidth: .infinity)
-            .frame(height: 40)
-            .background(colors.fill, in: RoundedRectangle(cornerRadius: 11))
-            .overlay {
-                if !selected {
-                    RoundedRectangle(cornerRadius: 11).strokeBorder(LogSheetStyle.outline, lineWidth: 1)
-                }
-            }
-            .frame(height: 44)
-            .contentShape(Rectangle())
+            Text(option.choiceTitle)
+                .font(.quicksand(selected ? .bold : .medium, size: 12))
+                .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+                .minimumScaleFactor(0.7)
+                .foregroundStyle(selected ? .white : LogSheetStyle.label)
+                .frame(maxWidth: .infinity)
+                .frame(minHeight: typeSize.isAccessibilitySize ? 48 : 34)
+                .background(selected ? fill : .clear, in: RoundedRectangle(cornerRadius: 10))
+                // Taller tap area than the 34pt control, without moving anything.
+                .padding(.vertical, 5)
+                .contentShape(Rectangle())
+                .padding(.vertical, -5)
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(item.name), \(option.choiceTitle)")
@@ -727,7 +766,7 @@ struct LogMilestoneSheet: View {
     private func conditionalCard(_ item: ServicePlanItem) -> some View {
         HStack(spacing: 8) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("Only if needed")
+                Text(item.fromGuide ? "If it applies · \(item.action.kind)" : "Only if needed")
                     .font(.quicksand(.semibold, size: 12))
                     .foregroundStyle(LogSheetStyle.label)
                 Text(item.name)
@@ -812,7 +851,7 @@ struct LogMilestoneSheet: View {
                         Text("Add")
                             .font(.quicksand(.semibold, size: 15))
                             .foregroundStyle(canAddItem ? LogSheetStyle.green : LogSheetStyle.label)
-                            .frame(width: 72, height: 48)
+                            .frame(width: 72, height: 43)
                             .background(
                                 canAddItem ? LogSheetStyle.greenFill : LogSheetStyle.itemFill,
                                 in: RoundedRectangle(cornerRadius: 12)
@@ -963,7 +1002,7 @@ struct LogMilestoneSheet: View {
 
     /// Keys of every item still in the sheet; removed items drop out of the total.
     private var visibleCostKeys: [String] {
-        (visibleReplacements + visibleServices + visibleInspections).map(costKey(for:)) + customItems.map(customCostKey)
+        visibleServices.map(costKey(for:)) + customItems.map(customCostKey)
     }
 
     private var totalCost: Double {
@@ -1024,13 +1063,13 @@ struct LogMilestoneSheet: View {
             ServiceCategory.fromPlanCategory(item.category) ?? .inferred(from: item.name)
         }
 
-        var logs: [ServiceLog] = (visibleReplacements + visibleServices).map { item in
+        var logs: [ServiceLog] = visibleServices.map { item in
             log(item.name, cost: cost(costKey(for: item)), category: category(for: item))
         }
         logs += visibleInspections.map { item in
             // Keep the inspection result with the line, e.g. "Checked — all good".
             let result = (inspectionStates[item.id] ?? .notChecked).label
-            return log(item.name, cost: cost(costKey(for: item)), category: category(for: item), notes: result)
+            return log(item.name, cost: 0, category: category(for: item), notes: result)
         }
         logs += customItems.map { name in
             log(name, cost: cost(customCostKey(name)), category: .inferred(from: name))
@@ -1046,31 +1085,24 @@ struct LogMilestoneSheet: View {
     }
 
     private var completedItemNames: [String] {
-        let milestoneItems = visibleReplacements.map(\.name) + visibleServices.map(\.name) + visibleInspections.map(\.name)
-        return milestoneItems + customItems
+        visibleServices.map(\.name) + visibleInspections.map(\.name) + customItems
     }
 
-    private var visibleReplacements: [ServicePlanItem] {
-        milestone.replacements.filter { !removedItemIDs.contains($0.id) }
-            + milestone.conditionals.filter { addedConditionalIDs.contains($0.id) }
+    /// Work done on this visit, including "if needed" work the owner added.
+    private var visibleServices: [ServicePlanItem] {
+        milestone.services.filter { !removedItemIDs.contains($0.id) }
+            + milestone.possibleServices.filter { addedConditionalIDs.contains($0.id) }
     }
 
     private var openConditionals: [ServicePlanItem] {
-        milestone.conditionals.filter { !addedConditionalIDs.contains($0.id) }
+        milestone.possibleServices.filter { !addedConditionalIDs.contains($0.id) }
     }
 
-    /// Items you look at (inspect, check): logged with the 3 inspection choices.
+    private var listedInspections: [ServicePlanItem] { milestone.inspections + milestone.possibleInspections }
+
+    /// Logged with their result. One that may not apply to this car counts only once it's been checked.
     private var visibleInspections: [ServicePlanItem] {
-        milestone.inspections.filter { Self.isInspection($0.action) && !removedItemIDs.contains($0.id) }
-    }
-
-    /// Items you do (perform, rotate, clean, adjust): logged as done, like replacements.
-    private var visibleServices: [ServicePlanItem] {
-        milestone.inspections.filter { !Self.isInspection($0.action) && !removedItemIDs.contains($0.id) }
-    }
-
-    private static func isInspection(_ action: ServiceAction) -> Bool {
-        action == .inspect || action == .check
+        milestone.inspections + milestone.possibleInspections.filter { (inspectionStates[$0.id] ?? .notChecked) != .notChecked }
     }
 
     private var parsedServiceMileage: Int? {
@@ -1113,10 +1145,10 @@ private extension View {
             }
     }
 
-    /// The 48pt outlined box around the date, mileage, shop and item name.
-    func outlinedInput(radius: CGFloat = 13, active: Bool = false) -> some View {
+    /// The 43pt outlined box around the date, mileage, shop and item name.
+    func outlinedInput(radius: CGFloat = 12, active: Bool = false) -> some View {
         padding(.horizontal, 13)
-            .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: 43, alignment: .leading)
             .outlined(radius: radius, active: active)
             .contentShape(Rectangle())
     }

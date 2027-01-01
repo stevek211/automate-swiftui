@@ -4,7 +4,7 @@ import Foundation
 /// Works out what a car has due from its schedule, its services and its mileage. Nothing here is
 /// saved: every screen asks again, so logging a service or updating the mileage shows at once.
 ///
-/// - Overdue: past the due mileage.
+/// - Overdue: past the due mileage, or the mileage passed after the car was added with nothing logged.
 /// - Due soon: in the last 15% of the interval, or the last 500 miles if that's more.
 /// - No record: a scheduled mileage has passed and we don't know whether it was done.
 /// - On track: everything else.
@@ -15,13 +15,17 @@ enum ServiceStatus {
 
     static func items(for vehicle: Vehicle, schedule: [OEMScheduleItemInput], logs: [ServiceLog], sourceLabel: String? = nil) -> [MaintenanceItem] {
         let logs = logs.filter { $0.vehicleId == vehicle.id }
+        // The logbook decides which visits were missed, so Home can't say anything different.
+        let logbook = LogbookSchedule(vehicle: vehicle, entries: LogbookSchedule.entries(for: vehicle, in: schedule), logs: logs)
+            .dueMileages(at: vehicle.mileage)
         return itemsThatApply(to: vehicle, in: schedule).enumerated().map { index, entry in
-            item(entry, index: index, vehicle: vehicle, logs: logs, advice: advice(for: entry, in: schedule) + (sourceLabel.map { " (\($0).)" } ?? ""))
+            let key = LogbookSchedule.key(entry.name, entry.action)
+            return item(entry, index: index, vehicle: vehicle, logs: logs, planned: (logbook.reached[key], logbook.ahead[key]), advice: advice(for: entry, in: schedule) + (sourceLabel.map { " (\($0).)" } ?? ""))
         }
     }
 
     /// The schedule without services that have no status, or that this owner's driving rules out.
-    private static func itemsThatApply(to vehicle: Vehicle, in schedule: [OEMScheduleItemInput]) -> [OEMScheduleItemInput] {
+    static func itemsThatApply(to vehicle: Vehicle, in schedule: [OEMScheduleItemInput]) -> [OEMScheduleItemInput] {
         let severeConditions = ["Snow", "Dust", "Delivery/Rideshare", "City driving"]
         let isSevere = vehicle.conditions.contains(where: severeConditions.contains) || vehicle.usage.contains("Delivery/Rideshare")
         return schedule.filter { entry in
@@ -37,17 +41,22 @@ enum ServiceStatus {
     }
 
     private static func item(
-        _ entry: OEMScheduleItemInput, index: Int, vehicle: Vehicle, logs: [ServiceLog], advice: String
+        _ entry: OEMScheduleItemInput, index: Int, vehicle: Vehicle, logs: [ServiceLog],
+        planned: (reached: Int?, ahead: Int?), advice: String
     ) -> MaintenanceItem {
         let last = lastDone(entry, in: logs)
-        let result = status(of: entry, last: last, mileage: vehicle.mileage)
+        // A car added exactly at a scheduled mileage hasn't missed that visit.
+        let missed = vehicle.mileage > (vehicle.serviceTrackingStart ?? vehicle.mileage) || planned.reached != vehicle.mileage ? planned.reached : nil
+        let result = status(of: entry, last: last, mileage: vehicle.mileage, missed: missed, ahead: planned.ahead)
         return MaintenanceItem(
             id: stableId("\(vehicle.id)|\(index)|\(entry.name)|\(entry.action.rawValue)"),
             vehicleId: vehicle.id, name: entry.name, status: result.status, dueDate: nil, dueMileage: result.due,
-            nextScheduledMileage: result.status == .noRecord ? entry.occurrences(around: vehicle.mileage).next : nil,
+            nextScheduledMileage: result.status == .noRecord
+                ? planned.reached ?? planned.ahead ?? entry.occurrences(around: vehicle.mileage).next : nil,
             description: result.text + advice, estimatedCostLow: 0, estimatedCostHigh: 0,
             category: entry.category, diyDifficulty: 3,
-            isEstimate: last.isEstimate, isFromAnswer: last.isFromAnswer, historyName: historyName(for: entry)
+            isEstimate: last.isEstimate, isFromAnswer: last.isFromAnswer,
+            isMissed: last.isUnknown && missed != nil && result.status == .overdue, historyName: historyName(for: entry)
         )
     }
 
@@ -60,8 +69,9 @@ enum ServiceStatus {
 
     // MARK: - Status
 
+    /// `missed` and `ahead` are where the logbook has this service, before and after the car's mileage.
     private static func status(
-        of entry: OEMScheduleItemInput, last: LastDone, mileage: Int
+        of entry: OEMScheduleItemInput, last: LastDone, mileage: Int, missed: Int? = nil, ahead: Int? = nil
     ) -> (status: MaintenanceStatus, due: Int?, text: String) {
         guard let first = entry.resolvedFirstDueMiles, first > 0 else {
             return (.onTrack, nil, "There's no mileage for this in your car's schedule.")
@@ -77,13 +87,19 @@ enum ServiceStatus {
             history = "Last done at \(isEstimate ? "around " : "")\(miles.formatted()) miles\(isEstimate ? ", going by your answer" : "")."
             guard let interval, interval > 0 else { return (.onTrack, nil, history + (entry.typicalMileageNote == nil ? " It's only scheduled once." : "")) }
             // Done long before the first scheduled time: that first time still stands.
-            due = miles < first ? max(first, miles + interval) : miles + interval
+            guard miles >= 0, miles <= Int.max - interval else { return (.onTrack, nil, history) }
+            let next = max(first, miles + interval)
+            // Left at "Not checked" at a later visit: it comes up again at the one after.
+            due = next <= mileage && entry.action.isInspection ? missed ?? ahead ?? next : next
         case .never:
             history = "You told us this hasn't been done yet."
             due = first
+        case .unknown where missed != nil:
+            history = "We have no record of this being done."
+            due = missed ?? first
         case .unknown:
-            if mileage > first, isRoutineLookOver(entry), let next = entry.occurrences(around: mileage).next {
-                return (.onTrack, next, "Shops usually look at this during a visit. Next scheduled at \(next.formatted()) miles.")
+            if mileage > first, isRoutineLookOver(entry), let next = ahead ?? entry.occurrences(around: mileage).next {
+                return (.onTrack, next, "Shops usually \(entry.action.isInspection ? "look at" : "do") this during a visit. Next scheduled at \(next.formatted()) miles.")
             }
             if mileage > first {
                 return (.noRecord, nil, "We don't know if this has been done. It was first scheduled at \(first.formatted()) miles." + typical)
@@ -101,19 +117,17 @@ enum ServiceStatus {
 
     /// Guides list a dozen small look-overs (exhaust mounts, steering gear, hoses). Asking about each
     /// would bury the ones that matter, so only brakes and belts are worth checking.
+    /// The same goes for small jobs the guide lists, like adjusting the parking brake.
     private static func isRoutineLookOver(_ entry: OEMScheduleItemInput) -> Bool {
-        guard isInspection(entry) else { return false }
+        if entry.fromGuide == true, [.adjust, .clean, .lubricate, .tighten, .topUp, .perform].contains(entry.action) { return true }
+        guard entry.action.isInspection else { return false }
         let part = parts(in: entry.name).first
         return part != .brakes && part != .driveBelt && part != .timingBelt
     }
 
-    private static func isInspection(_ entry: OEMScheduleItemInput) -> Bool {
-        entry.action == .inspect || entry.action == .check
-    }
-
     /// The guide's tip for a service, plus any "only if" rule that can bring it forward.
     private static func advice(for entry: OEMScheduleItemInput, in schedule: [OEMScheduleItemInput]) -> String {
-        let rule = schedule.first { $0.conditional == true && $0.name == entry.name && $0.action == entry.action }
+        let rule = schedule.first { $0.conditional == true && $0.fromGuide != true && $0.name == entry.name && $0.action == entry.action }
         let early = entry.severeOnly ? nil : rule?.note.map {
             "\($0), have it changed at your next 5,000-mile visit instead.".replacingOccurrences(of: "Only if", with: "If")
         }
@@ -132,6 +146,8 @@ enum ServiceStatus {
             return false
         }
 
+        var isUnknown: Bool { if case .unknown = self { true } else { false } }
+
         var isFromAnswer: Bool {
             switch self {
             case .at(_, _, let isLogged): return !isLogged
@@ -144,7 +160,13 @@ enum ServiceStatus {
     /// A service the owner logged beats what they told us in the setup questions, unless it's
     /// clearly an older one (an old receipt added after answering "last month").
     private static func lastDone(_ entry: OEMScheduleItemInput, in logs: [ServiceLog]) -> LastDone {
-        let matching = logs.filter { covers($0, entry) }
+        let matching = logs.filter { log in
+            if log.scheduledMileage != nil {
+                return log.planName == entry.name && log.notes != ServiceLog.notCheckedNote
+                    && (log.notes?.hasPrefix(ServiceLog.checkedNotePrefix) == true) == entry.action.isInspection
+            }
+            return covers(log, entry)
+        }
         let logged = matching.filter { !$0.isBaselineEstimate && $0.mileage > 0 }.max { $0.mileage < $1.mileage }
         let answers = matching.filter(\.isBaselineEstimate)
         // An answer given for this very service later on beats the broader setup question.
@@ -163,32 +185,67 @@ enum ServiceStatus {
 
     /// The name an owner's answer about this service is saved under.
     static func historyName(for entry: OEMScheduleItemInput) -> String {
-        isInspection(entry) && !saysInspection(entry.name) ? entry.name + " inspection" : entry.name
+        entry.action.isInspection && !saysInspection(entry.name) ? entry.name + " inspection" : entry.name
     }
 
     // MARK: - Visits already done
 
-    /// Mileages of the scheduled visits the owner has logged, including ones done early.
-    static func visitsDone(_ milestones: [ServicePlanMilestone], logs: [ServiceLog]) -> Set<Int> {
-        let logs = logs.filter { !$0.isBaselineEstimate }
-        let recorded = Set(logs.compactMap(\.scheduledMileage))
-        // Logs that don't say which visit they were for count toward the nearest one with that service.
-        let loose = logs.filter { $0.scheduledMileage == nil && $0.mileage > 0 }
-
-        func isMatch(_ log: ServiceLog, _ item: ServicePlanItem) -> Bool {
-            // An inspection left at "Not checked" was still part of the visit.
-            log.name == item.name || covers(log, name: item.name, action: item.action)
-        }
-        func isDone(_ item: ServicePlanItem, at mileage: Int) -> Bool {
-            let visits = milestones.filter { $0.dueItems.contains { $0.name == item.name && $0.action == item.action } }.map(\.mileage)
-            return loose.contains { log in
-                visits.min { abs($0 - log.mileage) < abs($1 - log.mileage) } == mileage && isMatch(log, item)
+    /// A loose receipt line belongs to one occurrence, even when entered early or late.
+    static func visitLogs(_ milestones: [ServicePlanMilestone], logs: [ServiceLog]) -> [Int: [ServiceLog]] {
+        var result: [Int: [ServiceLog]] = [:]
+        for log in logs where !log.isBaselineEstimate {
+            if let scheduled = log.scheduledMileage {
+                result[scheduled, default: []].append(log)
+            } else if log.mileage > 0 {
+                let candidates = milestones.filter { visit in
+                    visit.items.contains { item in
+                        log.planName == item.name || covers(log, name: item.name, action: item.action)
+                    }
+                }
+                if let match = candidates.min(by: { abs($0.mileage - log.mileage) < abs($1.mileage - log.mileage) }) {
+                    result[match.mileage, default: []].append(log)
+                }
             }
         }
-        let matched = loose.isEmpty ? [] : milestones.filter { visit in
-            !visit.dueItems.isEmpty && visit.dueItems.allSatisfy { isDone($0, at: visit.mileage) }
+        return result
+    }
+
+    static func visitsDone(_ milestones: [ServicePlanMilestone], logs: [ServiceLog]) -> Set<Int> {
+        let grouped = visitLogs(milestones, logs: logs)
+        return Set(milestones.compactMap { original in
+            guard let lines = grouped[original.mileage] else { return nil }
+            let visit = asLogged(original, logs: lines)
+            return !visit.dueItems.isEmpty && servicedCount(visit, logs: lines) == visit.dueItems.count ? visit.mileage : nil
+        })
+    }
+
+    /// Only known completion dates can establish a repeat deadline.
+    static func timeDue(_ entry: OEMScheduleItemInput, logs: [ServiceLog], now: Date = .now) -> Bool {
+        guard entry.conditional != true, let months = entry.intervalMonths, months > 0,
+              let last = logs.filter({ !$0.isBaselineEstimate && covers($0, entry) }).map(\.date).max(),
+              let due = Calendar.current.date(byAdding: .month, value: months, to: last) else { return false }
+        return Calendar.current.startOfDay(for: due) <= now
+    }
+
+    /// Reuse the same completion and onboarding rules as the vehicle status screen.
+    static func repeatTarget(_ entry: OEMScheduleItemInput, logs: [ServiceLog], mileage: Int) -> (start: Int, due: Int)? {
+        guard entry.type != .oneTime, !entry.isMileageEstimate else { return nil }
+        let last = lastDone(entry, in: logs)
+        guard let due = status(of: entry, last: last, mileage: mileage).due else { return nil }
+        switch last {
+        case .unknown: return nil
+        case .never: return (0, due)
+        case .at(let start, _, _): return (start, due)
         }
-        return recorded.union(matched.map(\.mileage))
+    }
+
+    /// A visit without the items that joined the schedule after it was logged, so "4 of 4" doesn't
+    /// turn into "4 of 11". Logging one of those items shows the visit was logged with them.
+    static func asLogged(_ visit: ServicePlanMilestone, logs: [ServiceLog]) -> ServicePlanMilestone {
+        guard let added = visit.items.compactMap(\.addedOn).min(), !logs.isEmpty else { return visit }
+        let newNames = Set(visit.items.filter { $0.addedOn != nil }.map(\.name))
+        if logs.contains(where: { $0.date >= added || ($0.scheduledMileage == visit.mileage && newNames.contains($0.planName)) }) { return visit }
+        return ServicePlanMilestone(mileage: visit.mileage, items: visit.items.filter { $0.addedOn == nil })
     }
 
     /// How many of a visit's items were done. See `servicedItems`.
@@ -200,18 +257,16 @@ enum ServiceStatus {
     /// left at "Not checked" doesn't count.
     static func servicedItems(_ visit: ServicePlanMilestone, logs: [ServiceLog]) -> [ServicePlanItem] {
         let done = logs.filter { $0.notes != ServiceLog.notCheckedNote }
-        // Logs that don't say which visit they were for are matched more loosely, by category.
-        let looseCategories = Set(done.filter { $0.scheduledMileage == nil }.map { $0.category.rawValue.lowercased() })
 
         return visit.dueItems.filter { item in
-            let isInspection = item.action == .inspect || item.action == .check
+            let isInspection = item.action.isInspection
             // A visit can both replace and inspect the same part, so the name alone isn't enough.
             let isLogged = done.contains {
                 $0.planName == item.name && ($0.notes?.hasPrefix(ServiceLog.checkedNotePrefix) == true) == isInspection
             }
             if isLogged { return true }
             if isInspection, logs.contains(where: { $0.planName == item.name && $0.notes == ServiceLog.notCheckedNote }) { return false }
-            return looseCategories.contains(item.category.lowercased())
+            return done.contains { $0.scheduledMileage == nil && covers($0, name: item.name, action: item.action) }
         }
     }
 
@@ -221,7 +276,7 @@ enum ServiceStatus {
     }
 
     private static func covers(_ log: ServiceLog, name: String, action: ServiceAction) -> Bool {
-        let isInspection = action == .inspect || action == .check
+        let isInspection = action.isInspection
         if log.notes == ServiceLog.notCheckedNote { return false }
         // Looking at a part isn't replacing it. Replacing it does count as looking at it.
         let onlyLooked = log.notes?.hasPrefix(ServiceLog.checkedNotePrefix) == true || saysInspection(log.name)

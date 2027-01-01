@@ -18,6 +18,8 @@ struct MaintenanceItem: Identifiable, Hashable, Codable {
     var isEstimate: Bool? = nil
     /// True when we go by what the owner told us, which they can correct.
     var isFromAnswer: Bool? = nil
+    /// True when its mileage passed after the car was added and nothing was logged for it.
+    var isMissed: Bool? = nil
     /// The name to save an answer under when the owner tells us when this was last done.
     var historyName: String? = nil
 

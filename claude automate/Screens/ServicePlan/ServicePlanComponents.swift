@@ -12,7 +12,8 @@ enum ServicePlanPalette {
     static var tealTintChip: Color { Color.theme.brand.opacity(0.10) }
     static var tealTintBtn: Color { Color.theme.brand.opacity(0.11) }
 
-    static var chipSage: Color { Color.theme.success.opacity(0.45) }
+    /// Figma: the overdue ring. No palette token matches it.
+    static let overdue = Color(hex: "AB322A")
 
     static var greenTint: Color { Color.theme.success.opacity(0.15) }
     static var greenText: Color { Color.theme.success }
@@ -35,6 +36,10 @@ enum ServicePlanPalette {
     static var textItem: Color { Color.theme.ink }
     static var actionNeutral: Color { Color.theme.mutedText }
 
+    // Service Logbook: no palette token matches these, so they're fixed design colors.
+    static let rotateText = Color(hex: "A96810")
+    static let inspectionPanel = Color(hex: "F2F7F5")
+
     /// Action tags in the Log Service sheet (Figma "Log Service Modal").
     /// No palette token matches these, so they're fixed design colors.
     static let replaceTag = Color(hex: "FF6C64")
@@ -44,83 +49,156 @@ enum ServicePlanPalette {
     static var serviceTag: Color { Color.theme.brand }
 }
 
-// MARK: - Circular Miles Gauge
+/// The featured visit has its own artwork and colors. Keep the other logbook
+/// rows and the alternate debug palettes on the shared theme.
+enum VisitStyle {
+    case standard, nextService
 
-struct MilesGauge: View {
-    let milesUntilNext: Int
-    /// 0–1, how far we are through the current interval.
-    let progress: Double
+    private var usesCardColors: Bool { self == .nextService && Color.theme.name == Palette.current.name }
 
-    var body: some View {
-        ZStack {
-            // Track
-            Circle()
-                .stroke(ServicePlanPalette.borderLight, lineWidth: 9)
-
-            // Progress arc
-            Circle()
-                .trim(from: 0, to: max(0, min(1, progress)))
-                .stroke(
-                    ServicePlanPalette.teal,
-                    style: StrokeStyle(lineWidth: 9, lineCap: .round)
-                )
-                .rotationEffect(.degrees(-90))
-
-            // Center content
-            VStack(spacing: 4) {
-                Text(milesUntilNext.formatted())
-                    .font(.quicksand(.semibold, size: 22))
-                    .foregroundStyle(ServicePlanPalette.textPrimary)
-                    .monospacedDigit()
-                Text("mi to next")
-                    .font(.quicksand(.regular, size: 14))
-                    .foregroundStyle(ServicePlanPalette.textMuted)
-            }
-        }
-        .frame(width: 120, height: 120)
-    }
+    var ink: Color { usesCardColors ? Color(hex: "202630") : ServicePlanPalette.textPrimary }
+    var muted: Color { usesCardColors ? Color(hex: "626977") : ServicePlanPalette.textMuted }
+    var accent: Color { usesCardColors ? Color(hex: "23776E") : ServicePlanPalette.teal }
+    var divider: Color { usesCardColors ? Color(hex: "E5E4DE") : ServicePlanPalette.borderLight }
+    var button: Color { usesCardColors ? Color(hex: "295450") : ServicePlanPalette.tealDeep }
 }
 
 // MARK: - Log Service Button
 
 struct LogServiceButton: View {
+    var style: VisitStyle = .standard
     var onTap: () -> Void = {}
 
     var body: some View {
         Button(action: onTap) {
             Text("Log this service")
-                .font(.quicksand(.semibold, size: 13))
-                .tracking(0.28)
+                .font(.quicksand(.bold, size: 17))
+                .tracking(style == .nextService ? 0.28 : 0)
                 .foregroundStyle(.white)
+                .padding(.bottom, style == .nextService ? 7 : 0)
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 10)
-                .background(ServicePlanPalette.tealDeep, in: RoundedRectangle(cornerRadius: 14))
-                .shadow(color: .black.opacity(0.25), radius: 2, y: 1)
+                .frame(minHeight: 50)
+                .background {
+                    RoundedRectangle(cornerRadius: 14, style: style == .nextService ? .circular : .continuous)
+                        .fill(style.button)
+                        .shadow(color: .black.opacity(style == .nextService ? 0.25 : 0), radius: 2, y: 1)
+                }
         }
         .buttonStyle(.plain)
     }
 }
 
-// MARK: - Action Label
+// MARK: - What a visit includes
 
-/// Plain caps label ("REPLACE", "INSPECT"): colored text only, no chip background.
-struct ActionLabel: View {
-    let action: ServiceAction
+/// Everything in one visit (Figma: Service Logbook): the work to do, then the parts to look at,
+/// tucked under "Multi-point inspection".
+struct VisitItemList: View {
+    let milestone: ServicePlanMilestone
+    var style: VisitStyle = .standard
+    @State private var isOpen = false
 
-    private var fg: Color {
-        switch action {
-        case .replace, .adjust, .clean: return ServicePlanPalette.teal
-        case .rotate:               return Color.theme.accent
-        case .perform:              return ServicePlanPalette.greenText
-        case .inspect, .check:      return ServicePlanPalette.actionNeutral
-        }
+    private var work: [ServicePlanItem] { milestone.services + milestone.possibleServices }
+    private var checks: [ServicePlanItem] { milestone.inspections + milestone.possibleInspections }
+    private var showsChecks: Bool { isOpen }
+    /// The same number as the summary above: a check only some cars need is listed with its condition but not counted.
+    private var checkCount: String {
+        let count = milestone.inspections.isEmpty ? checks.count : milestone.inspections.count
+        return "\(count) check\(count == 1 ? "" : "s")"
     }
 
     var body: some View {
-        Text(action.displayText)
-            .font(.quicksand(.medium, size: 14))
-            .kerning(0.4)
-            .foregroundStyle(fg)
+        VStack(alignment: style == .nextService ? .leading : .center, spacing: 0) {
+            ForEach(work) { ServiceItemRow(item: $0, style: style) }
+
+            if checks.count == 1, let check = checks.first {
+                ServiceItemRow(item: check, style: style)
+            } else if checks.count > 1 {
+                if style == .nextService || !work.isEmpty {
+                    Rectangle()
+                        .fill(style.divider)
+                        .frame(height: 1)
+                        .padding(.top, 2)
+                }
+                inspectionToggle
+                if showsChecks {
+                    inspectionPanel
+                        .padding(.bottom, style == .nextService ? 0 : 16)
+                        .transition(.opacity)
+                }
+            }
+        }
+    }
+
+    private var inspectionToggle: some View {
+        Button {
+            withAnimation(.easeInOut(duration: 0.2)) { isOpen = !showsChecks }
+        } label: {
+            HStack(spacing: 11) {
+                Image("logbook-icon-checklist")
+                    .frame(width: 22)
+                    .accessibilityHidden(true)
+                Text("Multi-point inspection")
+                    .font(.quicksand(.bold, size: 16))
+                    .foregroundStyle(style.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 4)
+                Text(checkCount)
+                    .font(.quicksand(.semibold, size: 13))
+                    .fixedSize()
+                Image(showsChecks ? "logbook-icon-up" : "logbook-icon-down")
+                    .padding(.leading, 4)
+                    .padding(.trailing, style == .nextService ? 1 : 0)
+                    .accessibilityHidden(true)
+            }
+            .foregroundStyle(style.accent)
+            .frame(minHeight: style == .nextService ? 62 : 57)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint(showsChecks ? "Hides the list" : "Shows the list")
+    }
+
+    private var inspectionPanel: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(checks) { item in
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    Circle()
+                        .fill(ServicePlanPalette.teal)
+                        .frame(width: 5, height: 5)
+                        .alignmentGuide(.firstTextBaseline) { $0[.bottom] + 2 }
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(item.name)
+                            .font(.quicksand(.medium, size: 14))
+                            .foregroundStyle(ServicePlanPalette.textPrimary)
+                            .fixedSize(horizontal: false, vertical: true)
+                        if let note = item.note { ServiceItemNote(text: note) }
+                    }
+                }
+                .padding(.vertical, 5)
+                .frame(minHeight: 29)
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .padding(.leading, 15)
+        .padding(.trailing, 12)
+        .padding(.vertical, 4)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(ServicePlanPalette.inspectionPanel, in: RoundedRectangle(cornerRadius: 12))
+    }
+}
+
+// MARK: - Action Label
+
+/// Plain caps label ("REPLACE", "ADJUST"): colored text only, no chip background.
+struct ActionLabel: View {
+    let action: ServiceAction
+    let style: VisitStyle
+
+    var body: some View {
+        Text(action.isInspection ? "INSPECT" : action.displayText)
+            .font(.quicksand(.semibold, size: 12))
+            .foregroundStyle(action == .rotate ? ServicePlanPalette.rotateText : style.accent)
     }
 }
 
@@ -128,37 +206,82 @@ struct ActionLabel: View {
 
 struct ServiceItemRow: View {
     let item: ServicePlanItem
+    let style: VisitStyle
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var showInterval = false
+
+    /// A mileage dealers give has its range behind an ⓘ. Any other note is shown.
+    private var interval: String? {
+        item.note == OEMScheduleItemInput.unconfirmedMileageNote ? nil : item.typicalIntervalText
+    }
 
     var body: some View {
-        HStack(spacing: 10) {
-            ServiceItemIconView(name: item.name, category: item.category)
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(item.name)
-                    .font(.quicksand(.regular, size: 15))
-                    .foregroundStyle(ServicePlanPalette.textItem)
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
-                if let note = item.note { ServiceItemNote(text: note) }
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 5)) : AnyLayout(HStackLayout(spacing: 11))
+        layout {
+            if style == .nextService, let icon = ServiceItemIcon.nextServiceAsset(for: item) {
+                Image(icon)
+                    .frame(width: 22, height: 24, alignment: .leading)
+                    .offset(y: -0.5)
+                    .accessibilityHidden(true)
+            } else {
+                ServiceItemIconView(name: item.name, category: item.category, action: item.action)
             }
 
-            Spacer(minLength: 4)
+            VStack(alignment: .leading, spacing: 2) {
+                if let interval {
+                    Button { showInterval = true } label: {
+                        HStack(spacing: 6) {
+                            name
+                            Image(icon: "info.circle")
+                                .font(.system(size: 12))
+                                .foregroundStyle(ServicePlanPalette.teal)
+                                .accessibilityHidden(true)
+                        }
+                        .frame(minHeight: 35)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint(interval)
+                    .popover(isPresented: $showInterval) {
+                        Text(interval)
+                            .font(.quicksand(.medium, size: 13))
+                            .foregroundStyle(ServicePlanPalette.textPrimary)
+                            .fixedSize()
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 12)
+                            .presentationCompactAdaptation(.popover)
+                            .presentationBackground(ServicePlanPalette.cardBg) // the default lets the card's text show through
+                    }
+                } else {
+                    name
+                    if let note = item.note { ServiceItemNote(text: note) }
+                }
+            }
 
-            // Labels share a left edge, so "ROTATE" lines up under "REPLACE".
+            if !typeSize.isAccessibilitySize { Spacer(minLength: 4) }
+
             Group {
                 if item.isConditional {
-                    IfNeededLabel()
+                    Text(item.conditionLabel)
+                        .font(.quicksand(.semibold, size: 12))
+                        .foregroundStyle(ServicePlanPalette.textMuted)
                 } else {
-                    ActionLabel(action: item.action)
+                    ActionLabel(action: item.action, style: style)
                 }
             }
             .fixedSize()
-            .frame(minWidth: 64, alignment: .leading)
         }
-        .padding(.horizontal, 4)
-        .padding(.vertical, 6)
-        .frame(minHeight: 31)
-        .accessibilityElement(children: .combine)
+        .padding(.vertical, typeSize.isAccessibilitySize || (interval == nil && item.note != nil) ? 6 : 0)
+        .frame(minHeight: 35)
+        .accessibilityElement(children: interval == nil ? .combine : .contain)
+    }
+
+    private var name: some View {
+        Text(item.name)
+            .font(.quicksand(.medium, size: 15))
+            .foregroundStyle(style.ink)
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 
@@ -168,47 +291,41 @@ struct ServiceItemNote: View {
 
     var body: some View {
         Text(text)
-            .font(.quicksand(.regular, size: 11))
-            .foregroundStyle(ServicePlanPalette.textSecondary)
+            .font(.quicksand(.medium, size: 12))
+            .foregroundStyle(ServicePlanPalette.textMuted)
             .multilineTextAlignment(.leading)
             .fixedSize(horizontal: false, vertical: true)
     }
 }
 
-/// Stands in for the action on services that are only needed if their note applies.
-struct IfNeededLabel: View {
-    var body: some View {
-        Text("IF NEEDED")
-            .font(.quicksand(.medium, size: 14))
-            .kerning(0.4)
-            .foregroundStyle(ServicePlanPalette.textMuted)
-    }
-}
-
 // MARK: - Item icon
 
-/// 18pt monochrome icon shown beside each service item. Uses a line-art asset
+/// Monochrome icon shown beside each service item. Uses a line-art asset
 /// when one exists for the part, otherwise a generic wrench.
 struct ServiceItemIconView: View {
     let name: String
     let category: String
+    var action: ServiceAction? = nil
 
     var body: some View {
         Group {
-            if let asset = ServiceItemIcon.asset(name: name, category: category) {
+            if let asset = ServiceItemIcon.logbookAsset(name: name, category: category, action: action) {
+                Image(asset) // drawn at its own size
+            } else if let asset = ServiceItemIcon.asset(name: name, category: category) {
                 Image(asset)
                     .renderingMode(.template)
                     .resizable()
                     .scaledToFit()
+                    .frame(width: 20, height: 20)
             } else {
                 Image(icon: "wrench.adjustable")
                     .resizable()
                     .scaledToFit()
-                    .padding(1.5)
+                    .frame(width: 17, height: 17)
             }
         }
         .foregroundStyle(ServicePlanPalette.textPrimary)
-        .frame(width: 18, height: 18)
+        .frame(width: 22, height: 24)
         .accessibilityHidden(true)
     }
 }
@@ -216,6 +333,25 @@ struct ServiceItemIconView: View {
 // MARK: - Category → icon mapping
 
 enum ServiceItemIcon {
+    static func nextServiceAsset(for item: ServicePlanItem) -> String? {
+        switch asset(name: item.name, category: item.category) {
+        case "service-icon-oil": return "next-service-icon-oil"
+        case "service-icon-spark-plug": return "next-service-icon-spark-plug"
+        default: return nil
+        }
+    }
+
+    /// The icons drawn for the Service Logbook. Other parts use `asset`.
+    static func logbookAsset(name: String, category: String, action: ServiceAction?) -> String? {
+        if name.lowercased().contains("park") && name.lowercased().contains("brake") { return "logbook-icon-parking" }
+        if action == .rotate || name.lowercased().contains("rotation") { return "logbook-icon-rotate" }
+        switch asset(name: name, category: category) {
+        case "service-icon-oil": return "logbook-icon-oil"
+        case "service-icon-filter": return "logbook-icon-cabin"
+        default: return nil
+        }
+    }
+
     /// Line-art asset for an item, matched on the item name first (categories
     /// from our schedules are broad — "fluids" covers brake fluid and diff fluid)
     /// then on category. Nil means no dedicated icon yet → generic fallback.
@@ -275,8 +411,6 @@ enum ServiceItemIcon {
 
 struct CompactMilestoneRow: View {
     let milestone: ServicePlanMilestone
-    /// The last row in the list has no line under it.
-    var showsDivider: Bool = true
     @State private var isExpanded = false
 
     var body: some View {
@@ -284,46 +418,31 @@ struct CompactMilestoneRow: View {
             Button {
                 withAnimation(.easeInOut(duration: 0.2)) { isExpanded.toggle() }
             } label: {
-                HStack(alignment: .center, spacing: 0) {
-                    // Mileage
-                    Text(milestone.mileage.formatted())
+                HStack(spacing: 0) {
+                    Text("\(milestone.mileage.formatted()) mi")
                         .font(.quicksand(.semibold, size: 18))
                         .foregroundStyle(ServicePlanPalette.textPrimary)
-
                     Spacer()
-
-                    // Item summary + chevron
-                    HStack(spacing: 12) {
-                        Text("\(milestone.replaceCount) replace · \(milestone.dueItems.count) items")
-                            .font(.quicksand(.regular, size: 14))
-                            .foregroundStyle(ServicePlanPalette.textSecondary)
-                        Image(icon: isExpanded ? "chevron.up" : "chevron.down")
-                            .font(.system(size: 10, weight: .medium))
-                            .foregroundStyle(ServicePlanPalette.dotColor)
-                            .frame(width: 11, height: 11)
-                    }
+                    Image(isExpanded ? "logbook-icon-up" : "logbook-icon-down")
+                        .foregroundStyle(ServicePlanPalette.teal)
+                        .padding(.trailing, 6)
                 }
-                .frame(height: 47)
+                .frame(minHeight: 53)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityLabel("\(milestone.mileage.formatted()) miles, \(milestone.summary)")
+            .accessibilityHint(isExpanded ? "Hides the list" : "Shows the list")
 
             if isExpanded {
-                VStack(spacing: 2) {
-                    ForEach(milestone.itemsByAction) { item in
-                        ServiceItemRow(item: item)
-                    }
-                }
-                .padding(.bottom, 10)
-                .transition(.opacity.combined(with: .move(edge: .top)))
+                VisitItemList(milestone: milestone)
+                    .padding(.bottom, 8)
+                    .transition(.opacity.combined(with: .move(edge: .top)))
             }
-        }
-        .overlay(alignment: .bottom) {
-            if showsDivider {
-                Rectangle()
-                    .fill(Color.black.opacity(0.15))
-                    .frame(height: 0.75)
-            }
+
+            Rectangle()
+                .fill(ServicePlanPalette.borderLight)
+                .frame(height: 1)
         }
     }
 }
@@ -336,8 +455,10 @@ struct TimeBasedService: Identifiable, Hashable {
     let action: ServiceAction
     let category: String
     let interval: String
+    /// The guide's condition or follow-up work: "Only for: ...", "Fill as needed".
+    var note: String? = nil
 
-    var id: String { "\(name)|\(action.rawValue)" }
+    var id: String { "\(name)|\(action.rawValue)|\(note ?? "")" }
 }
 
 /// Tapping the row logs the service.
@@ -363,6 +484,7 @@ struct TimeBasedServiceRow: View {
                     ServiceItemNote(text: lastDone.map {
                         "Last done \($0.formatted(.dateTime.month(.wide).year()))"
                     } ?? "\(make) gives no mileage for this")
+                    if let note = service.note { ServiceItemNote(text: note) }
                 }
 
                 Spacer(minLength: 8)
@@ -479,10 +601,10 @@ struct CompletedServiceItemRow: View {
     let item: ServicePlanItem
     let isDone: Bool
 
-    private var actionLabel: String { item.isConditional ? "if needed" : item.action.rawValue.lowercased() }
+    private var actionLabel: String { (item.isConditional ? item.conditionLabel : item.action.displayText).lowercased() }
 
     private var actionColor: Color {
-        item.action.group == .replacements && !item.isConditional ? ServicePlanPalette.teal : ServicePlanPalette.textMuted
+        item.action == .replace && !item.isConditional ? ServicePlanPalette.teal : ServicePlanPalette.textMuted
     }
 
     var body: some View {
@@ -517,5 +639,71 @@ struct CompletedServiceItemRow: View {
         .padding(.horizontal, 4)
         .padding(.vertical, 6)
         .frame(minHeight: 27)
+    }
+}
+
+struct MileageHeader: View {
+    let gauge: MileageGauge?
+    let mileage: Int
+    let timestamp: String
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ScaledMetric(relativeTo: .body) private var diameter: CGFloat = 120
+
+    var body: some View {
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 20)) : AnyLayout(HStackLayout(spacing: 20))
+        layout {
+            if let gauge { ring(gauge) }
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Current mileage").font(.quicksandScaled(.semibold, size: 18))
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    Text(mileage.formatted()).font(.roboto(size: 24)).foregroundStyle(ServicePlanPalette.textPrimary)
+                    Text("mi").font(.quicksandScaled(.medium, size: 13))
+                    Image(icon: "pencil").font(.body).foregroundStyle(ServicePlanPalette.teal).accessibilityHidden(true)
+                }
+                .lineLimit(1).minimumScaleFactor(0.6)
+                Text(timestamp).font(.quicksandScaled(.regular, size: 14))
+                    .foregroundStyle(ServicePlanPalette.textSecondary)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .foregroundStyle(ServicePlanPalette.textMuted)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 5)
+        .padding(.vertical, 20)
+        .overlay(alignment: .bottom) { Rectangle().fill(ServicePlanPalette.borderLight).frame(height: 1) }
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+    }
+
+    private func ring(_ gauge: MileageGauge) -> some View {
+        // Figma: Mileage & progress ring states. No palette token matches the amber.
+        let amber = Color(hex: "C27A0B"), red = ServicePlanPalette.overdue
+        let (title, subtitle, tint): (String, String, Color) = switch gauge.state {
+        case .upcoming: (gauge.miles.formatted(), "mi remaining", ServicePlanPalette.teal)
+        case .soon: (gauge.miles.formatted(), "mi remaining", amber)
+        case .due: ("Service", "due now", amber)
+        case .overdue: (gauge.miles.formatted(), "mi overdue", red)
+        case .outdated: ("Update", "mileage", Color(hex: "BFC4C8"))
+        }
+        let titleColor = switch gauge.state {
+        case .overdue: red
+        case .outdated: Color(hex: "505968")
+        default: ServicePlanPalette.textPrimary
+        }
+        let size = min(diameter, typeSize.isAccessibilitySize ? 230 : 135)
+        return ZStack {
+            Circle().stroke(ServicePlanPalette.borderLight, lineWidth: 9)
+            Circle().trim(from: 0, to: gauge.state == .outdated ? 1 : gauge.fraction)
+                .stroke(tint, style: StrokeStyle(lineWidth: 9, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+                .animation(reduceMotion ? nil : .easeInOut(duration: 0.4), value: gauge)
+            VStack(spacing: 4) {
+                Text(title).font(.quicksandScaled(.semibold, size: 22)).foregroundStyle(titleColor)
+                Text(subtitle).font(.quicksandScaled(.regular, size: 13))
+            }
+            .lineLimit(1).minimumScaleFactor(0.45).frame(width: size * 0.82)
+        }
+        .frame(width: size, height: size)
     }
 }

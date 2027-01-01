@@ -16,12 +16,13 @@ struct ServicePlanScreen: View {
     var body: some View {
         if let items {
             ServicePlanView(
-                vehicle: vehicle,
+                vehicle: appState.vehicles.first { $0.id == vehicle.id } ?? vehicle,
                 oemItems: items,
                 sources: appState.oemSources(for: vehicle.id),
-                serviceLogs: appState.serviceLogs(for: vehicle.id),
+                serviceLogs: appState.serviceLogs.filter { $0.vehicleId == vehicle.id }.sorted { $0.date > $1.date },
                 showsReceiptAfterLogging: showsReceiptAfterLogging
             )
+            .id(vehicle.id)
         } else {
             NoScheduleView(vehicle: vehicle, state: appState.scheduleLookup(for: vehicle.id)?.state ?? .failed) {
                 appState.startScheduleLookup(for: vehicle.id)
@@ -150,71 +151,137 @@ struct ScheduleLabelBanner: View {
     }
 }
 
-/// A service the car's dashboard decides, with what dealers and car sites say if we know it.
+/// A service with no mileage of its own: the car's dashboard decides, or the guide only describes when.
 struct DashboardService: Identifiable, Hashable {
     let name: String
     let action: ServiceAction
     let category: String
     let rangeMiles: [Int]?
+    /// The guide's words: "Service B", "Each time you add fuel".
+    var when: String? = nil
+    var note: String? = nil
+    var fromGuide = false
 
-    var id: String { "\(name)|\(action.rawValue)" }
+    init(_ item: OEMScheduleItemInput) {
+        name = item.name
+        action = item.action
+        category = item.category
+        rangeMiles = item.rangeMiles
+        when = item.when
+        note = item.note
+        fromGuide = item.fromGuide == true
+    }
 
-    var rangeText: String? {
-        guard let rangeMiles, rangeMiles.count == 2 else { return nil }
-        return "\(rangeMiles[0].formatted()) to \(rangeMiles[1].formatted()) mi"
+    var id: String { "\(name)|\(action.rawValue)|\(note ?? "")|\(when ?? "")" }
+
+    /// At the end of the row: what dealers say, or a short code from the dashboard.
+    var trailingText: String? {
+        if let rangeMiles, rangeMiles.count == 2 { return "\(rangeMiles[0].formatted()) to \(rangeMiles[1].formatted()) mi" }
+        return when.flatMap { $0.count <= 12 ? $0 : nil }
+    }
+
+    /// Under the name: what to do, when, and any condition.
+    var detail: String? {
+        guard fromGuide else { return nil }
+        let longWhen = when.flatMap { $0.count > 12 ? $0 : nil }
+        return ([action.displayText.capitalized.replacingOccurrences(of: "Top Up", with: "Top up"), longWhen, note] as [String?])
+            .compactMap { $0 }.joined(separator: ". ")
     }
 }
 
 struct DashboardServicesSection: View {
+    let title: String
+    let detail: String
     let services: [DashboardService]
-
-    private var hasRanges: Bool { services.contains { $0.rangeText != nil } }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("FOLLOW YOUR DASHBOARD")
-                .font(.quicksand(.regular, size: 15))
+            LogbookSectionTitle(title)
+            Text(detail)
+                .font(.quicksand(.medium, size: 13))
                 .foregroundStyle(ServicePlanPalette.textMuted)
-                .accessibilityAddTraits(.isHeader)
-            Text("Your car tells you when these are due." + (hasRanges ? " Dealers and car sites don't agree on one mileage, so we show the range they give." : ""))
-                .font(.quicksand(.regular, size: 13))
-                .foregroundStyle(ServicePlanPalette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
 
-            VStack(spacing: 0) {
-                ForEach(services) { service in
-                    HStack(spacing: 10) {
-                        ServiceItemIconView(name: service.name, category: service.category)
+            ShortList(services) { service in
+                HStack(spacing: 11) {
+                    ServiceItemIconView(name: service.name, category: service.category, action: service.action)
+                    VStack(alignment: .leading, spacing: 2) {
                         Text(service.name)
-                            .font(.quicksand(.regular, size: 15))
+                            .font(.quicksand(.medium, size: 15))
                             .foregroundStyle(ServicePlanPalette.textPrimary)
-                        Spacer(minLength: 8)
-                        if let range = service.rangeText {
-                            Text(range)
-                                .font(.quicksand(.semibold, size: 13))
-                                .foregroundStyle(ServicePlanPalette.textPrimary)
-                                .multilineTextAlignment(.trailing)
-                        }
+                        if let detail = service.detail { ServiceItemNote(text: detail) }
                     }
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(minHeight: 44)
-                    .accessibilityElement(children: .combine)
-                    .overlay(alignment: .bottom) {
-                        Rectangle()
-                            .fill(Color.black.opacity(0.15))
-                            .frame(height: 0.75)
+                    Spacer(minLength: 8)
+                    if let text = service.trailingText {
+                        Text(text)
+                            .font(.quicksand(.semibold, size: 13))
+                            .foregroundStyle(ServicePlanPalette.textPrimary)
+                            .multilineTextAlignment(.trailing)
                     }
                 }
-            }
-            .overlay(alignment: .top) {
-                Rectangle()
-                    .fill(ServicePlanPalette.borderLight)
-                    .frame(height: 0.75)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.vertical, 8)
+                .frame(minHeight: 44)
+                .accessibilityElement(children: .combine)
+                .overlay(alignment: .bottom) {
+                    Rectangle()
+                        .fill(ServicePlanPalette.borderLight)
+                        .frame(height: 1)
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 20)
         .padding(.bottom, 24)
+    }
+}
+
+struct LogbookSectionTitle: View {
+    let title: String
+    init(_ title: String) { self.title = title }
+
+    var body: some View {
+        Text(title)
+            .font(.quicksand(.semibold, size: 13))
+            .foregroundStyle(ServicePlanPalette.textMuted)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// Rows under a line. Some guides list dozens, so only the first few show until asked.
+struct ShortList<Item: Identifiable, Row: View>: View {
+    private let items: [Item]
+    private let row: (Item) -> Row
+    @State private var showsAll = false
+
+    init(_ items: [Item], @ViewBuilder row: @escaping (Item) -> Row) {
+        self.items = items
+        self.row = row
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Rectangle()
+                .fill(ServicePlanPalette.borderLight)
+                .frame(height: 1)
+            ForEach(showsAll || items.count <= 6 ? items : Array(items.prefix(5))) { row($0) }
+            if items.count > 6 {
+                Button {
+                    withAnimation(.easeInOut(duration: 0.2)) { showsAll.toggle() }
+                } label: {
+                    HStack(spacing: 8) {
+                        Text(showsAll ? "Show fewer" : "Show all \(items.count)")
+                            .font(.quicksand(.semibold, size: 14))
+                        Image(showsAll ? "logbook-icon-up" : "logbook-icon-down")
+                            .accessibilityHidden(true)
+                    }
+                    .foregroundStyle(ServicePlanPalette.teal)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
     }
 }
 
@@ -226,10 +293,7 @@ struct ServicesWithoutMileage: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title)
-                .font(.quicksand(.regular, size: 15))
-                .foregroundStyle(ServicePlanPalette.textMuted)
-                .accessibilityAddTraits(.isHeader)
+            LogbookSectionTitle(title)
             Text(detail)
                 .font(.quicksand(.regular, size: 13))
                 .foregroundStyle(ServicePlanPalette.textSecondary)

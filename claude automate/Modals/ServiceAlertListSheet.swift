@@ -190,6 +190,9 @@ struct MaintenanceAlertCard: View {
     /// Opens "when was this last done?", offered when we're going by the owner's answer.
     var onCorrect: () -> Void = {}
 
+    /// Logged services are corrected in the logbook instead.
+    private var canAnswer: Bool { item.isFromAnswer == true || item.isMissed == true }
+
     enum CardStyle {
         case overdue, dueSoon
 
@@ -303,12 +306,12 @@ struct MaintenanceAlertCard: View {
 
                 Button {
                     // Set reminder isn't built yet.
-                    if item.isFromAnswer == true { onCorrect() }
+                    if canAnswer { onCorrect() }
                 } label: {
                     HStack(spacing: 6) {
-                        Image(icon: item.isFromAnswer == true ? "pencil" : "clock.fill")
+                        Image(icon: canAnswer ? "pencil" : "clock.fill")
                             .font(.system(size: 12))
-                        Text(item.isFromAnswer == true ? "Fix last done" : "Set reminder")
+                        Text(item.isMissed == true ? "Already done?" : canAnswer ? "Fix last done" : "Set reminder")
                             .font(.quicksandScaled(.medium, size: 13))
                     }
                     .foregroundStyle(Color.agForeground)

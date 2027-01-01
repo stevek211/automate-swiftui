@@ -518,8 +518,7 @@ struct HomeVehicleSummary {
         statusText = appState.statusSummary(for: vehicle.id)
         opensLogbook = appState.maintenanceItems(for: vehicle.id).isEmpty && !appState.canTellWhatsDue(for: vehicle.id)
 
-        // From the same statuses shown beside it. It's in the past when something is overdue. A logged
-        // service counts from when it was done, so this can differ from the logbook's fixed visits.
+        // From the same statuses shown beside it. It's in the past when something is overdue.
         nextServiceMileage = ServiceStatus.next(in: appState.maintenanceItems(for: vehicle.id))?.mileage
     }
 }

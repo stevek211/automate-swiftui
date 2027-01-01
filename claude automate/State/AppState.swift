@@ -194,6 +194,12 @@ class AppState {
         oemSources[vehicleId] ?? []
     }
 
+    /// How thoroughly each car's guide had been read when its schedule was saved (see `CarScheduleService.fullFormat`).
+    private var scheduleFormats: [String: Int] {
+        get { activeUserId.flatMap { UserDefaults.standard.dictionary(forKey: "scheduleFormats_\($0.uuidString)") as? [String: Int] } ?? [:] }
+        set { if let id = activeUserId { UserDefaults.standard.set(newValue, forKey: "scheduleFormats_\(id.uuidString)") } }
+    }
+
     // Cars whose schedule isn't here yet: being looked up, not found, or failed.
     private(set) var scheduleLookups: [UUID: ScheduleLookup] = [:] {
         didSet {
@@ -225,7 +231,8 @@ class AppState {
         func car() -> Vehicle? {
             Task.isCancelled || activeUserId != user ? nil : vehicles.first { $0.id == id }
         }
-        func finish(_ result: AIMaintenanceAnalyzer.AnalyzerResult) {
+        func finish(_ result: AIMaintenanceAnalyzer.AnalyzerResult, format: Int) {
+            scheduleFormats[id.uuidString] = format
             oemSchedules[id] = result.schedule
             oemSources[id] = result.sources
             scheduleLookups[id] = nil
@@ -236,7 +243,7 @@ class AppState {
 
         guard let vehicle = car() else { return }
         if let result = await AIMaintenanceAnalyzer.analyzeToyota(vehicle: vehicle) {
-            if car() != nil { finish(result) }
+            if car() != nil { finish(result, format: CarScheduleService.fullFormat) }
             return
         }
         var retry = retry
@@ -249,14 +256,14 @@ class AppState {
                 case .ready(let found) where found.source == "none":
                     // Still show the oil change; the state remembers that there was no schedule.
                     if !vehicle.isElectric {
-                        finish(AIMaintenanceAnalyzer.analyze(found: found, vehicle: vehicle))
+                        finish(AIMaintenanceAnalyzer.analyze(found: found, vehicle: vehicle), format: found.format ?? 1)
                         var lookup = lookup
                         lookup.state = .notFound
                         scheduleLookups[id] = lookup
                     }
                     return show(.notFound)
                 case .ready(let found):
-                    return finish(AIMaintenanceAnalyzer.analyze(found: found, vehicle: vehicle))
+                    return finish(AIMaintenanceAnalyzer.analyze(found: found, vehicle: vehicle), format: found.format ?? 1)
                 case .waiting(let state): show(state)
                 case .failed: return show(.failed)
                 }
@@ -425,25 +432,35 @@ class AppState {
         startScheduleLookup(for: vehicle.id)
     }
 
-    /// Saved cars get the newer shared schedule when theirs could be better: Hondas and Acuras saved while
-    /// nearly every service was left to the dashboard, and cars that only had dealers' mileages because we
-    /// hadn't found the carmaker's guide. Only the schedule changes; logged services stay.
+    /// Saved cars get the newer shared schedule when theirs could be better: ones saved before we kept every
+    /// item in the guide, Hondas and Acuras saved while nearly every service was left to the dashboard, and cars
+    /// that only had dealers' mileages because we hadn't found the carmaker's guide. Only the schedule changes;
+    /// logged services stay.
     private func refreshEstimatedSchedules() {
         guard !isDemo else { return }
         let usual: Set = ["Tire rotation", "Engine air filter", "Spark plugs", "Engine coolant"] // these now have a mileage
         let user = activeUserId
-        for vehicle in vehicles where scheduleLookups[vehicle.id] == nil {
+        for vehicle in vehicles where scheduleLookups[vehicle.id] == nil && oemSchedules[vehicle.id]?.isEmpty == false {
+            let isPartial = scheduleFormats[vehicle.id.uuidString, default: 1] < CarScheduleService.fullFormat
             let fromDealers = oemSources(for: vehicle.id).contains { $0.type == "dealer" }
             let leftToDashboard = ["honda", "acura"].contains(vehicle.make.lowercased())
                 && (oemSchedules[vehicle.id] ?? []).contains { $0.timing == .dashboard && usual.contains($0.name) }
-            guard fromDealers || leftToDashboard else { continue }
+            // Toyotas have their own table, which already lists everything.
+            let isToyotaTable = ToyotaScheduleService.handles(vehicle) && !fromDealers
+                && !oemSources(for: vehicle.id).contains { $0.name.hasSuffix(" maintenance guide") }
+            guard (isPartial && !isToyotaTable) || fromDealers || leftToDashboard else { continue }
             Task { @MainActor [weak self] in
                 guard case .ready(let found)? = try? await CarScheduleService.ask(for: vehicle), found.source != "none",
-                      !fromDealers || found.source != "dealers", // nothing better yet
                       let self, self.activeUserId == user, self.vehicles.contains(where: { $0.id == vehicle.id }) else { return }
+                let isFuller = isPartial && (found.format ?? 1) >= CarScheduleService.fullFormat
+                guard isFuller || leftToDashboard || (fromDealers && found.source != "dealers") else { return } // nothing better yet
                 let result = AIMaintenanceAnalyzer.analyze(found: found, vehicle: vehicle)
-                self.oemSchedules[vehicle.id] = result.schedule
+                guard !result.schedule.isEmpty else { return }
+                self.oemSchedules[vehicle.id] = OEMScheduleItemInput.marking(
+                    result.schedule, addedSince: self.oemSchedules[vehicle.id] ?? [], on: .now
+                )
                 self.oemSources[vehicle.id] = result.sources
+                self.scheduleFormats[vehicle.id.uuidString] = found.format ?? 1
             }
         }
     }
@@ -542,6 +559,7 @@ class AppState {
         var vehicle = vehicle
         // The odometer reading entered when adding the car is the first update.
         if vehicle.mileageUpdatedAt == nil { vehicle.mileageUpdatedAt = .now }
+        vehicle.serviceTrackingStart = vehicle.serviceTrackingStart ?? vehicle.mileage
         vehicles.append(vehicle)
         selectedVehicleId = vehicle.id
         // Making new pictures takes up to a minute or two: start now, while the person answers the setup questions.
@@ -560,7 +578,9 @@ class AppState {
     func updateVehicle(_ updated: Vehicle) {
         guard let index = vehicles.firstIndex(where: { $0.id == updated.id }) else { return }
         var updated = updated
-        if updated.mileage != vehicles[index].mileage { updated.mileageUpdatedAt = .now }
+        let saved = vehicles[index]
+        updated.serviceTrackingStart = saved.serviceTrackingStart ?? saved.mileage
+        updated.mileageUpdatedAt = updated.mileage == saved.mileage ? saved.mileageUpdatedAt : .now
         vehicles[index] = updated
     }
 
@@ -582,6 +602,7 @@ class AppState {
         documents.removeAll { $0.vehicleId == vehicle.id }
         oemSchedules.removeValue(forKey: vehicle.id)
         oemSources.removeValue(forKey: vehicle.id)
+        scheduleFormats[vehicle.id.uuidString] = nil
         lookupTasks.removeValue(forKey: vehicle.id)?.cancel()
         scheduleLookups.removeValue(forKey: vehicle.id)
         if selectedVehicleId == vehicle.id {
@@ -656,6 +677,9 @@ class AppState {
 
     func updateMileage(_ mileage: Int, for vehicleId: UUID, readOn date: Date = .now) {
         guard let index = vehicles.firstIndex(where: { $0.id == vehicleId }) else { return }
+        if vehicles[index].serviceTrackingStart == nil {
+            vehicles[index].serviceTrackingStart = vehicles[index].mileage
+        }
         vehicles[index].mileage = mileage
         vehicles[index].mileageUpdatedAt = date
         askForReminderPermission()

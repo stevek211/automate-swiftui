@@ -20,6 +20,19 @@ struct Vehicle: Identifiable, Hashable, Codable {
     /// When `mileage` was last entered or updated. nil for vehicles saved
     /// before this was tracked (decodes as nil from older persisted data).
     var mileageUpdatedAt: Date? = nil
+    /// First tracked reading. Older cars start at their saved reading on the first edit.
+    var serviceTrackingStart: Int? = nil
+
+    var logbookTimestamp: String {
+        guard let updated = mileageUpdatedAt, let days = daysSinceMileageUpdate() else { return "Update date unknown" }
+        if days == 0 && Date.now.timeIntervalSince(updated) < 60 { return "Updated just now" }
+        if days < 7 { return "Updated " + (mileageUpdatedAgo() ?? "today") }
+        let months = Calendar.current.dateComponents([.month], from: updated, to: .now).month ?? 0
+        let count = months > 0 ? months : days / 7
+        let unit = months > 0 ? "month" : "week"
+        return "Updated \(count) \(unit)\(count == 1 ? "" : "s") ago"
+    }
+
     /// Calendar days since then, so last night counts as 1 this morning. nil when unknown.
     func daysSinceMileageUpdate(now: Date = .now, calendar: Calendar = .current) -> Int? {
         guard let updated = mileageUpdatedAt else { return nil }

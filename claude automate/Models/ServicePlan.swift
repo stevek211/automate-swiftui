@@ -12,8 +12,13 @@ enum ServiceAction: String, Codable {
     case inspect
     case rotate
     case clean
+    case flush
     case adjust
     case check
+    case lubricate
+    case tighten
+    case topUp = "top_up"
+    case test
 
     /// Normalize an arbitrary OEM action string into one of our enum cases.
     /// Handles compound actions like "rotate and inspect" or "inspect and replace if necessary"
@@ -24,10 +29,15 @@ enum ServiceAction: String, Codable {
         if lower.hasPrefix("replace")                       { return .replace }
         if lower.hasPrefix("inspect")                       { return .inspect }
         if lower.hasPrefix("rotate")                        { return .rotate }
+        if lower.hasPrefix("flush") { return .flush }
         if lower.hasPrefix("clean")                         { return .clean }
         if lower.hasPrefix("adjust")                        { return .adjust }
         if lower.hasPrefix("check")                         { return .check }
         if lower.hasPrefix("perform")                       { return .perform }
+        if lower.hasPrefix("lubricate")                     { return .lubricate }
+        if lower.hasPrefix("tighten")                       { return .tighten }
+        if lower.hasPrefix("top")                           { return .topUp }
+        if lower.hasPrefix("test")                          { return .test }
         // Compound phrases — pick the dominant verb by presence
         if lower.contains("replace")                        { return .replace }
         if lower.contains("rotate")                         { return .rotate }
@@ -36,7 +46,7 @@ enum ServiceAction: String, Codable {
         if lower.contains("clean")                          { return .clean }
         if lower.contains("adjust")                         { return .adjust }
         if lower.hasPrefix("change") || lower.contains("change") { return .replace }
-        if lower.hasPrefix("lubricate") || lower.contains("lubricate") { return .perform }
+        if lower.contains("lubricate")                      { return .lubricate }
         if lower.hasPrefix("drain") || lower.contains("drain and fill") { return .replace }
         return .perform
     }
@@ -47,25 +57,36 @@ enum ServiceAction: String, Codable {
         case .perform: return "PERFORM"
         case .inspect: return "INSPECT"
         case .rotate:  return "ROTATE"
+        case .flush: return "FLUSH"
         case .clean:   return "CLEAN"
         case .adjust:  return "ADJUST"
         case .check:   return "CHECK"
+        case .lubricate: return "LUBRICATE"
+        case .tighten: return "TIGHTEN"
+        case .topUp:   return "TOP UP"
+        case .test:    return "TEST"
         }
     }
 
-    /// Used by the UI to group items on a milestone card into "Replacements"
-    /// vs "Inspections & Service".
-    var group: ServiceItemGroup {
+    /// Looking at a part, rather than working on it. Everything else counts as a service, so a
+    /// rotation or an adjustment is never listed as an inspection.
+    var isInspection: Bool { self == .inspect || self == .check || self == .test }
+
+    /// What this work is called on the Log Service sheet.
+    var kind: String {
         switch self {
-        case .replace: return .replacements
-        case .perform, .inspect, .rotate, .clean, .adjust, .check: return .inspections
+        case .replace: return "Replacement"
+        case .adjust: return "Adjustment"
+        case .flush: return "Flush"
+        case .clean: return "Cleaning"
+        case .lubricate: return "Lubrication"
+        case .tighten: return "Tightening"
+        case .topUp: return "Top-up"
+        case .inspect, .check: return "Inspection"
+        case .test: return "Test"
+        case .rotate, .perform: return "Service"
         }
     }
-}
-
-enum ServiceItemGroup: String {
-    case replacements = "REPLACEMENTS"
-    case inspections  = "INSPECTIONS & SERVICE"
 }
 
 struct ServicePlanItem: Identifiable, Hashable {
@@ -79,6 +100,16 @@ struct ServicePlanItem: Identifiable, Hashable {
     var isConditional = false
     /// See `OEMScheduleItemInput.typicalIntervalText`.
     var typicalIntervalText: String? = nil
+    /// See `OEMScheduleItemInput.fromGuide` and `addedOn`.
+    var fromGuide = false
+    var addedOn: Date? = nil
+    var estimatedMileage = false
+    var intervalStart: Int? = nil
+    /// Its own due mileage, which differs from the visit's when visits were combined.
+    var dueMileage: Int? = nil
+
+    /// Stands in for the action on a service that's only needed when `note` applies.
+    var conditionLabel: String { fromGuide ? "IF IT APPLIES" : "IF NEEDED" }
 }
 
 struct ServicePlanMilestone: Identifiable, Hashable {
@@ -86,32 +117,48 @@ struct ServicePlanMilestone: Identifiable, Hashable {
     let mileage: Int
     let items: [ServicePlanItem]
 
-    var replacements: [ServicePlanItem] {
-        items.filter { $0.action.group == .replacements && !$0.isConditional }
+    /// Work to do: replace, rotate, adjust and so on, replacements first.
+    var services: [ServicePlanItem] {
+        let work = dueItems.filter { !$0.action.isInspection }
+        return work.filter { $0.action == .replace } + work.filter { $0.action != .replace }
     }
 
-    var inspections: [ServicePlanItem] {
-        items.filter { $0.action.group == .inspections && !$0.isConditional }
-    }
+    /// Parts to look at.
+    var inspections: [ServicePlanItem] { dueItems.filter(\.action.isInspection) }
 
     /// Items needed only if their note applies ("only if your last oil change didn't use 0W-20").
     var conditionals: [ServicePlanItem] { items.filter(\.isConditional) }
 
+    /// The same, split by where they're listed.
+    var possibleServices: [ServicePlanItem] { conditionals.filter { !$0.action.isInspection } }
+    var possibleInspections: [ServicePlanItem] { conditionals.filter(\.action.isInspection) }
+
     /// Items that are due whatever the owner's situation.
     var dueItems: [ServicePlanItem] { items.filter { !$0.isConditional } }
 
-    var replaceCount: Int { replacements.count }
+    /// "4 services and 7 inspections"
+    var summary: String { summary(services.count, "service") }
+
+    /// The next-service card names replacements when they are the only work due.
+    var nextServiceSummary: String {
+        let work = services
+        let noun = work.allSatisfy { $0.action == .replace } ? "replacement" : "service"
+        return summary(work.count, noun)
+    }
+
+    private func summary(_ workCount: Int, _ noun: String) -> String {
+        func count(_ n: Int, _ word: String) -> String { "\(n) \(word)\(n == 1 ? "" : "s")" }
+        let parts = [(workCount, noun), (inspections.count, "inspection")].filter { $0.0 > 0 }
+        return parts.map { count($0.0, $0.1) }.joined(separator: " and ")
+    }
 
     /// Items in the order the logbook lists them: replace, then rotate and anything else
     /// (including "if needed"), then inspect and check. Each group keeps the schedule's order.
     var itemsByAction: [ServicePlanItem] {
         func rank(_ item: ServicePlanItem) -> Int {
             if item.isConditional { return 1 }
-            switch item.action {
-            case .replace: return 0
-            case .rotate, .perform, .clean, .adjust: return 1
-            case .inspect, .check: return 2
-            }
+            if item.action == .replace { return 0 }
+            return item.action.isInspection ? 2 : 1
         }
         return (0...2).flatMap { group in items.filter { rank($0) == group } }
     }
@@ -125,7 +172,8 @@ struct ServicePlan {
     var visitsDone: Set<Int> = []
 
     private func isBehind(_ milestone: ServicePlanMilestone) -> Bool {
-        milestone.mileage <= currentMileage || visitsDone.contains(milestone.mileage)
+        milestone.mileage < currentMileage || visitsDone.contains(milestone.mileage)
+            || (milestone.mileage == currentMileage && milestone.dueItems.allSatisfy(\.estimatedMileage))
     }
 
     /// Visits the odometer has passed, and ones done early.
@@ -201,6 +249,14 @@ struct OEMScheduleItemInput: Codable, Hashable {
     var typicalMileageNote: String? = nil
     /// What dealers and car sites say when they don't agree on one mileage: [lowest, highest].
     var rangeMiles: [Int]? = nil
+    /// One of the guide's smaller items, outside the main services we've always listed. Its name is
+    /// the guide's own, so a service logged elsewhere counts only when the names match.
+    var fromGuide: Bool? = nil
+    /// The guide's words for when, if it gives no mileage or time: "If noisy", "Service B".
+    var when: String? = nil
+    /// When this was added to a schedule the owner already had. Visits logged before then
+    /// aren't counted as missing it.
+    var addedOn: Date? = nil
 
     /// Convenience factory from the raw strings our schedules use.
     static func make(
@@ -218,7 +274,9 @@ struct OEMScheduleItemInput: Codable, Hashable {
         firstDueMonths: Int? = nil,
         timing: Timing? = nil,
         typicalMileageNote: String? = nil,
-        rangeMiles: [Int]? = nil
+        rangeMiles: [Int]? = nil,
+        fromGuide: Bool? = nil,
+        when: String? = nil
     ) -> OEMScheduleItemInput {
         OEMScheduleItemInput(
             name: name,
@@ -235,7 +293,37 @@ struct OEMScheduleItemInput: Codable, Hashable {
             firstDueMonths: firstDueMonths,
             timing: timing,
             typicalMileageNote: typicalMileageNote,
-            rangeMiles: rangeMiles
+            rangeMiles: rangeMiles,
+            fromGuide: fromGuide,
+            when: when
         )
+    }
+}
+
+/// Reevvv display defaults, independent of the manufacturer's service intervals.
+struct MileageGauge: Equatable {
+    enum State { case upcoming, soon, due, overdue, outdated }
+    struct Thresholds {
+        var soonMiles = 500
+        var staleDays = 30
+    }
+    let state: State
+    let miles: Int
+    let fraction: Double
+
+    init?(current: Int, start: Int?, target: Int?, age: Int?, limits: Thresholds = .init()) {
+        guard current >= 0, let target, target > 0 else { return nil }
+        let remaining = target - current
+        miles = abs(remaining)
+        if remaining < 0 { state = .overdue }
+        else if remaining == 0 { state = .due }
+        else if remaining <= limits.soonMiles { state = .soon }
+        else if let age, age >= limits.staleDays { state = .outdated }
+        else { state = .upcoming }
+
+        if remaining <= 0 { fraction = 1 }
+        else if let start, start >= 0, start < target {
+            fraction = min(1, max(0, Double(current - start) / Double(target - start)))
+        } else { fraction = 0 }
     }
 }

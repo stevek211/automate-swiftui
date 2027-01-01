@@ -25,7 +25,7 @@ enum TypicalServiceIntervals {
 
         switch category {
         case "oil": return 7_500
-        case "tires": return action == .inspect ? 15_000 : 7_500
+        case "tires": return action.isInspection ? 15_000 : 7_500
         case "filters": return 30_000
         case "transmission": return 30_000
         case "cooling": return 60_000
@@ -38,6 +38,23 @@ enum TypicalServiceIntervals {
 }
 
 extension OEMScheduleItemInput {
+    /// Dates the guide items that a car's saved schedule didn't have, so visits logged before then
+    /// aren't counted as missing them (see `ServiceStatus.asLogged`).
+    static func marking(_ new: [Self], addedSince old: [Self], on date: Date) -> [Self] {
+        func key(_ item: Self) -> String { "\(item.name.lowercased())|\(item.action.isInspection)" }
+        let before = Dictionary(old.map { (key($0), $0) }, uniquingKeysWith: { first, _ in first })
+        return new.map { item in
+            var item = item
+            // One that had no mileage before wasn't part of any visit either.
+            if let same = before[key(item)], same.resolvedFirstDueMiles != nil || item.resolvedFirstDueMiles == nil {
+                item.addedOn = same.addedOn
+            } else {
+                item.addedOn = date
+            }
+            return item
+        }
+    }
+
     /// True when the guide gives a time and no mileage at all.
     var isTimeOnly: Bool {
         guard (intervalMonths ?? firstDueMonths ?? 0) > 0 else { return false }
@@ -62,11 +79,11 @@ extension OEMScheduleItemInput {
     var timeIntervalText: String? {
         guard isTimeOnly else { return nil }
         // The dashboard decides, but the guide sets a longest time.
-        if timing == .dashboard, let most = intervalMonths, most > 0 { return "At least every \(Self.duration(most))" }
+        if timing == .dashboard, let most = intervalMonths, most > 0 { return "At least every \(most == 12 ? "year" : most == 1 ? "month" : Self.duration(most))" }
         guard let every = intervalMonths, every > 0 else {
             return firstDueMonths.map { "Once, at \(Self.duration($0))" }
         }
-        let repeats = "every \(every == 12 ? "year" : Self.duration(every))"
+        let repeats = "every \(every == 12 ? "year" : every == 1 ? "month" : Self.duration(every))"
         if let first = firstDueMonths, first > 0, first != every {
             return "At \(Self.duration(first)), then \(repeats)"
         }
@@ -77,6 +94,11 @@ extension OEMScheduleItemInput {
     private static func duration(_ months: Int) -> String {
         guard months % 12 == 0 else { return months == 1 ? "1 month" : "\(months) months" }
         return months == 12 ? "1 year" : "\(months / 12) years"
+    }
+
+    var isMileageEstimate: Bool {
+        usesTypicalInterval || typicalMileageNote != nil || note == Self.unconfirmedMileageNote
+            || note?.hasPrefix("Typical mileage") == true
     }
 
     /// True when the OEM gave no repeat mileage and we fall back to a typical one.
