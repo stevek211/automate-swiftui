@@ -215,6 +215,7 @@ struct ServicePlanView: View {
             OdometerEditSheet(draft: $mileageDraft, error: $mileageError, minimumMileage: minimumMileage) { value in
                 withAnimation(.easeInOut(duration: 0.3)) { currentMileage = value }
                 appState.updateMileage(value, for: vehicle.id)
+                AnalyticsService.shared.track(.mileageUpdated(source: "service_plan"))
                 showMileageEdit = false
             }
         }

@@ -477,6 +477,7 @@ struct ReceiptReviewView: View {
             )
         }
         logs.forEach(appState.addServiceLog)
+        AnalyticsService.shared.track(.serviceLogged(source: "scan", serviceCount: logs.count, hasReceipt: documentId != nil))
         if let receipt = ServiceReceipt(services: logs) { onSaved(receipt) }
     }
 

@@ -287,6 +287,7 @@ struct HomeView: View {
         } else {
             appState.confirmMileage(for: vehicle.id)
         }
+        AnalyticsService.shared.track(.mileageUpdated(source: "home_prompt"))
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
         if !appState.isDemo,
            let userId = authState.currentUser?.id,

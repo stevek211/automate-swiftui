@@ -145,6 +145,7 @@ struct LogMilestoneSheet: View {
                 if let image { receipt = PendingDocument(image: image, category: .receipts) }
             }
             .ignoresSafeArea()
+            .hiddenFromReplay()
         }
         .alert(
             "Couldn’t add the receipt",
@@ -1081,6 +1082,7 @@ struct LogMilestoneSheet: View {
         }
 
         onSave(logs, completedItemNames)
+        AnalyticsService.shared.track(.serviceLogged(source: "service_plan", serviceCount: logs.count, hasReceipt: receiptId != nil))
         dismiss()
     }
 

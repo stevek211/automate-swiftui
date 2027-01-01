@@ -440,7 +440,7 @@ private struct ServiceVisitCard: View {
         .background(Color.vdSurface, in: RoundedRectangle(cornerRadius: 18))
         .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(Color.vdBorder, lineWidth: 1))
         .clipShape(RoundedRectangle(cornerRadius: 18))
-        .quickLookPreview($receiptURL)
+        .privateQuickLookPreview($receiptURL)
     }
 
     /// "View receipt" link under the visit's services.

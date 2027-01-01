@@ -68,6 +68,7 @@ struct MileageUpdaterSheet: View {
     private func save() {
         guard let mileage = parsedMileage else { return }
         appState.updateMileage(mileage)
+        AnalyticsService.shared.track(.mileageUpdated(source: "mileage_sheet"))
         if !appState.isDemo,
            let userId = authState.currentUser?.id,
            let saved = appState.selectedVehicle {

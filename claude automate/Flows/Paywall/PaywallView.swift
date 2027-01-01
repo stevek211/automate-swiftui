@@ -12,7 +12,10 @@ struct PaywallView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var plan: PlusPlan = .yearly
 
-    enum Reason { case secondVehicle, noScansLeft }
+    enum Reason: String {
+        case secondVehicle = "second_vehicle"
+        case noScansLeft = "no_scans_left"
+    }
 
     let reason: Reason
     /// Runs just before the screen closes, when the person may go on with what they were doing.
@@ -46,6 +49,7 @@ struct PaywallView: View {
             .ignoresSafeArea()
         }
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        .onAppear { AnalyticsService.shared.track(.paywallViewed(reason: reason.rawValue)) }
     }
 
     private var vehicleIntro: some View {

@@ -72,6 +72,7 @@ struct LogServiceMethodSheet: View {
                 }
             }
             .ignoresSafeArea()
+            .hiddenFromReplay()
         }
         .alert(
             "Couldn’t add the receipt",

@@ -101,7 +101,7 @@ struct ServiceReceiptView: View {
         .background(ReceiptStyle.background.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
         .swipeBack(action: goBack)
-        .quickLookPreview($previewURL)
+        .privateQuickLookPreview($previewURL)
         .task { pictureURL = ReceiptPaperView.pictureFile(of: receipt, vehicleName: vehicle.fullDisplayName) }
     }
 

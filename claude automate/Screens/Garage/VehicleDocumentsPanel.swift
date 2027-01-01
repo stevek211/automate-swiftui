@@ -62,6 +62,7 @@ struct VehicleDocumentsPanel: View {
                 if let image { pending = PendingDocument(image: image, category: filter) }
             }
             .ignoresSafeArea()
+            .hiddenFromReplay()
         }
         .sheet(item: $pending) { pending in
             DocumentDetailsSheet(mode: .new(pending), vehicle: vehicle)
@@ -69,7 +70,7 @@ struct VehicleDocumentsPanel: View {
         .sheet(item: $editing) { document in
             DocumentDetailsSheet(mode: .edit(document), vehicle: vehicle)
         }
-        .quickLookPreview($previewURL)
+        .privateQuickLookPreview($previewURL)
         .alert(
             "Delete this document?",
             isPresented: Binding(get: { confirmDelete != nil }, set: { if !$0 { confirmDelete = nil } }),
@@ -348,6 +349,7 @@ struct DocumentThumbnail: View {
                 }
             }
             .clipShape(RoundedRectangle(cornerRadius: 12))
+            .hiddenFromReplay()
         .overlay(alignment: .bottomTrailing) {
             if kind == .pdf {
                 Text("PDF")
@@ -597,6 +599,7 @@ struct DocumentDetailsSheet: View {
         .clipShape(RoundedRectangle(cornerRadius: 12))
         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.vdBorder, lineWidth: 1))
         .accessibilityHidden(true)
+        .hiddenFromReplay()
     }
 
     private func prefill() {
@@ -620,6 +623,7 @@ struct DocumentDetailsSheet: View {
                 kind: pending.kind, data: pending.data, serviceDate: category == .receipts ? serviceDate : nil
             )
             if added == nil { saveFailed = true; return }
+            AnalyticsService.shared.track(.documentAdded(category: category.rawValue))
         case .edit(var document):
             document.title = trimmedTitle
             document.category = category

@@ -630,6 +630,7 @@ struct QuickLogView: View {
                 if let image { receipt = PendingDocument(image: image, category: .receipts) }
             }
             .ignoresSafeArea()
+            .hiddenFromReplay()
         }
         .alert(
             "Couldn’t add the receipt",
@@ -743,6 +744,7 @@ struct QuickLogView: View {
             )
         }
         logs.forEach(appState.addServiceLog)
+        AnalyticsService.shared.track(.serviceLogged(source: "manual", serviceCount: logs.count, hasReceipt: receiptId != nil))
         withAnimation(.easeInOut(duration: 0.25)) { saved = ServiceReceipt(services: logs) }
     }
 }

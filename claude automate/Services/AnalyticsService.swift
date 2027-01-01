@@ -19,6 +19,16 @@ enum AnalyticsEvent {
     case lessonFigureInteracted(lessonId: String, figure: String)
     case wontStartGuideViewed
     case wontStartSymptomSelected(symptomId: String)
+    case tabViewed(tab: String)
+    case serviceLogged(source: String, serviceCount: Int, hasReceipt: Bool) // "manual", "scan", "service_plan"
+    case receiptScanStarted(fileType: String)                       // "photo", "pdf"
+    case receiptScanCompleted(fileType: String, usedOpenAI: Bool)
+    case receiptScanFailed(fileType: String, usedOpenAI: Bool)
+    case mileageUpdated(source: String)     // "mileage_sheet", "home_prompt", "service_plan", "edit_vehicle"
+    case vehicleAdded(duringOnboarding: Bool)
+    case documentAdded(category: String)
+    case servicePlanViewed(hasSchedule: Bool)
+    case paywallViewed(reason: String)      // "second_vehicle", "no_scans_left"
 
     var name: String {
         switch self {
@@ -35,6 +45,16 @@ enum AnalyticsEvent {
         case .lessonFigureInteracted:       return "Lesson Figure Interacted"
         case .wontStartGuideViewed:         return "Wont Start Guide Viewed"
         case .wontStartSymptomSelected:     return "Wont Start Symptom Selected"
+        case .tabViewed:                    return "Tab Viewed"
+        case .serviceLogged:                return "Service Logged"
+        case .receiptScanStarted:           return "Receipt Scan Started"
+        case .receiptScanCompleted:         return "Receipt Scan Completed"
+        case .receiptScanFailed:            return "Receipt Scan Failed"
+        case .mileageUpdated:               return "Mileage Updated"
+        case .vehicleAdded:                 return "Vehicle Added"
+        case .documentAdded:                return "Document Added"
+        case .servicePlanViewed:            return "Service Plan Viewed"
+        case .paywallViewed:                return "Paywall Viewed"
         }
     }
 
@@ -52,6 +72,24 @@ enum AnalyticsEvent {
             return ["lesson_id": lessonId, "figure": figure]
         case .wontStartSymptomSelected(let symptomId):
             return ["symptom_id": symptomId]
+        case .tabViewed(let tab):
+            return ["tab": tab]
+        case .serviceLogged(let source, let serviceCount, let hasReceipt):
+            return ["source": source, "service_count": serviceCount, "has_receipt": hasReceipt]
+        case .receiptScanStarted(let fileType):
+            return ["file_type": fileType]
+        case .receiptScanCompleted(let fileType, let usedOpenAI), .receiptScanFailed(let fileType, let usedOpenAI):
+            return ["file_type": fileType, "used_openai": usedOpenAI]
+        case .mileageUpdated(let source):
+            return ["source": source]
+        case .vehicleAdded(let duringOnboarding):
+            return ["during_onboarding": duringOnboarding]
+        case .documentAdded(let category):
+            return ["category": category]
+        case .servicePlanViewed(let hasSchedule):
+            return ["has_schedule": hasSchedule]
+        case .paywallViewed(let reason):
+            return ["reason": reason]
         default:
             return [:]
         }
@@ -63,38 +101,58 @@ enum AnalyticsEvent {
 final class AnalyticsService {
     static let shared = AnalyticsService()
 
-    // Set to true when ready to start tracking (e.g. before launch or testing)
-    private let isEnabled = false
+    /// Turns events and Session Replay on or off together. When false, Amplitude never starts.
+    private static let isEnabled = true
 
     private let amplitude: Amplitude?
+    private let replay: AmplitudeSwiftSessionReplayPlugin?
+    private var resumeReplayTask: Task<Void, Never>?
 
     private init() {
-        if PreviewSupport.isRunningForPreviews {
+        guard Self.isEnabled, !PreviewSupport.isRunningForPreviews else {
             amplitude = nil
+            replay = nil
             return
         }
 
         // Note: Configuration.autocapture has an internal setter in the current SDK; configuring it here causes "setter is inaccessible". We'll use the SDK defaults and Session Replay plugin.
         let config = Configuration(apiKey: "23322c9e2767bc2cfa022461c08d1e67")
         let amplitude = Amplitude(configuration: config)
-        amplitude.add(plugin: AmplitudeSwiftSessionReplayPlugin(sampleRate: 1.0))
+        let replay = AmplitudeSwiftSessionReplayPlugin(sampleRate: 1.0)
+        amplitude.add(plugin: replay)
         self.amplitude = amplitude
-        print("📊 [Analytics] Amplitude + Session Replay initialized (enabled: \(isEnabled))")
+        self.replay = replay
+        print("📊 [Analytics] Amplitude + Session Replay initialized")
     }
 
     func track(_ event: AnalyticsEvent) {
-        guard isEnabled else { return }
         let props = event.properties.isEmpty ? nil : event.properties
         amplitude?.track(eventType: event.name, eventProperties: props)
     }
 
     func identify(userId: String) {
-        guard isEnabled else { return }
         amplitude?.setUserId(userId: userId)
     }
 
     func reset() {
-        guard isEnabled else { return }
         amplitude?.reset()
+    }
+
+    // MARK: - Session Replay
+
+    /// Stops recording while something private is on screen that can't be hidden on its own.
+    func pauseReplay() {
+        resumeReplayTask?.cancel()
+        replay?.stop()
+    }
+
+    /// Waits for the private screen to finish closing before recording again.
+    func resumeReplay() {
+        resumeReplayTask?.cancel()
+        resumeReplayTask = Task { [replay] in
+            try? await Task.sleep(for: .seconds(1))
+            guard !Task.isCancelled else { return }
+            replay?.start()
+        }
     }
 }

@@ -767,6 +767,7 @@ struct AddVehicleFlowView: View {
         if let userId = authState.currentUser?.id {
             Task { await SupabaseManager.upsertVehicle(vehicle, userId: userId) }
         }
+        AnalyticsService.shared.track(.vehicleAdded(duringOnboarding: onComplete != nil))
         if onComplete != nil {
             AnalyticsService.shared.track(.onboardingVehicleAdded)
         }

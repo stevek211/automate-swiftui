@@ -69,6 +69,8 @@ struct ReceiptScanFlow: View {
 
     private func read() async {
         guard case .reading = phase else { return }
+        let fileType = document.kind == .pdf ? "pdf" : "photo"
+        AnalyticsService.shared.track(.receiptScanStarted(fileType: fileType))
         // Long enough to see what's happening when a receipt reads almost at once.
         async let pause: Void? = try? Task.sleep(for: .seconds(1.2))
         let source = document.source, usesOpenAI = appState.canSendReceiptsToOpenAI && appState.sendsReceiptsToOpenAI == true
@@ -76,7 +78,12 @@ struct ReceiptScanFlow: View {
         let result = await ReceiptService.read(source, car: car, openAI: openAI)
         _ = await pause
         guard !Task.isCancelled else { return }
-        if let result, !result.details.isEmpty { appState.countReceiptScan() }
+        if let result, !result.details.isEmpty {
+            appState.countReceiptScan()
+            AnalyticsService.shared.track(.receiptScanCompleted(fileType: fileType, usedOpenAI: usesOpenAI))
+        } else {
+            AnalyticsService.shared.track(.receiptScanFailed(fileType: fileType, usedOpenAI: usesOpenAI))
+        }
         withAnimation(.easeInOut(duration: 0.25)) {
             if let result, !result.details.isEmpty { phase = .review(result) } else { phase = .failed }
         }

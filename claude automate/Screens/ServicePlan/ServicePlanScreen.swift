@@ -7,6 +7,8 @@ struct ServicePlanScreen: View {
     /// Opened from the vehicle's page, where a logged visit leads to its receipt.
     var showsReceiptAfterLogging = false
     @Environment(AppState.self) private var appState
+    /// Coming back from a screen opened from the plan isn't another visit.
+    @State private var hasTrackedView = false
 
     private var items: [OEMScheduleItemInput]? {
         if let schedule = appState.oemSchedule(for: vehicle.id), !schedule.isEmpty { return schedule }
@@ -14,6 +16,16 @@ struct ServicePlanScreen: View {
     }
 
     var body: some View {
+        content
+            .onAppear {
+                guard !hasTrackedView else { return }
+                hasTrackedView = true
+                AnalyticsService.shared.track(.servicePlanViewed(hasSchedule: items != nil))
+            }
+    }
+
+    @ViewBuilder
+    private var content: some View {
         if let items {
             ServicePlanView(
                 vehicle: appState.vehicles.first { $0.id == vehicle.id } ?? vehicle,

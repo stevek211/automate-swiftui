@@ -74,6 +74,8 @@ class AuthState {
                     case .initialSession, .tokenRefreshed, .userUpdated:
                         if let session {
                             self.currentUser = LocalUser(from: session.user)
+                            // People who stay logged in never sign in again, so name them here too.
+                            AnalyticsService.shared.identify(userId: session.user.id.uuidString)
                         }
                     case .signedOut:
                         self.currentUser = nil

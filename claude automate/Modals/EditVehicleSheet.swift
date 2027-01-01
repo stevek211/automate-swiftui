@@ -160,7 +160,9 @@ struct EditVehicleSheet: View {
         updated.make = updated.make.trimmingCharacters(in: .whitespaces)
         updated.model = updated.model.trimmingCharacters(in: .whitespaces)
         updated.mileage = mileage
+        let savedMileage = appState.vehicles.first { $0.id == updated.id }?.mileage
         appState.updateVehicle(updated)
+        if savedMileage != mileage { AnalyticsService.shared.track(.mileageUpdated(source: "edit_vehicle")) }
 
         if let userId = authState.currentUser?.id,
            let saved = appState.vehicles.first(where: { $0.id == updated.id }) {

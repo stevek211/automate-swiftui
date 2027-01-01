@@ -20,6 +20,9 @@ struct ContentView: View {
                 .contentMargins(.bottom, bottomNavHeight, for: .scrollContent)
         }
         .appBackground()
+        .onChange(of: appState.selectedTab, initial: true) { _, tab in
+            AnalyticsService.shared.track(.tabViewed(tab: tab.rawValue))
+        }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             AutomateBottomNav(selectedTab: $state.selectedTab)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
