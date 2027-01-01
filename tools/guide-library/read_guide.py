@@ -155,7 +155,7 @@ def proof(doc,pages,a):
         st={b-c for c,b in zip(ms,ms[1:])}
         return st=={v[2]} if st else v[2]==v[1]
     return False
-MAX=re.compile(r'(?is)(?:not|never)\s+exceed[^.]{0,90}?(\d{1,3},\d{3})\s*mi')
+MAX=re.compile(r'(?is)(?:\b(?:not|never)|\bno\s+circumstances\s+(?:should|may|can|must)\b[^.]{0,60}?)\s+exceed[^.]{0,90}?(\d{1,3},\d{3})\s*mi')
 def house_rules(doc,pages,res):
     """Wording that can fairly be saved two ways is always saved the same way."""
     t=re.sub(r'\s+',' ',' '.join(doc.plain[p-1] for p in pages)); top={int(m.replace(',','')) for m in MAX.findall(t)}
@@ -315,11 +315,13 @@ Answers:
         if n['equipment'] and not n['hard_use']:
             e=next(g[k]['equipment'] for g in got if yes(g,k,'equipment'))
             if not re.search(r'(?i)engine|except|skyactiv',e): x['equipment']=e          # the engine is already known
-def read(doc):
+def read(doc,also=None):
+    """also(doc,pages): more to read from the same pages, run at the same time. Its result is kept under "items"."""
     fc=facts(doc.car); doc.facts=fc['agreed']; say=told(doc.facts); doc.car+='; '+say if say else ''
     pages=find(doc)
     if not pages: raise RuntimeError('no schedule pages found, refusing to answer')
     pics=pictures(doc,pages)
+    pool=cf.ThreadPoolExecutor(1); more=pool.submit(also,doc,pages) if also else None; pool.shutdown(wait=False)
     head=f'Vehicle: {doc.car}\n\n'
     def A():
         c=[text(head+RULES%lab(S14))]
@@ -363,4 +365,4 @@ def read(doc):
         pg={int(y['raw'].get('page') or 0) for y in (x['image'],x['text'])}
         if any(re.search('diesel',doc.plain[q-1],re.I) for q in pg if 1<=q<=len(doc.plain)): x['how']='estimate'
     if res['engine_oil']['final'] in (None,['none']) or sum(x['final']==['none'] for x in res.values())>10: raise RuntimeError('schedule looks empty, refusing to answer')
-    return {'pages':pages,'facts':fc,'services':res,**({'pictures':pics} if pics else {})}
+    return {'pages':pages,'facts':fc,'services':res,**({'pictures':pics} if pics else {}),**({'items':more.result()} if more else {})}

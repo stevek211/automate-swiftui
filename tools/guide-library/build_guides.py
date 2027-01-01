@@ -9,7 +9,8 @@ cars.json: [{"year": 2025, "make": "Ford", "model": "F-150", "trim": "", "engine
 import argparse, concurrent.futures as cf, datetime, json, os, re, time
 import common
 from find_guide import find
-from read_guide import Doc, column_check, last_check, read
+import read_items as I
+from read_guide import Doc, column_check, last_check, read, told
 
 
 def slug(c):
@@ -54,12 +55,31 @@ def clean(k, x):
     return {**o, "only_for": best.get("applies_to"), "page": best.get("page"), "quote": best.get("quote")}
 
 
+def add_items(c, log, rec):
+    """For a car read before the full list existed: reads the other items from the same pages, without paying for the 14 services again."""
+    g, r = log["guide"], log["reading"]; doc = Doc(g["sha"], vehicle(c)); doc.facts = (r.get("facts") or {}).get("agreed") or {}
+    if say := told(doc.facts): doc.car += "; " + say
+    for n, t in (r.get("pictures") or {}).items():          # pages whose text an AI had to read from the picture
+        doc.plain[int(n) - 1] += "\n" + t; doc.lc[int(n)] = doc.plain[int(n) - 1]
+    r["items"] = I.extract(doc, r["pages"]); finish(rec, r)
+
+
+def finish(rec, reading):
+    """Puts the items next to the 14 services, in the shape the app uses."""
+    rec["items"], rec["services"] = I.public(reading["items"], rec["services"]); rec["format"] = I.FORMAT
+    rec["complete"] = reading["items"]["complete"]
+
+
 def one(c, redo):
     s, t = slug(c), time.time()
     out, raw = f"{common.LIBRARY}/{s}.json", f"{common.WORK}/{s}.json"
-    if os.path.exists(out) and not redo and json.load(open(out))["status"] == "ok":
-        return f"{s:44} already done"
     log = json.load(open(raw)) if os.path.exists(raw) else {"car": c}
+    if os.path.exists(out) and not redo and (rec := json.load(open(out)))["status"] == "ok":
+        if rec.get("format", 1) >= I.FORMAT: return f"{s:44} already done"
+        if log.get("reading") and any(os.path.exists(f"{common.FILES}/{log['guide']['sha']}{e}") for e in (".pdf", ".web.json")):
+            add_items(c, log, rec); json.dump(log, open(raw, "w"), indent=1); json.dump(rec, open(out, "w"), indent=1)
+            return f"{s:44} {time.time() - t:4.0f}s {len(rec['items'])} more items{'' if rec['complete'] else ', MAY BE INCOMPLETE'}"
+        log = {"car": c}          # the download is gone: start over
     if not log.get("guide") or log["guide"]["kind"] == "html":
         log["search"] = find(c, log.get("search", {}).get("seen", []))
         log["guide"] = log["search"]["winner"]       # once chosen, the guide is kept
@@ -69,14 +89,15 @@ def one(c, redo):
         rec = {"car": c, "status": "no_guide", "guide": g and {"url": g["url"]}}
         msg = "NO GUIDE" + (" (part of a web page only)" if g else "")
     else:
-        log["reading"] = read(Doc(g["sha"], vehicle(c)))
+        log["reading"] = read(Doc(g["sha"], vehicle(c)), I.extract)
         json.dump(log, open(raw, "w"), indent=1)
         sv = {k: clean(k, x) for k, x in log["reading"]["services"].items()}
         if g.get("summary"):          # only a help page that itself points to the real booklet: never presented as certain
             for x in sv.values():
                 x["status"] = "estimate"
         rec = {"car": c, "status": "ok", "guide": {"url": g["url"], "pages": g["pages"], "file_date": g.get("edition", [""])[0][:8], "file_id": g["sha"], **({"page_urls": json.load(open(f"{common.FILES}/{g['sha']}.web.json"))["urls"]} if g["kind"] == "web" else {})}, "read_on": datetime.date.today().isoformat(), "services": sv}
-        msg = f"ok, {sum(x['status'] == 'estimate' for x in sv.values())} estimates, {g['url'][-60:]}"
+        finish(rec, log["reading"])
+        msg = f"ok, {len(rec['items'])} more items{'' if rec['complete'] else ' (MAY BE INCOMPLETE)'}, {sum(x['status'] == 'estimate' for x in sv.values())} estimates, {g['url'][-60:]}"
     json.dump(rec, open(out, "w"), indent=1)
     return f"{s:44} {time.time() - t:4.0f}s {msg}"
 
@@ -91,6 +112,7 @@ def recheck(c):
     doc = Doc(g["sha"], vehicle(c)); column_check(doc, r["pages"], r["services"]); last_check(doc, r["pages"], r["services"])
     json.dump(log, open(raw, "w"), indent=1)
     rec = json.load(open(f"{common.LIBRARY}/{s}.json")); rec["services"] = {k: clean(k, x) for k, x in r["services"].items()}
+    if r.get("items"): finish(rec, r)
     json.dump(rec, open(f"{common.LIBRARY}/{s}.json", "w"), indent=1)
     return f"{s:44} changed: " + (", ".join([f"{k} {before[k]} -> {x['final']} ({x['how']})" for k, x in r["services"].items() if x["final"] != before[k]] + [f"{k} one time" for k, x in r["services"].items() if x.get("one_time")] + [f"{k} then every {x['repeat_months']} months" for k, x in r["services"].items() if x.get("repeat_months")] + [f"{k} only with {x['equipment']}" for k, x in r["services"].items() if x.get("equipment")]) or "nothing")
 

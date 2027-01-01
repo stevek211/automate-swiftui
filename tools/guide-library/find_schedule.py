@@ -12,10 +12,12 @@ import argparse, concurrent.futures as cf, datetime, json, os, re
 import common
 import build_guides as B
 import find_unofficial as U
+import read_items as I
 from read_guide import S14
 
 MAIN = ["engine_oil", "tire_rotation", "cabin_filter", "engine_air_filter", "spark_plugs", "coolant", "brake_inspection"]
 LABEL = {"carmaker": None, "neighbor_year": "Estimate", "dealers": "Not from your carmaker", "none": None}
+MISSING = "Some smaller items from the guide may be missing"          # the full list couldn't be finished or accounted for
 KEEP = ("due", "first_miles", "every_miles", "one_time", "dashboard_reminder", "only_if_equipped", "basis")
 
 # Every car with an engine needs oil changes, so every schedule gives a mileage for them. "basis" says where it comes from
@@ -91,7 +93,8 @@ def guide(c):
     for a in range(3):
         try:
             B.one(c, False); d = json.load(open(f))
-            return {**d, "services": honda(c, oil(c, d["services"], pages(d)))} if d["status"] == "ok" else None
+            if d["status"] != "ok": return None
+            sv = honda(c, oil(c, d["services"], pages(d))); return {**d, "services": sv, "items": I.with_oil(d["items"], sv)}
         except Exception as e:
             if "refusing to answer" in str(e): return None
             if a == 2 or "spending limit" in str(e): raise
@@ -124,7 +127,8 @@ def neighbors(c):
         ms = [d["services"][k].get("at_least_every_months") for d in got.values()]
         if x["due"] == "dashboard_reminder" and all(ms): x["at_least_every_months"] = min(ms)
     out = honda(c, oil(c, out))
-    return {"services": out, "guides": {str(y): d["guide"]["url"] for y, d in got.items()}}, note
+    its = I.agree([d["items"] for d in got.values()])
+    return {"services": out, "items": I.with_oil(its, out), "complete": all(d["complete"] for d in got.values()), "guides": {str(y): d["guide"]["url"] for y, d in got.items()}}, note
 
 
 def dealers(c):
@@ -136,9 +140,9 @@ def dealers(c):
 def schedule(c):
     rec = {"car": c, "looked_up": datetime.date.today().isoformat()}
     d = guide(c)
-    if d: return {**rec, "source": "carmaker", "label": None, "guides": {str(c["year"]): d["guide"]["url"]}, "services": d["services"]}
+    if d: return {**rec, "source": "carmaker", "label": None if d["complete"] else MISSING, "guides": {str(c["year"]): d["guide"]["url"]}, "services": d["services"], "items": d["items"], "complete": d["complete"]}
     n, note = neighbors(c); rec.update(note)
-    if n: return {**rec, "source": "neighbor_year", "label": f"Estimate, based on the {' and '.join(sorted(n['guides']))} guide{'s' if len(n['guides']) > 1 else ''}", **n}
+    if n: return {**rec, "source": "neighbor_year", "label": f"Estimate, based on the {' and '.join(sorted(n['guides']))} guide{'s' if len(n['guides']) > 1 else ''}" + ("" if n["complete"] else ". " + MISSING), **n}
     s, raw = dealers(c); json.dump(raw, open(f"{common.WORK}/{B.slug(c)}-dealers.json", "w"), indent=1)
     lost = sum("reader failed" in (p.get("err") or "") for p in raw["pages"])
     if lost: rec["pages_unread"] = lost
@@ -152,6 +156,11 @@ def check(r):
         assert r["label"] and all(x["status"] != "from_guide" for x in r["services"].values())
     if r["source"] == "dealers": assert set(r["services"]) <= set(MAIN)
     if r["source"] == "none": assert not r["services"]
+    its = r.get("items") or []
+    assert not its or r["source"] in ("carmaker", "neighbor_year"), "only a carmaker's guide has a full list"
+    for x in its:
+        assert x["name"] and x["action"] in I.ACTIONS and x["quote"] and x["page"], "every item must point at its line in the guide"
+        assert x["due"] == "oil_change" or (x["due"] == "miles") == bool(x.get("first_miles")), f"{x['name']}: a mileage without a source, or the other way around"
     if r["source"] == "carmaker": assert all(x["status"] in ("from_guide", "estimate") or (x["status"] == "typical" and (k == "engine_oil" or (k in HONDA_MILES and r["car"]["make"] in ("Honda", "Acura")))) for k, x in r["services"].items())
     assert all(x.get("basis") != "typical" or x["status"] != "from_guide" for x in r["services"].values()), "a typical mileage is never the guide's"
     if r["source"] != "none":          # with no schedule at all, the app adds the oil change itself

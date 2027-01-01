@@ -72,6 +72,15 @@ Reply {{"engines":[{{"litres":2.0,"cylinders":4,"turbo":true,"fuel":"gas|flex|hy
     db("service_save_engines", p_key=j["model_key"], p_options=out); say(f"engines: {j['year']} {j['make']} {j['model']}: {', '.join(out) or 'none found'}")
 
 
+def timed(j, result, seconds, dollars, main=None, more=None):
+    """Keeps how long this try took and what it cost. Only a record: if it can't be kept, the lookup carries on."""
+    try:
+        return db("service_timed", wait=10, p_key=j["car_key"], p_car=" ".join(str(j.get(x) or "") for x in ("year", "make", "model", "engine")).strip(), p_result=result,
+                  p_requested_at=j.get("requested_at"), p_seconds=round(seconds, 1), p_dollars=round(dollars, 4), p_main=main, p_more=more,
+                  p_reread=bool(j.get("reread")), p_attempt=j.get("attempts"))
+    except Exception as e: say(f"{j['car_key']}: time not recorded: {e!r}"[:200])
+
+
 def car(j):
     k = j["car_key"]; make = MAKES.get(re.sub(r"\W", "", j["make"]).lower())
     if not make: say(f"{k}: we don't know {j['make']}'s website"); return db("service_not_saved", p_key=k, p_reason="make_not_covered", p_again=False)
@@ -80,7 +89,7 @@ def car(j):
     try:
         r = F.check(F.schedule({"year": j["year"], "make": make, "model": j["model"], "trim": "", "engine": j["engine"]}))
         if common.unanswered[0] != lost: raise RuntimeError("the AI service stopped answering during this lookup")
-        if not j["engine"] and r["source"] == "carmaker": r["label"] = "Engine not confirmed, so some mileages may differ"
+        if not j["engine"] and r["source"] == "carmaker": r["label"] = "Engine not confirmed, so some mileages may differ" + (f". {r['label']}" if r["label"] else "")
         json.dump(r, open(os.path.join(common.WORK, "result.json"), "w"), indent=1)
     except Exception as e:
         limit = left() <= 0; again = limit or j["attempts"] < 2
@@ -88,9 +97,12 @@ def car(j):
         if SERVER: print(traceback.format_exc(), flush=True)
         say(f"{k}: not saved, {'will try again' if again else 'giving up'}: {e!r}"[:300])
         db("service_not_saved", p_key=k, p_reason="daily_limit" if limit else "lookup_failed", p_again=again)
+        timed(j, "daily_limit" if limit else "failed, will try again" if again else "failed", time.time() - t, common.spend() - before)
         return None if limit else stop.wait(15)
-    db("service_save", p_key=k, p_source=r["source"], p_label=r["label"], p_guides=r.get("guides") or {}, p_services=r["services"])
-    say(f"{k}: saved, {r['source']}, {sum(x['due'] == 'miles' for x in r['services'].values())} mileages, {time.time() - t:.0f}s, ${common.spend() - before:.2f}. Left today: ${max(0, left()):.2f}")
+    db("service_save", p_key=k, p_source=r["source"], p_label=r["label"], p_guides=r.get("guides") or {}, p_services=r["services"], p_items=r.get("items") or [], p_format=F.I.FORMAT)
+    took, cost, main, more = time.time() - t, common.spend() - before, sum(x["due"] == "miles" for x in r["services"].values()), len(r.get("items") or [])
+    say(f"{k}: saved, {r['source']}, {main} mileages and {more} more items, {took:.0f}s, ${cost:.2f}. Left today: ${max(0, left()):.2f}")
+    timed(j, r["source"], took, cost, main, more)
 
 
 def one_car(j):

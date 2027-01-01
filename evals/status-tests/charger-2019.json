@@ -1,0 +1,300 @@
+{
+ "car": {
+  "year": 2019,
+  "make": "Dodge",
+  "model": "Charger",
+  "trim": "R/T",
+  "engine": "5.7L V8"
+ },
+ "looked_up": "2026-12-31",
+ "source": "carmaker",
+ "label": null,
+ "guides": {
+  "2019": "https://vehicleinfo.mopar.com/assets/publications/en-us/Dodge/2019/Charger/P123851_19_LD_OM_EN_USC_DIGITAL.pdf"
+ },
+ "services": {
+  "engine_oil": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 10000,
+   "every_miles": 10000,
+   "every_months": 12,
+   "only_for": "3.6L And 5.7L Engines",
+   "page": 363,
+   "dashboard_reminder": true
+  },
+  "tire_rotation": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 10000,
+   "every_miles": 10000,
+   "every_months": 12,
+   "only_for": "3.6L And 5.7L Engines",
+   "page": 364,
+   "dashboard_reminder": true
+  },
+  "cabin_filter": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 20000,
+   "every_miles": 20000,
+   "every_months": 24,
+   "only_for": "3.6L And 5.7L",
+   "page": 365
+  },
+  "engine_air_filter": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 30000,
+   "every_miles": 30000,
+   "every_months": 36,
+   "only_for": "3.6L And 5.7L",
+   "page": 365
+  },
+  "spark_plugs": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 100000,
+   "every_miles": 100000,
+   "every_months": null,
+   "only_for": "3.6L And 5.7L",
+   "page": 365
+  },
+  "coolant": {
+   "status": "estimate",
+   "due": "miles",
+   "first_miles": 100000,
+   "every_miles": 50000,
+   "every_months": 120,
+   "only_for": "3.6L And 5.7L",
+   "page": 365
+  },
+  "brake_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "transmission_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "transfer_case_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "differential_fluid": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "drive_belt": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "brake_inspection": {
+   "status": "from_guide",
+   "due": "miles",
+   "first_miles": 10000,
+   "every_miles": 10000,
+   "every_months": 12,
+   "only_for": "3.6L And 5.7L Engines",
+   "page": 364,
+   "dashboard_reminder": true
+  },
+  "fuel_filter": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  },
+  "timing_belt": {
+   "status": "from_guide",
+   "due": "not_scheduled"
+  }
+ },
+ "items": [
+  {
+   "name": "Engine oil",
+   "action": "replace",
+   "service": "engine_oil",
+   "category": "engine",
+   "due": "miles",
+   "page": 363,
+   "first_miles": 4000,
+   "every_miles": 4000,
+   "every_months": null,
+   "severe_only": true
+  },
+  {
+   "name": "Engine oil level",
+   "action": "inspect",
+   "category": "engine",
+   "due": "months",
+   "page": 364,
+   "every_months": 1,
+   "first_months": null
+  },
+  {
+   "name": "Windshield washer fluid level",
+   "action": "inspect",
+   "category": "fluids",
+   "due": "months",
+   "page": 364,
+   "every_months": 1,
+   "first_months": null
+  },
+  {
+   "name": "Tires",
+   "action": "inspect",
+   "category": "tires",
+   "due": "months",
+   "page": 364,
+   "every_months": 1,
+   "first_months": null
+  },
+  {
+   "name": "Coolant reservoir fluid level",
+   "action": "inspect",
+   "category": "cooling",
+   "due": "months",
+   "page": 364,
+   "every_months": 1,
+   "first_months": null,
+   "if_needed": "fill as needed"
+  },
+  {
+   "name": "Brake master cylinder fluid",
+   "action": "inspect",
+   "category": "brakes",
+   "due": "months",
+   "page": 364,
+   "every_months": 1,
+   "first_months": null,
+   "if_needed": "fill as needed"
+  },
+  {
+   "name": "Interior and exterior lights",
+   "action": "inspect",
+   "category": "electrical",
+   "due": "months",
+   "page": 364,
+   "every_months": 1,
+   "first_months": null
+  },
+  {
+   "name": "Battery",
+   "action": "inspect",
+   "category": "battery",
+   "due": "oil_change",
+   "page": 364,
+   "oil_changes": 1,
+   "if_needed": "clean and tighten terminals as required",
+   "first_miles": 10000,
+   "every_miles": 10000
+  },
+  {
+   "name": "Engine cooling system",
+   "action": "inspect",
+   "category": "cooling",
+   "due": "oil_change",
+   "page": 364,
+   "oil_changes": 1,
+   "first_miles": 10000,
+   "every_miles": 10000
+  },
+  {
+   "name": "Exhaust system",
+   "action": "inspect",
+   "category": "exhaust",
+   "due": "oil_change",
+   "page": 364,
+   "oil_changes": 1,
+   "first_miles": 10000,
+   "every_miles": 10000
+  },
+  {
+   "name": "Engine air cleaner",
+   "action": "inspect",
+   "category": "filters",
+   "due": "oil_change",
+   "page": 364,
+   "oil_changes": 1,
+   "severe_only": true,
+   "first_miles": 10000,
+   "every_miles": 10000
+  },
+  {
+   "name": "CV joints",
+   "action": "inspect",
+   "category": "suspension",
+   "due": "miles",
+   "page": 365,
+   "first_miles": 30000,
+   "every_miles": 30000,
+   "every_months": 36
+  },
+  {
+   "name": "Front suspension",
+   "action": "inspect",
+   "category": "suspension",
+   "due": "miles",
+   "page": 365,
+   "first_miles": 20000,
+   "every_miles": 20000,
+   "every_months": 24,
+   "if_needed": "replace if necessary"
+  },
+  {
+   "name": "Tie rods and boot seals",
+   "action": "inspect",
+   "category": "suspension",
+   "due": "miles",
+   "page": 365,
+   "if_needed": "replace if necessary",
+   "first_miles": 20000,
+   "every_miles": 20000,
+   "every_months": 24
+  },
+  {
+   "name": "Rear axle fluid",
+   "action": "inspect",
+   "category": "transmission",
+   "due": "miles",
+   "page": 365,
+   "first_miles": 20000,
+   "every_miles": 20000,
+   "every_months": 24
+  },
+  {
+   "name": "Park brake",
+   "action": "adjust",
+   "category": "brakes",
+   "due": "miles",
+   "page": 365,
+   "first_miles": 20000,
+   "every_miles": 20000,
+   "every_months": 24
+  },
+  {
+   "name": "Rear axle fluid",
+   "action": "replace",
+   "service": "differential_fluid",
+   "category": "transmission",
+   "due": "miles",
+   "page": 366,
+   "first_miles": 50000,
+   "every_miles": 50000,
+   "every_months": 60,
+   "severe_only": true
+  },
+  {
+   "name": "PCV valve",
+   "action": "inspect",
+   "category": "engine",
+   "due": "miles",
+   "page": 366,
+   "first_miles": 100000,
+   "every_miles": 100000,
+   "every_months": 120,
+   "if_needed": "replace PCV valve if necessary"
+  }
+ ],
+ "complete": true,
+ "seconds": 102
+}
