@@ -12,7 +12,7 @@ nonisolated enum ErrorReporter {
     }
 
     /// From Sentry → Settings → Client Keys (DSN). Public: it can only send problems, not read them. Empty keeps reporting off.
-    private static let dsn = ""
+    private static let dsn = "https://8ca2457d3c44041b3c8b93e9edd40a9f@o4512705884782592.ingest.us.sentry.io/4512705887207424"
 
     private static var isOn: Bool { SentrySDK.isEnabled }
 
