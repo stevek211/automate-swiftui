@@ -8,6 +8,8 @@ Never spends more than the daily limit: a new car is only started while at least
 question checks the limit first. Cars asked for after that wait until tomorrow.
 """
 import datetime, fcntl, json, os, re, shutil, signal, sys, threading, time, traceback, urllib.error, urllib.request
+import alerts
+import check_schedule
 import common
 import build_guides as B
 import find_guide as G
@@ -17,7 +19,7 @@ HERE = common.HERE
 BASE = os.path.join(common.WORK, "service"); os.makedirs(BASE, exist_ok=True)
 SETTINGS, FILE = ("SUPABASE_URL", "SUPABASE_PUBLIC_KEY", "SERVICE_TOKEN", "DAILY_LIMIT_DOLLARS"), os.path.join(HERE, "service.env")
 CFG = dict(l.strip().split("=", 1) for l in open(FILE) if "=" in l and not l.startswith("#")) if os.path.exists(FILE) else {}
-CFG.update({k: os.environ[k].strip() for k in SETTINGS if os.environ.get(k, "").strip()})
+CFG.update({k: os.environ[k].strip() for k in SETTINGS + ("SENTRY_DSN",) if os.environ.get(k, "").strip()})
 SERVER = os.environ.get("ON_SERVER") == "1"          # set by the Dockerfile: downloads are thrown away after each car, errors go to the log
 if gone := [k for k in SETTINGS if not CFG.get(k)] + ["PERPLEXITY_API_KEY"] * (SERVER and not os.environ.get("PERPLEXITY_API_KEY", "").strip()):
     raise SystemExit("Missing settings: " + ", ".join(gone))
@@ -55,6 +57,23 @@ def left(): return common.cap[0] - common.spend()
 def paused(): return "daily_limit" if left() < ROOM else None
 
 
+spent_on, told = {"new cars": 0.0, "saved cars read again": 0.0}, {"low": False, "out": False}
+
+
+def watch_budget():
+    """One alert when three quarters of the day's budget is gone, and one when new cars have to wait until tomorrow."""
+    if LIMIT <= ROOM: low = False
+    else: low = LIMIT - left() >= .75 * (LIMIT - ROOM)
+    out = paused() is not None
+    facts = {"left today": f"${max(0, left()):.2f} of ${LIMIT:.2f}", **{f"spent on {k} since the service started": f"${v:.2f}" for k, v in spent_on.items()}}
+    if out and not told["out"]:
+        alerts.problem("Car lookups paused: the daily budget ran out", daily=True, **facts,
+                       what_people_see="New cars say: Your schedule is on its way. Check back tomorrow.", fix="Raise DAILY_LIMIT_DOLLARS in Railway")
+    elif low and not out and not told["low"]:
+        alerts.problem("Car lookups have used 75% of the daily budget", level="warning", daily=True, **facts)
+    told.update(low=low or out, out=out)
+
+
 def label(o):
     """One engine, always written the same way: the text is part of what makes a saved car unique."""
     if o.get("fuel") == "electric": return "Electric"
@@ -83,7 +102,7 @@ def timed(j, result, seconds, dollars, main=None, more=None):
 
 def car(j):
     k = j["car_key"]; make = MAKES.get(re.sub(r"\W", "", j["make"]).lower())
-    if not make: say(f"{k}: we don't know {j['make']}'s website"); return db("service_not_saved", p_key=k, p_reason="make_not_covered", p_again=False)
+    if not make: say(f"{k}: we don't know {j['make']}'s website"); alerts.problem("A carmaker we don't cover was asked for", level="warning", per=k); return db("service_not_saved", p_key=k, p_reason="make_not_covered", p_again=False)
     say(f"{k}: looking it up"); t, before, lost = time.time(), common.spend(), common.unanswered[0]
     common.WORK = os.path.join(BASE, k); common.LIBRARY = os.path.join(common.WORK, "library"); os.makedirs(common.LIBRARY, exist_ok=True)
     try:
@@ -95,14 +114,31 @@ def car(j):
         limit = left() <= 0; again = limit or j["attempts"] < 2
         open(os.path.join(common.WORK, "error.txt"), "a").write(traceback.format_exc())
         if SERVER: print(traceback.format_exc(), flush=True)
+        if not limit: alerts.problem("A car lookup failed and will be tried again" if again else "A car lookup was given up on", level="warning" if again else "error", error=e, per=k, attempt=j["attempts"])
         say(f"{k}: not saved, {'will try again' if again else 'giving up'}: {e!r}"[:300])
         db("service_not_saved", p_key=k, p_reason="daily_limit" if limit else "lookup_failed", p_again=again)
+        spent_on["saved cars read again" if j.get("reread") else "new cars"] += common.spend() - before
         timed(j, "daily_limit" if limit else "failed, will try again" if again else "failed", time.time() - t, common.spend() - before)
         return None if limit else stop.wait(15)
     db("service_save", p_key=k, p_source=r["source"], p_label=r["label"], p_guides=r.get("guides") or {}, p_services=r["services"], p_items=r.get("items") or [], p_format=F.I.FORMAT)
     took, cost, main, more = time.time() - t, common.spend() - before, sum(x["due"] == "miles" for x in r["services"].values()), len(r.get("items") or [])
     say(f"{k}: saved, {r['source']}, {main} mileages and {more} more items, {took:.0f}s, ${cost:.2f}. Left today: ${max(0, left()):.2f}")
+    spent_on["saved cars read again" if j.get("reread") else "new cars"] += cost
+    if r["source"] == "none": alerts.problem("No schedule was found for a car", level="warning", per=k)
+    look_over(k, r)
     timed(j, r["source"], took, cost, main, more)
+
+
+def look_over(k, r):
+    """The schedule is saved either way. This only tells Steve when it looks wrong or isn't from the car's own guide."""
+    try:
+        found, guess = check_schedule.wrong(r), check_schedule.estimate(r)
+        facts = {"source": r["source"], "label people see": r["label"] or "none", "guides": ", ".join((r.get("guides") or {}).values()) or "none"}
+        if found:
+            say(f"{k}: looks wrong: {'; '.join(found)}"[:1000])
+            alerts.problem("A car's schedule looks wrong", level="warning", per=k, **{f"problem {n}": f for n, f in enumerate(found[:20], 1)}, problems=len(found), **facts)
+        elif guess: alerts.problem("A car's schedule is only an estimate", level="info", per=k, why=guess, **facts)
+    except Exception as e: say(f"{k}: couldn't be looked over: {e!r}"[:300]); alerts.problem("Finished schedules can't be checked", error=e)
 
 
 def one_car(j):
@@ -122,7 +158,7 @@ def finish(*_):
         if k: db("service_not_saved", wait=5, p_key=k, p_reason="restarting", p_again=True); say(f"{k}: put back in the queue")
         if unsent[0]: sync()
     except Exception as e: say(f"while stopping: {e!r}"[:200])
-    say("Stopped."); os._exit(0)
+    alerts.flush(); say("Stopped."); os._exit(0)
 
 
 def forever(kind, work, pause):
@@ -132,13 +168,18 @@ def forever(kind, work, pause):
             if j: work(j)
             else: stop.wait(pause)
         except Exception as e:
-            say(f"{kind}: {e!r}"[:300]); stop.wait(10)
+            say(f"{kind}: {e!r}"[:300])
+            if left() > 0: alerts.problem(f"The lookup service hit an error ({kind})", error=e)
+            stop.wait(10)
 
 
 def beat():
+    failures = 0
     while not stop.is_set():
-        try: sync(); db("service_beat", p_paused=paused())
-        except Exception as e: say(f"can't reach the database: {e!r}"[:200])
+        try: sync(); db("service_beat", p_paused=paused()); failures = 0; watch_budget(); alerts.alive()
+        except Exception as e:
+            say(f"can't reach the database: {e!r}"[:200]); failures += 1
+            if failures == 5: alerts.problem("The lookup service can't reach the database", error=e)     # about two minutes, not one dropped call
         stop.wait(25)
 
 
@@ -147,10 +188,17 @@ if __name__ == "__main__":
     try: fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except OSError: raise SystemExit("The lookup service is already running.")
     for s in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP): signal.signal(s, finish)
+    alerts.start(CFG.get("SENTRY_DSN"), CFG["SUPABASE_URL"])
+    common.on_refused[0] = lambda why: alerts.problem("The AI service refused or didn't answer", why=why)
+    tries = 0
     while True:
         try: sync(); break
         except Exception as e:
-            if getattr(e, "code", 0) in (400, 401, 403, 404): raise SystemExit(f"The database refused the settings: {e.code} {e.read()[:200]}")
+            if getattr(e, "code", 0) in (400, 401, 403, 404):
+                alerts.problem("The database refused the lookup service's settings", code=e.code); alerts.flush()
+                raise SystemExit(f"The database refused the settings: {e.code} {e.read()[:200]}")
+            tries += 1
+            if tries == 5: alerts.problem("The lookup service can't reach the database", error=e)
             say(f"can't reach the database, trying again: {e!r}"[:200]); time.sleep(10)
     common.on_spend[0] = spent
     say(f"Ready. Left to spend today: ${max(0, left()):.2f} of ${LIMIT:.2f}. Press Ctrl-C to stop.")

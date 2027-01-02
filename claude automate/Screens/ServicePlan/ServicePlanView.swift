@@ -215,6 +215,7 @@ struct ServicePlanView: View {
             OdometerEditSheet(draft: $mileageDraft, error: $mileageError, minimumMileage: minimumMileage) { value in
                 withAnimation(.easeInOut(duration: 0.3)) { currentMileage = value }
                 appState.updateMileage(value, for: vehicle.id)
+                AnalyticsService.shared.track(.mileageUpdated(how: .servicePlan))
                 showMileageEdit = false
             }
         }
@@ -310,7 +311,7 @@ struct ServicePlanView: View {
                 ))
                 .sheet(item: $pastVisit) { visit in
                     LogMilestoneSheet(milestone: visit, vehicle: vehicle) { logs, _ in
-                        withAnimation(.easeInOut(duration: 0.25)) { logs.forEach(appState.addServiceLog) }
+                        withAnimation(.easeInOut(duration: 0.25)) { appState.addVisit(logs, how: .servicePlan) }
                     }
                 }
             }
@@ -424,7 +425,7 @@ struct ServicePlanView: View {
             if let milestone = nextMilestone {
                 LogMilestoneSheet(milestone: milestone, vehicle: vehicle) { logs, itemNames in
                     // One log per item; they share date, shop and mileage.
-                    logs.forEach(appState.addServiceLog)
+                    appState.addVisit(logs, how: .servicePlan)
                     guard let first = logs.first else { return }
                     withAnimation(.easeInOut(duration: 0.25)) {
                         completedService = CompletedServiceCardState(
@@ -765,7 +766,7 @@ struct ServicePlanView: View {
         .padding(.bottom, 24)
         .sheet(item: $timeBasedVisit) { visit in
             LogMilestoneSheet(milestone: visit, vehicle: vehicle, title: visit.items.first?.name) { logs, _ in
-                logs.forEach(appState.addServiceLog)
+                appState.addVisit(logs, how: .servicePlan)
             }
         }
     }
@@ -880,6 +881,10 @@ private struct SourceLinkRow: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .environment(\.openURL, OpenURLAction { _ in
+                AnalyticsService.shared.track(.scheduleSourceOpened(type: source.type))
+                return .systemAction
+            })
         } else {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Image(icon: "link")

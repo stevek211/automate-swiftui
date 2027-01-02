@@ -35,6 +35,7 @@ extension View {
                 case .article(let article): ArticleDetailView(article: article)
                 case .lesson(let lesson): InteractiveLessonView(lesson: lesson)
                 case .comingSoon(let title): LearnComingSoonView(title: title)
+                    .tracksView(.unfinishedFeatureTapped("Guide: \(title.replacingOccurrences(of: "\n", with: " "))"))
                 }
             }
     }
@@ -75,6 +76,7 @@ struct LearnView: View {
                 WontStartView()
             default:
                 ComingSoonView(title: category.rawValue)
+                    .tracksView(.unfinishedFeatureTapped("Diagnose: \(category.rawValue)"))
             }
         }
     }
@@ -173,7 +175,7 @@ struct LearnView: View {
                     Menu {
                         ForEach(appState.vehicles) { car in
                             Button {
-                                appState.selectedVehicleId = car.id
+                                appState.switchVehicle(to: car.id)
                             } label: {
                                 if car.id == vehicle.id {
                                     Label(car.displayName, icon: "checkmark")

@@ -108,6 +108,8 @@ final class CarImageStore {
                 return
             } catch {
                 log.error("No \(angle.rawValue) picture for \(vehicle.displayName, privacy: .public): \(error.localizedDescription, privacy: .public)")
+                // The server tells us about its own refusals, such as a spent budget.
+                if !(error is Unavailable) { ErrorReporter.report(error, "A car picture couldn't be fetched", feature: .carPictures) }
                 lastFailure[key] = .now
                 if saved == nil { withAnimation(.easeIn(duration: 0.3)) { phases[key] = .unavailable } }
                 if let answer = error as? Unavailable, !answer.mayPass { return }

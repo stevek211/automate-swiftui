@@ -82,6 +82,7 @@ struct QuickLogView: View {
         .presentationDragIndicator(.hidden)
         .presentationCornerRadius(step == .choose ? 30 : 38)
         .presentationBackground(Color.agBackground)
+        .tracksScreen("Log Service")
         .fullScreenCover(item: $scan) { document in
             if let vehicle {
                 ReceiptScanFlow(
@@ -644,6 +645,7 @@ struct QuickLogView: View {
     private func attachPhoto(_ item: PhotosPickerItem) async {
         guard let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data) else {
             receiptError = "That photo couldn’t be loaded. Try another one."
+            ErrorReporter.problem("A chosen photo couldn't be loaded", feature: .documents, details: ["from": "logging a service"])
             return
         }
         receipt = PendingDocument(image: image, category: .receipts)
@@ -742,7 +744,7 @@ struct QuickLogView: View {
                 receiptDocumentId: receiptId
             )
         }
-        logs.forEach(appState.addServiceLog)
+        appState.addVisit(logs, how: .manual)
         withAnimation(.easeInOut(duration: 0.25)) { saved = ServiceReceipt(services: logs) }
     }
 }

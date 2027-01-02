@@ -12,7 +12,7 @@ struct PaywallView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var plan: PlusPlan = .yearly
 
-    enum Reason { case secondVehicle, noScansLeft }
+    enum Reason: String { case secondVehicle = "second vehicle", noScansLeft = "no scans left" }
 
     let reason: Reason
     /// Runs just before the screen closes, when the person may go on with what they were doing.
@@ -46,6 +46,11 @@ struct PaywallView: View {
             .ignoresSafeArea()
         }
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        .tracksView(.paywallViewed(reason: reason.rawValue))
+    }
+
+    private func trackChoice(_ choice: String) {
+        AnalyticsService.shared.track(.paywallAnswered(reason: reason.rawValue, choice: choice, plan: plan.title))
     }
 
     private var vehicleIntro: some View {
@@ -71,6 +76,7 @@ struct PaywallView: View {
                 .lineSpacing(2.5)
                 .padding(.top, 6)
             Button {
+                trackChoice("enter manually")
                 onEnterManually()
                 dismiss()
             } label: {
@@ -103,7 +109,10 @@ struct PaywallView: View {
 
     private var topButtons: some View {
         HStack {
-            Button { dismiss() } label: { Image("paywall-icon-close") }
+            Button {
+                trackChoice("close")
+                dismiss()
+            } label: { Image("paywall-icon-close") }
                 .accessibilityLabel("Close")
             Spacer()
             Button {
@@ -132,6 +141,7 @@ struct PaywallView: View {
             .fixedSize(horizontal: false, vertical: true) // both cards as tall as the taller one
 
             Button {
+                trackChoice("get plus")
                 guard Self.isBypassedForTesting else { return } // buying goes here
                 onUnlock()
                 dismiss()

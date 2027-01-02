@@ -287,6 +287,7 @@ struct HomeView: View {
         } else {
             appState.confirmMileage(for: vehicle.id)
         }
+        AnalyticsService.shared.track(.mileageUpdated(how: .estimateConfirmed))
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
         if !appState.isDemo,
            let userId = authState.currentUser?.id,
@@ -554,7 +555,7 @@ private struct HomeHeroCarousel: View {
         Binding(
             get: { appState.selectedVehicleId ?? appState.vehicles.first?.id },
             set: { newValue in
-                withAnimation(.easeInOut(duration: 0.2)) { appState.selectedVehicleId = newValue }
+                withAnimation(.easeInOut(duration: 0.2)) { appState.switchVehicle(to: newValue) }
             }
         )
     }
@@ -615,7 +616,7 @@ private struct VehicleSwitcherButton: View {
         Menu {
             ForEach(appState.vehicles) { vehicle in
                 Button {
-                    appState.selectedVehicleId = vehicle.id
+                    appState.switchVehicle(to: vehicle.id)
                 } label: {
                     if vehicle.id == appState.selectedVehicleId {
                         Label(vehicle.displayName, icon: "checkmark")

@@ -16,6 +16,7 @@ This runs against the **dev** database. Uploads go straight from the Mac, so not
 | `SUPABASE_PUBLIC_KEY` | `service.env` |
 | `DAILY_LIMIT_DOLLARS` | `5`, or less |
 | `RAILWAY_DEPLOYMENT_DRAINING_SECONDS` | `20` (gives the program time to hand back an unfinished car) |
+| `SENTRY_DSN` | Optional: emails you when lookups fail, pause or stop. See `docs/alerts.md` |
 
 Seal the first two with the menu beside each one, so nobody can read them back.
 

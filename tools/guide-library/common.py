@@ -21,6 +21,7 @@ LOCK, GATE = threading.Lock(), threading.Semaphore(8)
 cap = [0.0]                                 # total this run may reach, set by build_guides.py
 _key = [None]
 on_spend = [None]                           # called with each amount spent (the lookup service keeps the day's total in the database)
+on_refused = [None]                         # called with why, when the AI service refuses our key, has no credit left or stays down
 unanswered = [0]                            # questions the AI service never answered: a car looked up meanwhile must not be saved
 
 
@@ -55,13 +56,16 @@ def post(url, body):
         except urllib.error.HTTPError as e:
             err = f"HTTP {e.code} {e.read()[:200]}"
             if e.code not in (429, 500, 502, 503, 504):
-                unanswered[0] += e.code in (401, 402, 403)
+                if e.code in (401, 402, 403):
+                    unanswered[0] += 1
+                    if on_refused[0]: on_refused[0](err)
                 break
         except Exception as e:
             err = repr(e)[:200]
         time.sleep(min(30, 3 * (a + 1)))
     else:
         unanswered[0] += 1
+        if on_refused[0]: on_refused[0](err)
     raise RuntimeError(err)
 
 

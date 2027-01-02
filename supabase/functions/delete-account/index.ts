@@ -4,6 +4,7 @@
 // Only ever acts on the user the session belongs to; the request body is ignored.
 // The login goes last, so if anything fails the person can still sign in and try again.
 import { adminClient, checkUser, json } from "../_shared/auth.ts";
+import { problem } from "../_shared/report.ts";
 
 // Every table with rows about a person, and the column that says whose they are.
 // Children come before `vehicles`. A table this database doesn't have yet is skipped.
@@ -69,6 +70,7 @@ Deno.serve(async (req) => {
     return json({ deleted: true });
   } catch (e) {
     console.error("delete-account failed:", e);
+    problem("account", "Deleting an account failed", { error: e });
     return json({ error: "could not delete account" }, 500);
   }
 });

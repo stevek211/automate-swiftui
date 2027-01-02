@@ -93,6 +93,7 @@ struct AddVehicleFlowView: View {
                 .hiddenWhileKeyboardShown()
         }
         .background(Color.agBackground)
+        .tracksScreen("Add Vehicle")
         .sheet(item: $openList) { list in
             SearchPickerSheet(
                 title: list.rawValue,
@@ -767,9 +768,9 @@ struct AddVehicleFlowView: View {
         if let userId = authState.currentUser?.id {
             Task { await SupabaseManager.upsertVehicle(vehicle, userId: userId) }
         }
-        if onComplete != nil {
-            AnalyticsService.shared.track(.onboardingVehicleAdded)
-        }
+        AnalyticsService.shared.track(.vehicleAdded(
+            vehicle, usedVIN: unchangedVINResult != nil, isOnboarding: onComplete != nil, count: appState.vehicles.count
+        ))
         withAnimation(.easeInOut(duration: 0.35)) {
             addedVehicle = vehicle
         }

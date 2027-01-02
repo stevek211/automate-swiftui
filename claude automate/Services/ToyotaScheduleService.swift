@@ -75,6 +75,7 @@ enum ToyotaScheduleService {
             )
         } catch {
             print("🔧 [ToyotaTable] Lookup failed: \(error.localizedDescription)")
+            ErrorReporter.report(error, "Toyota's schedule couldn't be fetched", feature: .schedule)
             return nil
         }
     }

@@ -26,6 +26,8 @@ struct ContentView: View {
                     bottomNavHeight = $0
                 }
         }
+        // Every tab stays alive, so appearing doesn't say which one is showing.
+        .onChange(of: tabScreen, initial: true) { _, screen in AnalyticsService.shared.track(.screenViewed(screen)) }
         .sheet(isPresented: $state.showQuickLog) {
             QuickLogView()
         }
@@ -60,6 +62,10 @@ struct ContentView: View {
         } message: {
             Text("You're exploring demo data. Exit demo mode to add your own vehicles and service history.")
         }
+    }
+
+    private var tabScreen: String {
+        appState.selectedTab == .learn ? appState.learnTab.rawValue : appState.selectedTab.rawValue
     }
 
     /// All tabs stay alive and cross-fade, so switching doesn't rebuild the

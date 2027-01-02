@@ -60,9 +60,11 @@ struct WarningLightDecoderView: View {
         .navigationTitle("Warning Lights")
         .navigationBarTitleDisplayMode(.inline)
         .standardBackButton()
+        .tracksScreen("Warning Lights")
         .searchable(text: $searchText, prompt: "Search warning lights")
         .sheet(item: $selectedLight) { light in
             DiagnosticLightDetailView(light: light)
+                .tracksView(.warningLightViewed(name: light.name))
         }
     }
 }

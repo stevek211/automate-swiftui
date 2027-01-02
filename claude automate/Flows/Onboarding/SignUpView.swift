@@ -167,9 +167,7 @@ struct EmailSignUpView: View {
                 AnalyticsService.shared.track(.emailSignUpCompleted)
                 onSignedUp()
             } else {
-                let reason = result.error ?? "Something went wrong. Try again."
-                AnalyticsService.shared.track(.emailSignUpFailed(reason: reason))
-                formError = reason
+                formError = result.error ?? "Something went wrong. Try again."
             }
         }
     }

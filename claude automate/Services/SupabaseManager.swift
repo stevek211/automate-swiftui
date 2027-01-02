@@ -36,7 +36,11 @@ enum SupabaseManager {
         if let ls   = vehicle.lastService      { payload["last_service"]    = AnyEncodable(iso.string(from: ls)) }
         if let ns   = vehicle.nextService      { payload["next_service"]    = AnyEncodable(iso.string(from: ns)) }
 
-        try? await client.from("vehicles").upsert(payload).execute()
+        do {
+            try await client.from("vehicles").upsert(payload).execute()
+        } catch {
+            ErrorReporter.report(error, "A car couldn't be saved to the account", feature: .cars)
+        }
     }
 
     /// The cars saved to the signed-in account, oldest first. Removed ones are left out.
@@ -59,11 +63,15 @@ enum SupabaseManager {
         let payload: [String: AnyEncodable] = [
             "deleted_at": AnyEncodable(ISO8601DateFormatter().string(from: Date()))
         ]
-        try? await client
-            .from("vehicles")
-            .update(payload)
-            .eq("id", value: id.uuidString)
-            .execute()
+        do {
+            try await client
+                .from("vehicles")
+                .update(payload)
+                .eq("id", value: id.uuidString)
+                .execute()
+        } catch {
+            ErrorReporter.report(error, "A car couldn't be removed from the account", feature: .cars)
+        }
     }
 }
 

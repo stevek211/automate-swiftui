@@ -67,7 +67,8 @@ enum MileageReminderScheduler {
                 reschedule(for: vehicles)
                 return
             }
-            center.requestAuthorization(options: [.alert, .sound, .badge]) { _, _ in
+            center.requestAuthorization(options: [.alert, .sound, .badge]) { allowed, _ in
+                Task { @MainActor in AnalyticsService.shared.track(.reminderPermissionAnswered(allowed: allowed)) }
                 reschedule(for: vehicles)
             }
         }

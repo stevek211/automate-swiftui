@@ -461,6 +461,7 @@ struct LogMilestoneSheet: View {
         guard let data = try? await item.loadTransferable(type: Data.self),
               let image = UIImage(data: data) else {
             receiptError = "That photo couldn’t be loaded. Try another one."
+            ErrorReporter.problem("A chosen photo couldn't be loaded", feature: .documents, details: ["from": "logging a visit"])
             return
         }
         receipt = PendingDocument(image: image, category: .receipts)

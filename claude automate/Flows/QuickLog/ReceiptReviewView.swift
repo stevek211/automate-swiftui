@@ -1,4 +1,3 @@
-import AmplitudeSessionReplay
 import PDFKit
 import SwiftUI
 
@@ -207,7 +206,7 @@ struct ReceiptReviewView: View {
                 document.table
                     .overlay {
                         if let page {
-                            Image(uiImage: page).resizable().scaledToFit().padding(4).amp_setBlocked(true)
+                            Image(uiImage: page).resizable().scaledToFit().padding(4)
                         }
                     }
                     .frame(width: 46, height: 57)
@@ -476,7 +475,7 @@ struct ReceiptReviewView: View {
                 isFromReceiptScan: true, otherCharges: share == 0 ? nil : share
             )
         }
-        logs.forEach(appState.addServiceLog)
+        appState.addVisit(logs, how: .receipt)
         if let receipt = ServiceReceipt(services: logs) { onSaved(receipt) }
     }
 
@@ -734,7 +733,6 @@ struct ReceiptPages: View {
 
     var body: some View {
         PagesView(document: document, background: background)
-            .amp_setBlocked(true)
             .accessibilityLabel("Your receipt")
     }
 

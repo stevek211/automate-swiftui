@@ -4,6 +4,10 @@ struct SystemDetailView: View {
     let system: CarSystem
 
     var body: some View {
+        content.tracksView(.guideViewed(type: "system", title: system.name))
+    }
+
+    private var content: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: AGSpacing.xl) {
                 // Header

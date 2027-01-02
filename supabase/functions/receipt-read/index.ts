@@ -9,6 +9,7 @@
 // Limits and the off switch are in the receipt_read_settings table. Secret: OPENAI_API_KEY.
 import { adminClient, json, requireUser } from "../_shared/auth.ts";
 import { ask, hasKey, OpenAIError } from "../_shared/openai.ts";
+import { problem } from "../_shared/report.ts";
 import prompt from "./prompt.json" with { type: "json" };
 
 // The setup that evals/receipt-tests/compare chose. Test there before changing it.
@@ -64,11 +65,14 @@ Deno.serve(async (req) => {
     if (!user) return json({ error: "unauthorized" }, 401);
     const pages = await pagesIn(req);
     if (typeof pages === "string") return json({ error: pages }, 400);
+    if (!hasKey()) problem("receipts", "The OpenAI key for reading receipts is missing");
     if (!hasKey()) return json({ status: "unavailable", reason: "disabled" });
 
     const admin = adminClient(), reserved = reserve(pages.length);
     const { data: allowed, error } = await admin.rpc("receipt_read_reserve", { p_user: user.id, p_dollars: reserved });
     if (error) throw new Error(`receipt_read_reserve: ${error.message}`);
+    // "disabled" is our own switch, and a person's limit is theirs alone. This one stops everybody.
+    if (allowed === "daily_limit") problem("receipts", "The daily budget for reading receipts ran out", { daily: true, where_to_raise_it: "receipt_read_settings.daily_dollars" });
     if (allowed !== "ok") return json({ status: "unavailable", reason: allowed });
 
     let answer: unknown = null, spent = reserved;
@@ -81,15 +85,21 @@ Deno.serve(async (req) => {
       spent = reply.dollars;
     } catch (e) {
       // Only what kind of failure it was: OpenAI's own words could repeat what's on the receipt.
-      console.error("reading a receipt:", e instanceof OpenAIError ? e.kind : "failed");
+      const kind = e instanceof OpenAIError ? e.kind : "failed";
+      console.error("reading a receipt:", kind);
+      problem("receipts", `OpenAI couldn't read a receipt: ${kind}`, { pages: pages.length });
       if (e instanceof OpenAIError) spent = e.free ? 0 : e.dollars || reserved;
     }
     const { error: unsettled } = await admin.rpc("receipt_read_settle", { p_reserved: reserved, p_actual: spent, p_failed: !answer });
-    if (unsettled) console.error("receipt_read_settle:", unsettled.message); // the reservation stands, so it's only ever overcounted
+    if (unsettled) { // the reservation stands, so it's only ever overcounted
+      console.error("receipt_read_settle:", unsettled.message);
+      problem("receipts", "The cost of reading a receipt wasn't saved", { level: "warning", code: unsettled.code });
+    }
     return answer ? json({ status: "read", answer }) : json({ status: "unavailable", reason: "failed" });
   } catch (e) {
     if (e instanceof TooBig) return json({ error: "too big" }, 413);
     console.error("receipt-read failed:", e instanceof Error ? e.message : "unknown");
+    problem("receipts", "The receipt reader stopped with an error", { kind: e instanceof Error ? e.name : "unknown" });
     return json({ error: "could not read the receipt" }, 500);
   }
 });

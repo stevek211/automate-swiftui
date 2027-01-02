@@ -41,6 +41,7 @@ struct VehicleDocumentsPanel: View {
                 documentList
             }
         }
+        .tracksScreen("Documents")
         .confirmationDialog("Add a document", isPresented: $showSourcePicker, titleVisibility: .visible) {
             if UIImagePickerController.isSourceTypeAvailable(.camera) {
                 Button("Take Photo") { showCamera = true }
@@ -212,6 +213,7 @@ struct VehicleDocumentsPanel: View {
                     fileURL: appState.fileURL(for: document)
                 ) {
                     previewURL = appState.fileURL(for: document)
+                    AnalyticsService.shared.track(.documentOpened(category: document.category.rawValue))
                 }
                 .contextMenu {
                     Button("Edit Details", icon: "pencil") { editing = document }
@@ -252,6 +254,7 @@ struct VehicleDocumentsPanel: View {
         guard let data = try? await item.loadTransferable(type: Data.self),
               let image = UIImage(data: data) else {
             importError = "That photo couldn’t be loaded. Try another one."
+            ErrorReporter.problem("A chosen photo couldn't be loaded", feature: .documents, details: ["from": "documents"])
             return
         }
         pending = PendingDocument(image: image, category: filter)
@@ -431,7 +434,13 @@ extension PendingDocument {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
 
-        guard let data = try? Data(contentsOf: url) else { throw FileError.unreadable }
+        let data: Data
+        do {
+            data = try Data(contentsOf: url)
+        } catch {
+            ErrorReporter.report(error, "A chosen file couldn't be opened", feature: .documents)
+            throw FileError.unreadable
+        }
         let name = url.deletingPathExtension().lastPathComponent
         if UTType(filenameExtension: url.pathExtension)?.conforms(to: .pdf) == true {
             self.init(data: data, kind: .pdf, suggestedTitle: name, category: category)

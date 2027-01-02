@@ -82,6 +82,7 @@ class VehicleLookupManager {
             }
         } catch {
             print("🚗 [Lookup] Makes fetch failed, using fallback: \(error.localizedDescription)")
+            ErrorReporter.report(error, "The list of makes couldn't be loaded", feature: .carLists)
             makes = VehicleDatabase.makes
         }
     }
@@ -115,6 +116,7 @@ class VehicleLookupManager {
             modelsCache[cacheKey] = fetched
         } catch {
             print("🚗 [Lookup] Models fetch failed, using fallback: \(error.localizedDescription)")
+            ErrorReporter.report(error, "The list of models couldn't be loaded", feature: .carLists)
             guard latestModelsKey == cacheKey else { return }
             models = VehicleDatabase.models[make] ?? []
         }
@@ -148,6 +150,7 @@ class VehicleLookupManager {
             trimsCache[cacheKey] = fetched
         } catch {
             print("🚗 [Lookup] Trims fetch failed, using fallback: \(error.localizedDescription)")
+            ErrorReporter.report(error, "The list of trims couldn't be loaded", feature: .carLists)
             guard latestTrimsKey == cacheKey else { return }
             trims = VehicleDatabase.trimsFor(make: make, model: model)
         }
@@ -172,6 +175,7 @@ class VehicleLookupManager {
             if latestColorsKey == cacheKey { colors = fetched }
         } catch {
             print("🚗 [Lookup] Colors fetch failed: \(error.localizedDescription)")
+            ErrorReporter.report(error, "The list of colors couldn't be loaded", feature: .carLists)
             if latestColorsKey == cacheKey { latestColorsKey = nil } // so it can be tried again
         }
     }
@@ -213,6 +217,10 @@ class VehicleLookupManager {
             vinSuccess = "Found: \(result.year) \(result.make) \(result.model) \(result.trim ?? "")"
         } catch {
             print("🚗 [Lookup] VIN decode failed: \(error.localizedDescription)")
+            switch error {
+            case NHTSAVINService.NHTSAError.invalidVIN, NHTSAVINService.NHTSAError.vinDecodeFailed: break // most likely a typo
+            default: ErrorReporter.report(error, "A VIN couldn't be looked up", feature: .carLists)
+            }
             vinError = "Couldn't decode this VIN. You can enter details manually."
         }
     }

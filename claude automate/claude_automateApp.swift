@@ -9,6 +9,7 @@ struct AutoGuardApp: App {
     @State private var authState = AuthState()
 
     init() {
+        ErrorReporter.start() // first, so it catches anything after it
         registerBundleFonts()
         applyNavigationBarFonts()
         // Route taps on "update your odometer" reminders back into the app.
@@ -52,7 +53,11 @@ struct AutoGuardApp: App {
                 .environment(authState)
                 .onOpenURL { url in
                     Task {
-                        try? await SupabaseManager.client.auth.session(from: url)
+                        do {
+                            try await SupabaseManager.client.auth.session(from: url)
+                        } catch {
+                            ErrorReporter.report(error, "Opening the app from a sign-in link failed", feature: .account)
+                        }
                     }
                 }
         }
@@ -177,6 +182,7 @@ struct RootView: View {
             } catch {
                 guard authState.currentUser?.id == userId else { return }
                 print("🚗 [Restore] Couldn't load the account's cars: \(error)")
+                ErrorReporter.report(error, "Someone's cars couldn't be loaded after signing in", feature: .cars)
                 carCheckFailed = true
             }
         }
@@ -219,6 +225,7 @@ struct RootView: View {
               appState.vehicles.contains(where: { $0.id == id })
         else { return }
         NotificationRouter.shared.pendingMileageVehicleId = nil
+        AnalyticsService.shared.track(.reminderOpened)
         appState.selectedVehicleId = id
         appState.selectedTab = .home
         appState.showMileageUpdater = true

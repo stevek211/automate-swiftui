@@ -384,6 +384,8 @@ struct ScheduleLookup: Codable {
         case ownerLimit
     }
     var state: State = .looking
+    /// When the person asked, to know how long they waited. nil for lookups saved before this was kept.
+    var startedAt: Date? = nil
 
     var isWaiting: Bool { state != .notFound && state != .failed }
     var isForTomorrow: Bool { state == .waitingForTomorrow || state == .ownerLimit }

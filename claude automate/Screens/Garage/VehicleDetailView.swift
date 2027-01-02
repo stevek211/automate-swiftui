@@ -84,6 +84,7 @@ struct VehicleDetailView: View {
         }
         .background(Color.vdPage.ignoresSafeArea())
         .overlay(alignment: .top) { topBar }
+        .tracksScreen("Vehicle Detail")
         .toolbar(.hidden, for: .navigationBar)
     }
 

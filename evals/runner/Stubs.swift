@@ -30,3 +30,9 @@ enum MileageReminder {
         }
     }
 }
+
+/// Stands in for Sentry. Nothing is reported from here.
+enum ErrorReporter {
+    enum Feature { case schedule }
+    static func report(_ error: Error, _ name: String, feature: Feature, details: [String: String] = [:]) {}
+}
