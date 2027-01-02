@@ -17,7 +17,8 @@ Mark problems resolved in Sentry once they're fixed: that's what lets you know i
 
 Without a DSN nothing is sent and everything works as before. Never paste the secrets in chat.
 
-On 2 January 2027 steps 1, 4 and 5 were done, dev and prod. Steps 2 and 3 still needed checking with a real email, and step 6 a release.
+On 2 January 2027 steps 1 to 5 were done, and test emails had arrived from all three projects. Step 6 has its DSN and still needs the Xcode Cloud
+settings, the privacy answers and a release.
 
 1. **Sentry:** make an account and three projects: `apple-ios` (Apple), `edge-functions` (Deno) and `lookup-worker` (Python).
    Each has a DSN under Settings → Client Keys.
