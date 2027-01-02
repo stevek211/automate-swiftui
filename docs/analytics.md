@@ -11,7 +11,8 @@ The app tells Amplitude what people do in it. Events are in `Services/AnalyticsE
 - **Debug builds send nothing** unless started with `-testAnalytics`. Demo mode sends none of these events.
 - **Turning it off:** `isEnabled = false` in `AnalyticsService`. Amplitude then isn't started at all.
 
-Deleting an account doesn't delete its events from Amplitude. That has to be done in Amplitude, by the account's id.
+**Deleted accounts:** deleting an account doesn't delete its events from Amplitude. The privacy policy promises that within 30 days, so at least
+every two weeks find the people with an **Account Deleted** event and delete them in Amplitude by their user id, which is the account's id.
 
 ## Events
 
