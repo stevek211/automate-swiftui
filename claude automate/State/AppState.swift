@@ -135,7 +135,13 @@ class AppState {
         kind: VehicleDocument.Kind, data: Data, serviceDate: Date? = nil
     ) -> VehicleDocument? {
         let id = UUID()
-        guard let fileName = try? VehicleDocumentFiles.write(data, id: id, kind: kind, userId: activeUserId) else {
+        let fileName: String
+        do {
+            fileName = try VehicleDocumentFiles.write(data, id: id, kind: kind, userId: activeUserId)
+        } catch {
+            ErrorReporter.report(error, "A document couldn't be saved", feature: .documents, details: [
+                "category": category.rawValue, "kind": kind.rawValue, "size": "\(data.count / 1024) KB"
+            ])
             return nil
         }
         let document = VehicleDocument(
@@ -241,6 +247,26 @@ class AppState {
             if scheduleLookups[id]?.state != state { scheduleLookups[id]?.state = state }
         }
 
+        /// Tells us that this person is left without a schedule. Once each time the lookup runs, however often it asks.
+        var told: Set<ScheduleLookup.State> = [], toldOfError = false
+        func tell(_ state: ScheduleLookup.State, _ vehicle: Vehicle) {
+            guard told.insert(state).inserted else { return }
+            let name = "\(String(vehicle.year)) \(vehicle.make) \(vehicle.model)", car = ["car": name, "engine": vehicle.engine ?? "not known"]
+            switch state {
+            case .looking: break
+            case .waitingForTomorrow:
+                ErrorReporter.problem("Someone was told to check back tomorrow for their schedule", feature: .schedule, details: car, daily: true)
+            case .serviceOff:
+                ErrorReporter.problem("Someone is waiting for a schedule and the lookup service isn't running", feature: .schedule, details: car, daily: true)
+            case .ownerLimit:
+                ErrorReporter.problem("Someone added as many cars as they can in a day", feature: .schedule, details: car, daily: true, isWarning: true)
+            case .notFound:
+                ErrorReporter.problem("No schedule was found for someone's car", feature: .schedule, details: car, per: name, isWarning: true)
+            case .failed:
+                ErrorReporter.problem("Someone's schedule couldn't be looked up", feature: .schedule, details: car, per: name)
+            }
+        }
+
         guard let vehicle = car() else { return }
         if let result = await AIMaintenanceAnalyzer.analyzeToyota(vehicle: vehicle) {
             if car() != nil { finish(result, format: CarScheduleService.fullFormat) }
@@ -254,6 +280,7 @@ class AppState {
                 if case .waiting(.ownerLimit) = answer {} else { retry = false }
                 switch answer {
                 case .ready(let found) where found.source == "none":
+                    tell(.notFound, vehicle)
                     // Still show the oil change; the state remembers that there was no schedule.
                     if !vehicle.isElectric {
                         finish(AIMaintenanceAnalyzer.analyze(found: found, vehicle: vehicle), format: found.format ?? 1)
@@ -264,11 +291,19 @@ class AppState {
                     return show(.notFound)
                 case .ready(let found):
                     return finish(AIMaintenanceAnalyzer.analyze(found: found, vehicle: vehicle), format: found.format ?? 1)
-                case .waiting(let state): show(state)
-                case .failed: return show(.failed)
+                case .waiting(let state):
+                    tell(state, vehicle)
+                    show(state)
+                case .failed:
+                    tell(.failed, vehicle)
+                    return show(.failed)
                 }
             } catch {
                 print("🔧 [Lookup] Couldn't ask: \(error)") // no connection: keep trying
+                if !toldOfError, !AlertText.isExpected(error) {
+                    toldOfError = true
+                    ErrorReporter.report(error, "The app couldn't ask for a schedule", feature: .schedule)
+                }
             }
             try? await Task.sleep(for: .seconds(scheduleLookups[id]?.isForTomorrow == true ? 60 : 4))
         }
@@ -731,7 +766,10 @@ class AppState {
         for parent in [folder, folder.appendingPathComponent("vehicle_documents", isDirectory: true)] {
             for name in (try? fm.contentsOfDirectory(atPath: parent.path)) ?? [] where name.contains(id) {
                 do { try fm.removeItem(at: parent.appendingPathComponent(name)) }
-                catch { print("🗑️ [DeleteAccount] Couldn't remove \(name): \(error)") }
+                catch {
+                    print("🗑️ [DeleteAccount] Couldn't remove \(name): \(error)")
+                    ErrorReporter.report(error, "A deleted account's file is still on the phone", feature: .account)
+                }
             }
         }
         for key in defaults.dictionaryRepresentation().keys where key.hasSuffix("_\(id)") {
@@ -752,95 +790,59 @@ class AppState {
     }
 
     private func persistVehicles() {
-        do {
-            let data = try JSONEncoder().encode(vehicles)
-            try data.write(to: fileURL(for: "autoguard_vehicles"), options: .atomic)
-        } catch {
-            print("Failed to persist vehicles: \(error)")
-        }
+        SavedFile.write(vehicles, to: fileURL(for: "autoguard_vehicles"), what: "cars")
     }
 
     private func persistServiceLogs() {
-        do {
-            let data = try JSONEncoder().encode(serviceLogs)
-            try data.write(to: fileURL(for: "autoguard_service_logs"), options: .atomic)
-        } catch {
-            print("Failed to persist service logs: \(error)")
-        }
+        SavedFile.write(serviceLogs, to: fileURL(for: "autoguard_service_logs"), what: "services")
     }
 
     private func persistDocuments() {
-        do {
-            let data = try JSONEncoder().encode(documents)
-            try data.write(to: fileURL(for: "autoguard_documents"), options: .atomic)
-        } catch {
-            print("Failed to persist documents: \(error)")
-        }
+        SavedFile.write(documents, to: fileURL(for: "autoguard_documents"), what: "documents")
     }
 
     private func loadDocuments() -> [VehicleDocument]? {
         guard activeUserId != nil else { return nil }
-        guard let data = try? Data(contentsOf: fileURL(for: "autoguard_documents")) else { return nil }
-        return try? JSONDecoder().decode([VehicleDocument].self, from: data).map { $0.separatingServiceDate() }
+        return SavedFile.read([VehicleDocument].self, from: fileURL(for: "autoguard_documents"), what: "documents")?.map { $0.separatingServiceDate() }
     }
 
     private func loadVehicles() -> [Vehicle]? {
         guard activeUserId != nil else { return nil }
-        guard let data = try? Data(contentsOf: fileURL(for: "autoguard_vehicles")) else { return nil }
-        return try? JSONDecoder().decode([Vehicle].self, from: data)
+        return SavedFile.read([Vehicle].self, from: fileURL(for: "autoguard_vehicles"), what: "cars")
     }
 
     private func loadServiceLogs() -> [ServiceLog]? {
         guard activeUserId != nil else { return nil }
-        guard let data = try? Data(contentsOf: fileURL(for: "autoguard_service_logs")) else { return nil }
         // Older versions saved a past service even for questions the owner skipped.
-        return (try? JSONDecoder().decode([ServiceLog].self, from: data))?
+        return SavedFile.read([ServiceLog].self, from: fileURL(for: "autoguard_service_logs"), what: "services")?
             .filter { !($0.isBaselineEstimate && $0.notes == "Status: unknown") }
     }
 
     private func persistOEMSchedules() {
-        do {
-            let data = try JSONEncoder().encode(oemSchedules)
-            try data.write(to: fileURL(for: "autoguard_oem_schedules"), options: .atomic)
-        } catch {
-            print("Failed to persist OEM schedules: \(error)")
-        }
+        SavedFile.write(oemSchedules, to: fileURL(for: "autoguard_oem_schedules"), what: "schedules")
     }
 
     private func loadOEMSchedules() -> [UUID: [OEMScheduleItemInput]]? {
         guard activeUserId != nil else { return nil }
-        guard let data = try? Data(contentsOf: fileURL(for: "autoguard_oem_schedules")) else { return nil }
-        return try? JSONDecoder().decode([UUID: [OEMScheduleItemInput]].self, from: data)
+        return SavedFile.read([UUID: [OEMScheduleItemInput]].self, from: fileURL(for: "autoguard_oem_schedules"), what: "schedules")
     }
 
     private func persistOEMSources() {
-        do {
-            let data = try JSONEncoder().encode(oemSources)
-            try data.write(to: fileURL(for: "autoguard_oem_sources"), options: .atomic)
-        } catch {
-            print("Failed to persist OEM sources: \(error)")
-        }
+        SavedFile.write(oemSources, to: fileURL(for: "autoguard_oem_sources"), what: "schedule sources")
     }
 
     private func persistScheduleLookups() {
-        do {
-            let data = try JSONEncoder().encode(scheduleLookups)
-            try data.write(to: fileURL(for: "autoguard_schedule_lookups"), options: .atomic)
-        } catch {
-            print("Failed to persist schedule lookups: \(error)")
-        }
+        SavedFile.write(scheduleLookups, to: fileURL(for: "autoguard_schedule_lookups"), what: "schedule lookups")
     }
 
     private func loadScheduleLookups() -> [UUID: ScheduleLookup]? {
         guard activeUserId != nil else { return nil }
-        guard let data = try? Data(contentsOf: fileURL(for: "autoguard_schedule_lookups")) else { return nil }
-        return try? JSONDecoder().decode([UUID: ScheduleLookup].self, from: data)
+        return SavedFile.read([UUID: ScheduleLookup].self, from: fileURL(for: "autoguard_schedule_lookups"), what: "schedule lookups")
     }
 
     private func loadOEMSources() -> [UUID: [OEMScheduleSource]]? {
         guard activeUserId != nil else { return nil }
-        guard let data = try? Data(contentsOf: fileURL(for: "autoguard_oem_sources")) else { return nil }
-        return try? JSONDecoder().decode([UUID: [OEMScheduleSource]].self, from: data)
+        return SavedFile.read([UUID: [OEMScheduleSource]].self, from: fileURL(for: "autoguard_oem_sources"), what: "schedule sources")
     }
 }
 

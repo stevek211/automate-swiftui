@@ -13,6 +13,7 @@
 		8F4B89AA2F8F48CB009C853C /* AmplitudeSwiftSessionReplayPlugin in Frameworks */ = {isa = PBXBuildFile; productRef = 8F4B89A92F8F48CB009C853C /* AmplitudeSwiftSessionReplayPlugin */; };
 		8F4B89AC2F8F4915009C853C /* AmplitudeSessionReplay in Frameworks */ = {isa = PBXBuildFile; productRef = 8F4B89AB2F8F4915009C853C /* AmplitudeSessionReplay */; };
 		8F4B89AF2F9327E1009C853C /* Lottie in Frameworks */ = {isa = PBXBuildFile; productRef = 8F4B89AE2F9327E1009C853C /* Lottie */; };
+		8FA00001300000000000005B /* Sentry in Frameworks */ = {isa = PBXBuildFile; productRef = 8FA00001300000000000005A /* Sentry */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -38,6 +39,7 @@
 				8F0723842F85DE3F003CEF0D /* Auth in Frameworks */,
 				8F0723832F85DE3F003CEF0D /* Supabase in Frameworks */,
 				8F4B89AF2F9327E1009C853C /* Lottie in Frameworks */,
+				8FA00001300000000000005B /* Sentry in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -94,6 +96,7 @@
 				8F4B89A92F8F48CB009C853C /* AmplitudeSwiftSessionReplayPlugin */,
 				8F4B89AB2F8F4915009C853C /* AmplitudeSessionReplay */,
 				8F4B89AE2F9327E1009C853C /* Lottie */,
+				8FA00001300000000000005A /* Sentry */,
 			);
 			productName = "claude automate";
 			productReference = 8F6C131D2F79F5B600BEF61B /* claude automate.app */;
@@ -128,6 +131,7 @@
 				8F4B89A42F8F2FCD009C853C /* XCRemoteSwiftPackageReference "Amplitude-Swift" */,
 				8F4B89A72F8F46FD009C853C /* XCRemoteSwiftPackageReference "AmplitudeSessionReplay-iOS" */,
 				8F4B89AD2F9327E1009C853C /* XCRemoteSwiftPackageReference "lottie-spm" */,
+				8FA00001300000000000005C /* XCRemoteSwiftPackageReference "sentry-cocoa" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 8F6C131E2F79F5B600BEF61B /* Products */;
@@ -407,6 +411,14 @@
 				minimumVersion = 2.0.0;
 			};
 		};
+		8FA00001300000000000005C /* XCRemoteSwiftPackageReference "sentry-cocoa" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/getsentry/sentry-cocoa";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 9.38.0;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -439,6 +451,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 8FA00001300000000000001C /* XCRemoteSwiftPackageReference "supabase-swift" */;
 			productName = Auth;
+		};
+		8FA00001300000000000005A /* Sentry */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 8FA00001300000000000005C /* XCRemoteSwiftPackageReference "sentry-cocoa" */;
+			productName = Sentry;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

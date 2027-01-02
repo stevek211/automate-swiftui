@@ -8,6 +8,9 @@ Server code the app calls with the signed-in user's session.
 | `carapi` | Passes make, model, trim and color lookups to CarAPI.app | `CARAPI_TOKEN`, `CARAPI_SECRET` |
 | `car-image` | Finds or makes the shared picture of a car ([how it works](../../docs/car-images.md)) | `GEMINI_API_KEY`, `OPENAI_API_KEY`, and the two above |
 | `receipt-read` | Has OpenAI read the pages of a shop receipt. Keeps nothing from them | `OPENAI_API_KEY` |
+| `sentry-fix` | Asks Claude to draft a fix for a new problem ([how alerts work](../../docs/alerts.md)) | `SENTRY_CLIENT_SECRET`, `CLAUDE_ROUTINE_URL`, `CLAUDE_ROUTINE_TOKEN` |
+
+All of them report problems to Sentry when `SENTRY_DSN` is set.
 
 The CarAPI keys are in `supabase/functions/.env` on Steve's Mac (not in git).
 

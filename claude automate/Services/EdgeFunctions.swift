@@ -33,8 +33,28 @@ enum EdgeFunctions {
         let answer: ReceiptAnswer?
     }
 
+    /// Why the last receipt wasn't read by the server, for alerts. nil when it was, or when the server said no and told us itself.
+    private(set) static var receiptProblem: String?
+
+    /// Call before reading a receipt, so an older problem isn't mistaken for this one's.
+    static func forgetReceiptProblem() { receiptProblem = nil }
+
     /// Has OpenAI read the pages of one visit. nil when the server can't right now, such as over a daily limit.
     static func readReceipt(pages: [Data]) async throws -> ReceiptAnswer? {
+        receiptProblem = "no answer in time" // stays if the app stops waiting
+        do {
+            return try await sendReceipt(pages: pages)
+        } catch {
+            if error is DecodingError || !AlertText.isExpected(error) {
+                receiptProblem = AlertText.describe(error)
+            } else if (error as? URLError)?.code != .cancelled, !(error is CancellationError) {
+                receiptProblem = nil // no connection
+            }
+            throw error
+        }
+    }
+
+    private static func sendReceipt(pages: [Data]) async throws -> ReceiptAnswer? {
         var request = try await receiptRequest()
         let boundary = "receipt-\(UUID().uuidString)"
         request.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
@@ -46,8 +66,14 @@ enum EdgeFunctions {
         }
         request.httpBody = body + Data("--\(boundary)--\r\n".utf8)
         let (data, response) = try await URLSession.shared.data(for: request)
-        guard (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }
-        return try JSONDecoder().decode(ReceiptReply.self, from: data).answer
+        let status = (response as? HTTPURLResponse)?.statusCode ?? -1
+        guard status == 200 else {
+            receiptProblem = "the server answered \(status)"
+            return nil
+        }
+        let reply = try JSONDecoder().decode(ReceiptReply.self, from: data)
+        receiptProblem = nil
+        return reply.answer
     }
 
     private static func receiptRequest() async throws -> URLRequest {

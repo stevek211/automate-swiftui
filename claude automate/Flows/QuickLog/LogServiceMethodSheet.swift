@@ -61,6 +61,7 @@ struct LogServiceMethodSheet: View {
                 }
             case .failure(let error):
                 receiptError = error.localizedDescription
+                ErrorReporter.report(error, "A chosen file couldn't be opened", feature: .documents)
             }
         }
         .fullScreenCover(isPresented: $showCamera) {
@@ -175,6 +176,7 @@ struct LogServiceMethodSheet: View {
             // All or nothing: a visit with a page missing would be read wrong.
             guard let photo = try? await item.loadTransferable(type: PickedPhoto.self), let image = UIImage(data: photo.data) else {
                 receiptError = items.count == 1 ? "That photo couldn’t be loaded. Try another one." : "One of those photos couldn’t be loaded. Try again."
+                ErrorReporter.problem("A chosen photo couldn't be loaded", feature: .documents, details: ["from": "scanning a receipt"])
                 return
             }
             pages.append(image)

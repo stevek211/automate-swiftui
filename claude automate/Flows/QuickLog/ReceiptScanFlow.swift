@@ -73,10 +73,21 @@ struct ReceiptScanFlow: View {
         async let pause: Void? = try? Task.sleep(for: .seconds(1.2))
         let source = document.source, usesOpenAI = appState.canSendReceiptsToOpenAI && appState.sendsReceiptsToOpenAI == true
         let openAI: ReceiptService.OpenAI? = usesOpenAI ? { @Sendable pages in try await EdgeFunctions.readReceipt(pages: pages) } : nil
+        EdgeFunctions.forgetReceiptProblem()
         let result = await ReceiptService.read(source, car: car, openAI: openAI)
+        let serverProblem = EdgeFunctions.receiptProblem
         _ = await pause
         guard !Task.isCancelled else { return }
         if let result, !result.details.isEmpty { appState.countReceiptScan() }
+        let kind = document.kind == .pdf ? "PDF" : "photo"
+        if let serverProblem {
+            ErrorReporter.problem("The server couldn't read a receipt, so the phone had to", feature: .receipts, details: ["why": serverProblem, "kind": kind])
+        }
+        if result?.details.isEmpty ?? true {
+            ErrorReporter.problem("A receipt couldn't be read at all", feature: .receipts, details: [
+                "kind": kind, "tried the server": usesOpenAI ? "yes" : "no"
+            ])
+        }
         withAnimation(.easeInOut(duration: 0.25)) {
             if let result, !result.details.isEmpty { phase = .review(result) } else { phase = .failed }
         }

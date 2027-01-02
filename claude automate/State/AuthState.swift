@@ -105,6 +105,16 @@ class AuthState {
         isLoading = false
     }
 
+    /// Mistakes people make while typing aren't ours to fix, so they aren't reported.
+    private static func reportAccount(_ error: Error, _ name: String) {
+        let typing = [
+            "invalid_credentials", "user_already_exists", "email_exists", "weak_password", "email_not_confirmed",
+            "email_address_invalid", "validation_failed", "same_password"
+        ]
+        if let error = error as? AuthError, typing.contains(error.errorCode.rawValue) { return }
+        ErrorReporter.report(error, name, feature: .account)
+    }
+
     // MARK: - Sign Up
 
     func signUp(name: String, email: String, password: String) async -> (success: Bool, error: String?) {
@@ -129,6 +139,7 @@ class AuthState {
             )
             return (true, nil)
         } catch {
+            Self.reportAccount(error, "Signing up with email failed")
             return (false, error.localizedDescription)
         }
     }
@@ -156,6 +167,7 @@ class AuthState {
         } catch let error as AuthError where error.errorCode == .invalidCredentials {
             return (false, Self.wrongLoginMessage)
         } catch {
+            Self.reportAccount(error, "Logging in with email failed")
             return (false, error.localizedDescription)
         }
     }
@@ -195,6 +207,7 @@ class AuthState {
             if (error as NSError).code == ASAuthorizationError.canceled.rawValue {
                 return (false, nil) // user cancelled, no error message
             }
+            Self.reportAccount(error, "Signing in with Apple failed")
             return (false, error.localizedDescription)
         }
     }
@@ -209,6 +222,7 @@ class AuthState {
             )
             return (true, nil)
         } catch {
+            Self.reportAccount(error, "Signing in with Google failed")
             return (false, error.localizedDescription)
         }
     }
@@ -224,6 +238,7 @@ class AuthState {
             try await SupabaseManager.client.auth.resetPasswordForEmail(normalized)
             return (true, nil)
         } catch {
+            Self.reportAccount(error, "Sending a password reset failed")
             return (false, error.localizedDescription)
         }
     }
@@ -246,6 +261,7 @@ class AuthState {
             try await EdgeFunctions.deleteAccount()
         } catch {
             print("🗑️ [DeleteAccount] \(error)")
+            ErrorReporter.report(error, "An account couldn't be deleted", feature: .account)
             return (false, "Your account wasn't deleted. Check your connection and try again.")
         }
         // Clear memory first, so nothing still running can save the files again.
@@ -267,7 +283,8 @@ class AuthState {
                 currentUser = user
             }
         } catch {
-            // Silently fail — name update is non-critical
+            // Non-critical, so the person isn't told.
+            Self.reportAccount(error, "A name couldn't be changed")
         }
     }
 }

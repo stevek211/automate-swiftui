@@ -13,6 +13,7 @@
 // Secrets: OPENAI_API_KEY, GEMINI_API_KEY, and CARAPI_TOKEN and CARAPI_SECRET for the factory color lists.
 import { adminClient, json, requireUser } from "../_shared/auth.ts";
 import { carApiGet } from "../_shared/carapi.ts";
+import { problem } from "../_shared/report.ts";
 import { GEMINI_IMAGE_MODEL, hasGemini, makeGeminiImage } from "./gemini.ts";
 import { ask, hasKey, IMAGE_MODEL, LOST_IMAGE, makeImage, OpenAIError, RESERVE } from "./openai.ts";
 import { ANGLES, CHECK_SCHEMA, checkPrompt, type Checks, imagePrompt, verdict } from "./prompt.ts";
@@ -49,9 +50,12 @@ async function factoryColors(car: CarRequest): Promise<CatalogColor[]> {
     return res.ok ? catalogColors((await res.json()).data ?? [], car.trim) : [];
   } catch (e) {
     console.error("factory colors:", e);
+    problem("car pictures", "The factory colors couldn't be fetched", { error: e, level: "warning" });
     return [];
   }
 }
+
+const outOfBudget = () => problem("car pictures", "The daily budget for car pictures ran out", { daily: true, where_to_raise_it: "car_image_settings" });
 
 /// Which car and color this is: remembered from last time, or worked out once. A string says why not.
 async function resolve(admin: Admin, car: CarRequest, userId: string): Promise<Spec | string> {
@@ -59,9 +63,11 @@ async function resolve(admin: Admin, car: CarRequest, userId: string): Promise<S
   const { data: known, error } = await admin.from("car_image_specs").select().eq("spec_key", key).maybeSingle();
   if (error) throw new Error(`car_image_specs: ${error.message}`);
   if (known) return known as Spec;
+  if (!hasKey()) problem("car pictures", "The OpenAI key for car pictures is missing");
   if (!hasKey()) return "disabled";
 
   const allowed = await rpc<string>(admin, "car_image_reserve", { p_user: userId, p_kind: "lookup", p_dollars: RESERVE.lookup });
+  if (allowed === "daily_limit") outOfBudget();
   if (allowed !== "ok") return allowed;
   const catalog = await factoryColors(car);
   let spent = RESERVE.lookup;
@@ -84,6 +90,7 @@ async function resolve(admin: Admin, car: CarRequest, userId: string): Promise<S
     if (!(e instanceof OpenAIError)) throw e;
     if (e.free) spent = 0;
     console.error("identifying the car:", e.message);
+    problem("car pictures", "A car couldn't be identified for its picture", { error: e, car: key });
     return "lookup_failed";
   } finally {
     await rpc(admin, "car_image_settle", { p_reserved: RESERVE.lookup, p_actual: spent });
@@ -136,6 +143,7 @@ async function draw(
       if (e instanceof OpenAIError && !e.free) spend(e.dollars || LOST_IMAGE); // assume the worst
       if (i === makers.length - 1 || left() < 20_000) throw e;
       console.error("trying the other maker:", e instanceof Error ? e.message : e);
+      problem("car pictures", `${maker === gemini ? "Gemini" : "OpenAI"} couldn't make a picture, so the other one is trying`, { error: e, level: "warning" });
     }
   }
   throw new Error("no maker");
@@ -215,6 +223,7 @@ async function make(admin: Admin, key: string, spec: Spec, angle: number, attemp
     result.review = true;
     result.error = [photosFailed, result.error].filter(Boolean).join("; ");
   }
+  if (result.outcome !== "ready") problem("car pictures", "A car picture couldn't be made", { picture: key, attempt, outcome: result.outcome, error: result.error });
   if (result.error) console.error(`${key} try ${attempt}: ${result.outcome}: ${result.error}`);
   await rpc(admin, "car_image_finish", {
     p_key: key, p_attempt: attempt, p_outcome: result.outcome, p_path: result.path, p_review: result.review, p_checks: result.checks,
@@ -250,11 +259,15 @@ Deno.serve(async (req) => {
       case "ready":
         return json({ status: "ready", url: admin.storage.from(BUCKET).getPublicUrl(claim.path!).data.publicUrl, shades });
       case "claimed":
-        EdgeRuntime.waitUntil(make(admin, key, spec, angle, claim.attempt!, settings.reference_licenses).catch((e) => console.error(key, e)));
+        EdgeRuntime.waitUntil(make(admin, key, spec, angle, claim.attempt!, settings.reference_licenses).catch((e) => {
+          console.error(key, e);
+          problem("car pictures", "Saving a car picture failed", { error: e, picture: key });
+        }));
         return json({ status: "working", shades });
       case "working":
         return json({ status: "working", shades });
       default: {
+        if (claim.reason === "daily_limit") outOfBudget();
         // No second try for now (a limit, or switched off): show the one without a shadow meanwhile.
         const path = await shadowless(admin, key);
         if (path) return json({ status: "ready", url: admin.storage.from(BUCKET).getPublicUrl(path).data.publicUrl, shades });
@@ -263,6 +276,7 @@ Deno.serve(async (req) => {
     }
   } catch (e) {
     console.error("car-image failed:", e);
+    problem("car pictures", "The car picture function stopped with an error", { error: e });
     return json({ error: "could not get the picture" }, 500);
   }
 });
