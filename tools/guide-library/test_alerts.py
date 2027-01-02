@@ -48,6 +48,19 @@ assert e[0]["exception"]["values"][0]["stacktrace"]["frames"] and e[0]["contexts
 assert SECRET not in json.dumps(e), "a key was sent"
 L.car(job | {"make": "Lada"}); assert [title(x) for x in events()] == ["A carmaker we don't cover was asked for: 2018-subaru-outback"]
 
+# A finished schedule is looked over after it's saved. Saving never depends on it.
+S = {"engine_oil": 5000, "tire_rotation": 5000, "cabin_filter": 15000, "engine_air_filter": 30000, "spark_plugs": 100000, "coolant": 100000, "brake_inspection": 10000}
+def finished(source="carmaker", label=None, **change): return {"source": source, "label": label, "guides": {"2018": "https://guide.invalid/a.pdf"}, "items": [],
+    "services": {k: {"due": "miles", "first_miles": n, "every_miles": n, "status": "from_guide"} for k, n in {**S, **change}.items()}}
+def saved(r):
+    alerts._sent.clear(); calls.clear(); L.F.schedule = lambda _: r; L.car(job | {"engine": "2.5L 4-cylinder"}); assert any(c[0] == "service_save" for c in calls); return events()
+check, L.F.check = L.F.check, lambda r: r
+assert not saved(finished())
+e = saved(finished(spark_plugs=1000, source="neighbor_year", label="Estimate")); assert [title(x) for x in e] == ["A car's schedule looks wrong: 2018-subaru-outback"] and "spark plugs: first at 1,000" in e[0]["contexts"]["details"]["problem 1"], e
+e = saved(finished("neighbor_year", "Estimate")); assert [(title(x), x["level"]) for x in e] == [("A car's schedule is only an estimate: 2018-subaru-outback", "info")], e
+assert [title(x) for x in saved(finished(spark_plugs="oops"))] == ["Finished schedules can't be checked"]
+L.F.check = check
+
 common.cap[0] = 5; common.on_refused[0] = lambda why: alerts.problem("The AI service refused or didn't answer", why=why)
 def refuse(*_, **__): raise urllib.error.HTTPError("x", 402, "no credit", {}, __import__("io").BytesIO(b"no credit"))
 common.urllib.request.urlopen, real = refuse, common.urllib.request.urlopen

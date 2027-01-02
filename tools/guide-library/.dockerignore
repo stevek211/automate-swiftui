@@ -5,6 +5,7 @@
 !common.py
 !columns.py
 !build_guides.py
+!check_schedule.py
 !find_guide.py
 !find_schedule.py
 !find_unofficial.py

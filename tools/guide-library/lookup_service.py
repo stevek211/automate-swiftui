@@ -9,6 +9,7 @@ question checks the limit first. Cars asked for after that wait until tomorrow.
 """
 import datetime, fcntl, json, os, re, shutil, signal, sys, threading, time, traceback, urllib.error, urllib.request
 import alerts
+import check_schedule
 import common
 import build_guides as B
 import find_guide as G
@@ -124,7 +125,20 @@ def car(j):
     say(f"{k}: saved, {r['source']}, {main} mileages and {more} more items, {took:.0f}s, ${cost:.2f}. Left today: ${max(0, left()):.2f}")
     spent_on["saved cars read again" if j.get("reread") else "new cars"] += cost
     if r["source"] == "none": alerts.problem("No schedule was found for a car", level="warning", per=k)
+    look_over(k, r)
     timed(j, r["source"], took, cost, main, more)
+
+
+def look_over(k, r):
+    """The schedule is saved either way. This only tells Steve when it looks wrong or isn't from the car's own guide."""
+    try:
+        found, guess = check_schedule.wrong(r), check_schedule.estimate(r)
+        facts = {"source": r["source"], "label people see": r["label"] or "none", "guides": ", ".join((r.get("guides") or {}).values()) or "none"}
+        if found:
+            say(f"{k}: looks wrong: {'; '.join(found)}"[:1000])
+            alerts.problem("A car's schedule looks wrong", level="warning", per=k, **{f"problem {n}": f for n, f in enumerate(found[:20], 1)}, problems=len(found), **facts)
+        elif guess: alerts.problem("A car's schedule is only an estimate", level="info", per=k, why=guess, **facts)
+    except Exception as e: say(f"{k}: couldn't be looked over: {e!r}"[:300]); alerts.problem("Finished schedules can't be checked", error=e)
 
 
 def one_car(j):

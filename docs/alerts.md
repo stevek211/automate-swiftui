@@ -10,6 +10,7 @@ lookup service ──┘         └─→ sentry-fix ─→ Claude ─→ draft
 
 You get one email when a problem is new, when it comes back after you mark it resolved, and when it spikes.
 Running out of a daily budget is a new problem each day, so you hear about it every day it happens.
+A schedule that looks wrong is one email per car (see below).
 Mark problems resolved in Sentry once they're fixed: that's what lets you know if they come back.
 
 ## Turning it on
@@ -32,6 +33,21 @@ Until these are done, nothing is sent and everything works as before. Never past
    answers and the privacy policy.
 
 Check the app with the launch arguments `-testAlert` and `-testCrash` (debug builds, so they show in Sentry but don't email).
+
+## Schedules that look wrong
+
+Every schedule the lookup service finishes is checked right after it's saved (`tools/guide-library/check_schedule.py`). It costs nothing and
+changes nothing: the person still gets the schedule. You get one email per car for
+
+- a mileage or time limit outside the believable range for that service
+- a main service with no answer
+- the same work listed twice
+- a mileage that isn't in the guide's own sentence, when that sentence names one
+- a schedule that is only an estimate (kept apart, and Claude isn't asked to fix those)
+
+A believable number can still be the wrong one, so keep comparing some cars with their guides. Toyotas answered from the built-in Toyota table
+don't pass through here. To check schedules saved earlier, export them (the query is at the top of the file) and run
+`python3 check_schedule.py export.csv`.
 
 ## Claude drafting fixes
 
@@ -61,4 +77,5 @@ Name what the person was left without, and keep the name the same every time: it
 - Server function: `problem("receipts", "…", { error: e })`
 - Lookup service: `alerts.problem("…", error=e)`
 
-Tests: `evals/alert-tests/run.sh`, `supabase/functions/_shared/report.test.ts`, `supabase/functions/sentry-fix/test.ts`, `tools/guide-library/test_alerts.py`.
+Tests: `evals/alert-tests/run.sh`, `supabase/functions/_shared/report.test.ts`, `supabase/functions/sentry-fix/test.ts`, `tools/guide-library/test_alerts.py`,
+`tools/guide-library/test_check_schedule.py`.

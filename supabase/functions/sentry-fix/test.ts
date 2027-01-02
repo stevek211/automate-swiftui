@@ -50,6 +50,11 @@ Deno.test({ name: "sentry-fix", sanitizeOps: false, sanitizeResources: false, fn
     return [res.status, await res.json()];
   };
 
+  await t.step("things that are only good to know start nothing", async () => {
+    assertEquals(await call(alert("info-1", { level: "info" })), [200, { skipped: "only for your information" }]);
+    assertEquals(fired.length, 0);
+  });
+
   await t.step("only Sentry is believed", async () => {
     assertEquals((await call(alert("1"), { signature: "0".repeat(64) }))[0], 401);
     assertEquals((await call(alert("1"), { signature: "nonsense" }))[0], 401);

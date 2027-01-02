@@ -55,6 +55,8 @@ Deno.serve(async (req) => {
   if ((event.environment ?? tag(event, "environment")) !== "production") return json({ skipped: "not production" });
   if (tag(event, "feature") === FEATURE) return json({ skipped: "our own problem" }); // or failing here would call itself
 
+  if (event.level === "info") return json({ skipped: "only for your information" }); // such as an estimated schedule: nothing to fix
+
   const url = Deno.env.get("CLAUDE_ROUTINE_URL"), token = Deno.env.get("CLAUDE_ROUTINE_TOKEN");
   if (!url || !token) return json({ skipped: "not set up" });
 
