@@ -135,14 +135,16 @@ class AuthState {
 
     // MARK: - Log In
 
+    static let wrongLoginMessage = "Email or password is incorrect. Try again."
+
     func logIn(email: String, password: String) async -> (success: Bool, error: String?) {
         let normalizedEmail = email.lowercased().trimmingCharacters(in: .whitespaces)
 
         guard !normalizedEmail.isEmpty else {
             return (false, "Please enter your email")
         }
-        guard password.count >= 8 else {
-            return (false, "Password must be at least 8 characters")
+        guard !password.isEmpty else {
+            return (false, "Please enter your password")
         }
 
         do {
@@ -151,6 +153,8 @@ class AuthState {
                 password: password
             )
             return (true, nil)
+        } catch let error as AuthError where error.errorCode == .invalidCredentials {
+            return (false, Self.wrongLoginMessage)
         } catch {
             return (false, error.localizedDescription)
         }

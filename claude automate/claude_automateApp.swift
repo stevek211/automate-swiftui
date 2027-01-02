@@ -64,7 +64,7 @@ struct RootView: View {
     @Environment(AppState.self) private var appState
 
     @State private var showOnboarding: Bool? = nil
-    /// The logo splash is for opening the app, so it doesn't play again after logging out.
+    /// The logo splash is for opening the app, so it doesn't play again after signing up, logging in or logging out.
     @State private var showsSplash = true
     /// We couldn't ask the server whether this account has cars. Without an answer, don't treat them as new.
     @State private var carCheckFailed = false
@@ -85,7 +85,8 @@ struct RootView: View {
                     }
                 }
             } else if showOnboarding == true {
-                OnboardingView(showsSplash: showsSplash, isSignedIn: authState.currentUser != nil) {
+                OnboardingView(showsSplash: showsSplash, isSignedIn: authState.currentUser != nil,
+                               onSplashFinished: { showsSplash = false }) {
                     withAnimation {
                         showOnboarding = false
                         appState.hasCompletedOnboarding = true

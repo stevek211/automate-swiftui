@@ -1,7 +1,7 @@
 appId: steve.kurien.claude-automate
 ---
-# Env: EMAIL, PASSWORD, FIRST, LAST (injected by run_suite.sh)
-# Onboarding welcome screen → pick Create an account (goes straight to the form).
+# Env: EMAIL, PASSWORD, FIRST (injected by run_suite.sh)
+# Onboarding welcome screen → pick Create an account (choose how to sign up).
 - tapOn:
     text: "Create an account"
 # Intermediate screen: SSO buttons + "Sign up with email" link.
@@ -15,31 +15,27 @@ appId: steve.kurien.claude-automate
     timeout: 5000
 
 - tapOn:
-    below: "First name*"
+    below: "First name"
 - inputText: ${FIRST}
 
 - tapOn:
-    below: "Last name*"
-- inputText: ${LAST}
-
-- tapOn:
-    below: "Email address*"
+    below: "Email address"
 - inputText: ${EMAIL}
 
 - tapOn:
-    below: "Password (8+ characters)*"
+    below: "Password"
 - inputText: ${PASSWORD}
 - pressKey: Enter
 
 - tapOn:
-    text: "Continue"
+    text: "Create account"
 
 # iOS system Save Password dialog — dismiss.
 - tapOn:
     text: "Not Now"
     optional: true
 
-# Interstitial "Let's build your garage" screen — tap through it.
+# Interstitial "Let’s meet your car" screen — tap through it.
 - extendedWaitUntil:
     visible: "Add my car"
     timeout: 30000

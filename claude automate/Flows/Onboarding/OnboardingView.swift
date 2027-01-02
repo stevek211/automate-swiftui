@@ -4,12 +4,16 @@ import SwiftUI
 struct OnboardingView: View {
     @Environment(AuthState.self) private var authState
     @Environment(AppState.self) private var appState
+    let onSplashFinished: () -> Void
     let onComplete: () -> Void
 
     /// - Parameters:
     ///   - showsSplash: Plays the logo first. Only for opening the app, not for logging in or out.
     ///   - isSignedIn: Skips the login screens and starts at adding a car.
-    init(showsSplash: Bool = true, isSignedIn: Bool = false, onComplete: @escaping () -> Void) {
+    ///   - onSplashFinished: The logo has played, so the next onboarding screen can skip it.
+    init(showsSplash: Bool = true, isSignedIn: Bool = false,
+         onSplashFinished: @escaping () -> Void = {}, onComplete: @escaping () -> Void) {
+        self.onSplashFinished = onSplashFinished
         self.onComplete = onComplete
         _showGarageIntro = State(initialValue: isSignedIn)
         _showSplash = State(initialValue: showsSplash)
@@ -17,8 +21,7 @@ struct OnboardingView: View {
 
     @State private var showAddVehicle = false
     @State private var showGarageIntro: Bool
-    @State private var showSignUp = false
-    @State private var signUpStartAsLogin = false
+    @State private var authPath: [AuthRoute] = []
     @State private var showSplash: Bool
     @State private var splashOpacity: Double = 1.0
     @State private var logoScale: Double = 0.7
@@ -42,6 +45,7 @@ struct OnboardingView: View {
                             }
                             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
                                 showSplash = false
+                                onSplashFinished()
                             }
                         }
                     }
@@ -57,23 +61,11 @@ struct OnboardingView: View {
                 }
                 .transition(.move(edge: .trailing))
             } else {
-                ZStack {
-                    LinearGradient(
-                        stops: [
-                            Gradient.Stop(color: Color.theme.background, location: 0.00),
-                            Gradient.Stop(color: Color.theme.surfaceAlt, location: 1.00),
-                        ],
-                        startPoint: UnitPoint(x: 0.5, y: 0),
-                        endPoint: UnitPoint(x: 0.5, y: 1)
-                    )
-                    .ignoresSafeArea()
-
-                    authPage
-                }
-                .transition(.move(edge: .leading))
-                .onAppear {
-                    AnalyticsService.shared.track(.onboardingViewed)
-                }
+                authPage
+                    .transition(.move(edge: .leading))
+                    .onAppear {
+                        AnalyticsService.shared.track(.onboardingViewed)
+                    }
             }
         }
         .animation(.easeInOut(duration: 0.35), value: showAddVehicle)
@@ -92,226 +84,167 @@ struct OnboardingView: View {
         )
         .ignoresSafeArea()
             .overlay(
-                Image("app-logo")
+                Image("reevvv-wordmark")
                     .resizable()
                     .aspectRatio(contentMode: .fit)
-                    .frame(width: 180, height: 180)
+                    .frame(width: 280)
+                    .accessibilityLabel("Reevvv")
                     .scaleEffect(logoScale)
                     .opacity(logoOpacity)
             )
     }
 
-    // MARK: - Auth Landing Screen (Get Started/Login)
+    // MARK: - Welcome
 
     private var authPage: some View {
-        NavigationStack {
-            VStack(spacing: 0) {
-                // Logo
-                Image("app-logo")
-                    .resizable()
-                    .aspectRatio(contentMode: .fit)
-                    .frame(width: 150, height: 150)
-                    .padding(.top, 10)
-
-                authLandingView
-
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, 24)
-            .navigationDestination(isPresented: $showSignUp) {
-                SignUpView(
-                    isLogin: signUpStartAsLogin,
-                    onSignedUp: {
-                        // RootView takes over once the account loads: Home if it has cars, otherwise the
-                        // new-user intro. Stay on this screen until then instead of flashing the intro.
-                        // The login can finish before `authState` hears about it.
-                        if authState.currentUser != nil || SupabaseManager.client.auth.currentUser != nil { return }
-                        showSignUp = false
-                        withAnimation { showGarageIntro = true }
-                    },
-                    onBack: {
-                        showSignUp = false
+        NavigationStack(path: $authPath) {
+            welcomeView
+                .navigationDestination(for: AuthRoute.self) { route in
+                    Group {
+                        switch route {
+                        case .signUp: SignUpView(path: $authPath, onSignedUp: finishSignIn)
+                        case .emailSignUp: EmailSignUpView(path: $authPath, onSignedUp: finishSignIn)
+                        case .logIn: LogInView(path: $authPath, onLoggedIn: finishSignIn)
+                        case .forgotPassword(let email): ForgotPasswordView(email: email, path: $authPath)
+                        case .checkEmail(let email): CheckYourEmailView(email: email)
+                        }
                     }
-                )
-                .environment(authState)
-            }
+                    .environment(authState)
+                }
         }
     }
 
-    private var authLandingView: some View {
+    private func finishSignIn() {
+        // RootView takes over once the account loads: Home if it has cars, otherwise the
+        // new-user intro. Stay on this screen until then instead of flashing the intro.
+        // The login can finish before `authState` hears about it.
+        if authState.currentUser != nil || SupabaseManager.client.auth.currentUser != nil { return }
+        authPath = []
+        withAnimation { showGarageIntro = true }
+    }
+
+    private var welcomeView: some View {
         VStack(spacing: 0) {
-            // Illustration area with floating car parts
-            ZStack {
-                // Row 1
-                Image("engine-block")
-                    .resizable().aspectRatio(contentMode: .fit)
-                    .frame(width: 110, height: 110)
-                    .rotationEffect(.degrees(-8))
-                    .offset(x: -120, y: -170)
-
-                Image("car-hood")
-                    .resizable().aspectRatio(contentMode: .fit)
-                    .frame(width: 110, height: 110)
-                    .rotationEffect(.degrees(5))
-                    .offset(x: 0, y: -170)
-
-                Image("brake-caliper")
-                    .resizable().aspectRatio(contentMode: .fit)
-                    .frame(width: 100, height: 100)
-                    .rotationEffect(.degrees(10))
-                    .offset(x: 120, y: -170)
-
-                // Row 2
-                Image("speedometer")
-                    .resizable().aspectRatio(contentMode: .fit)
-                    .frame(width: 105, height: 105)
-                    .rotationEffect(.degrees(-6))
-                    .offset(x: -120, y: -50)
-
-                Image("service-invoice")
-                    .resizable().aspectRatio(contentMode: .fit)
-                    .frame(width: 120, height: 120)
-                    .rotationEffect(.degrees(4))
-                    .offset(x: 0, y: -50)
-
-                Image("wrench")
-                    .resizable().aspectRatio(contentMode: .fit)
-                    .frame(width: 105, height: 105)
-                    .rotationEffect(.degrees(-10))
-                    .offset(x: 120, y: -50)
-
-                // Row 3
-                Image("car-battery")
-                    .resizable().aspectRatio(contentMode: .fit)
-                    .frame(width: 100, height: 100)
-                    .rotationEffect(.degrees(7))
-                    .offset(x: -110, y: 60)
-
-                Image("license-plate")
-                    .resizable().aspectRatio(contentMode: .fit)
-                    .frame(width: 105, height: 105)
-                    .rotationEffect(.degrees(-5))
-                    .offset(x: 10, y: 60)
-
-                Image("jack-stand")
-                    .resizable().aspectRatio(contentMode: .fit)
-                    .frame(width: 100, height: 100)
-                    .rotationEffect(.degrees(8))
-                    .offset(x: 120, y: 60)
-
-                // Row 4
-                Image("car-lift")
-                    .resizable().aspectRatio(contentMode: .fit)
-                    .frame(width: 100, height: 100)
-                    .rotationEffect(.degrees(-6))
-                    .offset(x: -120, y: 165)
-
-                Image("fuel-nozzle")
-                    .resizable().aspectRatio(contentMode: .fit)
-                    .frame(width: 100, height: 100)
-                    .rotationEffect(.degrees(-7))
-                    .offset(x: 0, y: 170)
-
-                Image("tool-box")
-                    .resizable().aspectRatio(contentMode: .fit)
-                    .frame(width: 100, height: 100)
-                    .rotationEffect(.degrees(8))
-                    .offset(x: 120, y: 165)
+            GeometryReader { geo in
+                illustrations
+                    .offset(y: 5)
+                    .frame(width: Self.collageSize.width, height: Self.collageSize.height)
+                    .scaleEffect(min(geo.size.width / Self.collageSize.width, geo.size.height / Self.collageSize.height))
+                    .frame(width: geo.size.width, height: geo.size.height)
             }
-            .frame(height: ((UIApplication.shared.connectedScenes.first as? UIWindowScene)?.screen.bounds.height ?? 800) * 0.50)
+            .accessibilityHidden(true)
 
-            Spacer(minLength: 0)
+            VStack(spacing: 0) {
+                ReevvvWordmark()
 
-            // Bottom CTA area
-            VStack(spacing: 8) {
-                Text("Welcome to AutoMate")
-                    .font(.custom("Quicksand-Bold", size: 26))
-                    .foregroundStyle(Color.theme.ink)
+                Text("Know your car.")
+                    .font(.custom("Quicksand-Medium", size: 17))
+                    .foregroundStyle(AuthColor.text)
+                    .padding(.top, 6)
 
-                Text("Know your car")
-                    .font(.custom("Quicksand-Regular", size: 16))
-                    .foregroundStyle(Color.agOnboardingSubtext)
-                    .padding(.bottom, 4)
-
-                VStack(spacing: 10) {
-                    Button {
-                        signUpStartAsLogin = false
-                        showSignUp = true
-                    } label: {
-                        HStack(spacing: 12) {
-                            Image(icon: "person.fill")
-                                .font(.system(size: 16, weight: .medium))
-                                .foregroundStyle(Color.theme.ink)
-                                .frame(width: 20, height: 20)
-                            Text("Create an account")
-                                .font(.custom("Quicksand-Medium", size: 14))
-                                .foregroundStyle(Color.theme.ink)
-                                .tracking(-0.15)
-                        }
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 52)
-                        .background(Color.theme.surfaceAlt)
-                        .clipShape(Capsule())
-                        .overlay(Capsule().strokeBorder(Color.theme.borderStrong, lineWidth: 1))
-                        .shadow(color: .black.opacity(0.1), radius: 15, x: 0, y: 10)
-                        .shadow(color: .black.opacity(0.1), radius: 6, x: 0, y: 4)
+                VStack(spacing: 12) {
+                    AuthPrimaryButton(title: "Create an account") { authPath = [.signUp] }
+                        .compositingGroup() // so the shadow falls from the button, not its text
+                        .shadow(color: .black.opacity(0.25), radius: 2, y: 4)
+                    AuthOutlineButton(title: "Log in", titleColor: AuthColor.action, borderColor: Color(hex: "3C3C43").opacity(0.29)) {
+                        authPath = [.logIn]
                     }
-                    .buttonStyle(OnboardingScaleStyle())
-
-                    Button {
-                        signUpStartAsLogin = true
-                        showSignUp = true
-                    } label: {
-                        HStack(spacing: 12) {
-                            Image(icon: "arrow.right.circle")
-                                .font(.system(size: 16, weight: .medium))
-                                .foregroundStyle(Color.theme.ink)
-                                .frame(width: 20, height: 20)
-                            Text("Log in")
-                                .font(.custom("Quicksand-Medium", size: 14))
-                                .foregroundStyle(Color.theme.ink)
-                                .tracking(-0.15)
-                        }
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 52)
-                        .background(Color.theme.surfaceAlt)
-                        .clipShape(Capsule())
-                        .overlay(Capsule().strokeBorder(Color.theme.borderStrong, lineWidth: 1))
-                        .shadow(color: .black.opacity(0.1), radius: 15, x: 0, y: 10)
-                        .shadow(color: .black.opacity(0.1), radius: 6, x: 0, y: 4)
-                    }
-                    .buttonStyle(OnboardingScaleStyle())
                 }
+                .padding(.top, 32)
 
-                HStack(spacing: 0) {
-                    Text("By signing up you agree to our ")
-                        .font(.custom("Quicksand-Regular", size: 11))
-                        .foregroundStyle(Color.agOnboardingMuted)
-                    Text("Terms")
-                        .font(.custom("Quicksand-Medium", size: 11))
-                        .foregroundStyle(Color.agOnboardingBrown)
-                    Text(" and ")
-                        .font(.custom("Quicksand-Regular", size: 11))
-                        .foregroundStyle(Color.agOnboardingMuted)
-                    Text("Privacy Policy")
-                        .font(.custom("Quicksand-Medium", size: 11))
-                        .foregroundStyle(Color.agOnboardingBrown)
-                }
+                Text("By signing up, you agree to our Terms and Privacy Policy.")
+                    .font(.custom("Quicksand-SemiBold", size: 12))
+                    .foregroundStyle(AuthColor.text)
+                    .multilineTextAlignment(.center)
+                    .padding(.top, 13)
             }
-            .padding(.bottom, 32)
+            .padding(.horizontal, 20)
+            .padding(.bottom, 5)
         }
-        .transition(.opacity)
+        .background(Color.white.ignoresSafeArea())
     }
 
-}
+    private static let collageSize = CGSize(width: 402, height: 470)
 
-// MARK: - Scale Style
+    /// Twelve car parts, laid out around the center of `collageSize` and scaled to fit the screen.
+    private var illustrations: some View {
+        ZStack {
+            // Row 1
+            Image("engine-block")
+                .resizable().aspectRatio(contentMode: .fit)
+                .frame(width: 110, height: 110)
+                .rotationEffect(.degrees(-8))
+                .offset(x: -120, y: -170)
 
-private struct OnboardingScaleStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .scaleEffect(configuration.isPressed ? 0.95 : 1.0)
-            .animation(.easeInOut(duration: 0.15), value: configuration.isPressed)
+            Image("car-hood")
+                .resizable().aspectRatio(contentMode: .fit)
+                .frame(width: 110, height: 110)
+                .rotationEffect(.degrees(5))
+                .offset(x: 0, y: -170)
+
+            Image("brake-caliper")
+                .resizable().aspectRatio(contentMode: .fit)
+                .frame(width: 100, height: 100)
+                .rotationEffect(.degrees(10))
+                .offset(x: 120, y: -170)
+
+            // Row 2
+            Image("speedometer")
+                .resizable().aspectRatio(contentMode: .fit)
+                .frame(width: 105, height: 105)
+                .rotationEffect(.degrees(-6))
+                .offset(x: -120, y: -50)
+
+            Image("service-invoice")
+                .resizable().aspectRatio(contentMode: .fit)
+                .frame(width: 120, height: 120)
+                .rotationEffect(.degrees(4))
+                .offset(x: 0, y: -50)
+
+            Image("wrench")
+                .resizable().aspectRatio(contentMode: .fit)
+                .frame(width: 105, height: 105)
+                .rotationEffect(.degrees(-10))
+                .offset(x: 120, y: -50)
+
+            // Row 3
+            Image("car-battery")
+                .resizable().aspectRatio(contentMode: .fit)
+                .frame(width: 100, height: 100)
+                .rotationEffect(.degrees(7))
+                .offset(x: -110, y: 60)
+
+            Image("license-plate")
+                .resizable().aspectRatio(contentMode: .fit)
+                .frame(width: 105, height: 105)
+                .rotationEffect(.degrees(-5))
+                .offset(x: 10, y: 60)
+
+            Image("jack-stand")
+                .resizable().aspectRatio(contentMode: .fit)
+                .frame(width: 100, height: 100)
+                .rotationEffect(.degrees(8))
+                .offset(x: 120, y: 60)
+
+            // Row 4
+            Image("car-lift")
+                .resizable().aspectRatio(contentMode: .fit)
+                .frame(width: 100, height: 100)
+                .rotationEffect(.degrees(-6))
+                .offset(x: -120, y: 165)
+
+            Image("fuel-nozzle")
+                .resizable().aspectRatio(contentMode: .fit)
+                .frame(width: 100, height: 100)
+                .rotationEffect(.degrees(-7))
+                .offset(x: 0, y: 170)
+
+            Image("tool-box")
+                .resizable().aspectRatio(contentMode: .fit)
+                .frame(width: 100, height: 100)
+                .rotationEffect(.degrees(8))
+                .offset(x: 120, y: 165)
+        }
     }
 }
 
