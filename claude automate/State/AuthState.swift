@@ -73,7 +73,9 @@ class AuthState {
                     // `.initialSession` is the login saved from last time, sent once at launch.
                     case .initialSession, .tokenRefreshed, .userUpdated:
                         if let session {
-                            self.currentUser = LocalUser(from: session.user)
+                            let user = LocalUser(from: session.user)
+                            self.currentUser = user
+                            AnalyticsService.shared.identify(userId: user.id.uuidString)
                         }
                     case .signedOut:
                         self.currentUser = nil
@@ -115,6 +117,14 @@ class AuthState {
         ErrorReporter.report(error, name, feature: .account)
     }
 
+    /// Why signing up or in didn't work, for analytics. Never the message itself, which can repeat an email address.
+    private static func reason(_ error: Error) -> String {
+        if let error = error as? AuthError { return error.errorCode.rawValue }
+        if AlertText.isExpected(error) { return "no connection or closed" }
+        let plain = error as NSError
+        return "\(plain.domain) \(plain.code)"
+    }
+
     // MARK: - Sign Up
 
     func signUp(name: String, email: String, password: String) async -> (success: Bool, error: String?) {
@@ -140,6 +150,7 @@ class AuthState {
             return (true, nil)
         } catch {
             Self.reportAccount(error, "Signing up with email failed")
+            AnalyticsService.shared.track(.emailSignUpFailed(reason: Self.reason(error)))
             return (false, error.localizedDescription)
         }
     }
@@ -165,9 +176,11 @@ class AuthState {
             )
             return (true, nil)
         } catch let error as AuthError where error.errorCode == .invalidCredentials {
+            AnalyticsService.shared.track(.logInFailed(method: "email", reason: Self.reason(error)))
             return (false, Self.wrongLoginMessage)
         } catch {
             Self.reportAccount(error, "Logging in with email failed")
+            AnalyticsService.shared.track(.logInFailed(method: "email", reason: Self.reason(error)))
             return (false, error.localizedDescription)
         }
     }
@@ -204,6 +217,7 @@ class AuthState {
             return (true, nil)
         } catch {
             self.appleSignInHelper = nil
+            AnalyticsService.shared.track(.logInFailed(method: "apple", reason: Self.reason(error)))
             if (error as NSError).code == ASAuthorizationError.canceled.rawValue {
                 return (false, nil) // user cancelled, no error message
             }
@@ -223,6 +237,7 @@ class AuthState {
             return (true, nil)
         } catch {
             Self.reportAccount(error, "Signing in with Google failed")
+            AnalyticsService.shared.track(.logInFailed(method: "google", reason: Self.reason(error)))
             return (false, error.localizedDescription)
         }
     }
@@ -264,6 +279,7 @@ class AuthState {
             ErrorReporter.report(error, "An account couldn't be deleted", feature: .account)
             return (false, "Your account wasn't deleted. Check your connection and try again.")
         }
+        AnalyticsService.shared.track(.accountDeleted)
         // Clear memory first, so nothing still running can save the files again.
         appState.clear()
         AppState.deleteLocalData(for: userId)

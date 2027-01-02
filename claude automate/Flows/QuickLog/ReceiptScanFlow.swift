@@ -46,7 +46,10 @@ struct ReceiptScanFlow: View {
     private var steps: some View {
         switch phase {
         case .reading where mustAsk:
-            ReceiptPermissionView(onChoice: { appState.sendsReceiptsToOpenAI = $0 }, onClose: onClose)
+            ReceiptPermissionView(onChoice: {
+                appState.sendsReceiptsToOpenAI = $0
+                AnalyticsService.shared.track(.receiptPermissionChosen(allowed: $0))
+            }, onClose: onClose)
         case .reading:
             ReceiptReadingView(document: document, hasFailed: false, onCancel: onCancel, onManual: onManual, onClose: onClose)
         case .failed:
@@ -71,6 +74,8 @@ struct ReceiptScanFlow: View {
         guard case .reading = phase else { return }
         // Long enough to see what's happening when a receipt reads almost at once.
         async let pause: Void? = try? Task.sleep(for: .seconds(1.2))
+        let kind = document.kind == .pdf ? "PDF" : "photo"
+        AnalyticsService.shared.track(.receiptScanStarted(kind: kind))
         let source = document.source, usesOpenAI = appState.canSendReceiptsToOpenAI && appState.sendsReceiptsToOpenAI == true
         let openAI: ReceiptService.OpenAI? = usesOpenAI ? { @Sendable pages in try await EdgeFunctions.readReceipt(pages: pages) } : nil
         EdgeFunctions.forgetReceiptProblem()
@@ -79,11 +84,17 @@ struct ReceiptScanFlow: View {
         _ = await pause
         guard !Task.isCancelled else { return }
         if let result, !result.details.isEmpty { appState.countReceiptScan() }
-        let kind = document.kind == .pdf ? "PDF" : "photo"
         if let serverProblem {
             ErrorReporter.problem("The server couldn't read a receipt, so the phone had to", feature: .receipts, details: ["why": serverProblem, "kind": kind])
         }
-        if result?.details.isEmpty ?? true {
+        if let details = result?.details, !details.isEmpty {
+            AnalyticsService.shared.track(.receiptRead(
+                kind: kind, readBy: usesOpenAI && serverProblem == nil ? "server" : "phone", services: details.services.count,
+                missing: [("shop", details.shop == nil), ("date", details.date == nil), ("mileage", details.mileage == nil),
+                          ("services", details.services.isEmpty), ("total", details.total == nil)].filter(\.1).map(\.0)
+            ))
+        } else {
+            AnalyticsService.shared.track(.receiptReadFailed(kind: kind, triedServer: usesOpenAI))
             ErrorReporter.problem("A receipt couldn't be read at all", feature: .receipts, details: [
                 "kind": kind, "tried the server": usesOpenAI ? "yes" : "no"
             ])

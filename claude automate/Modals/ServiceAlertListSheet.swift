@@ -98,6 +98,7 @@ struct ServiceAlertListSheet: View {
                 .padding(AGSpacing.screenPadding)
             }
             .background(Color.agBackground)
+            .tracksScreen("Service Alerts")
             .sheet(item: $answering) { item in
                 if let vehicle { LastDoneSheet(item: item, vehicle: vehicle) }
             }
@@ -306,7 +307,7 @@ struct MaintenanceAlertCard: View {
 
                 Button {
                     // Set reminder isn't built yet.
-                    if canAnswer { onCorrect() }
+                    if canAnswer { onCorrect() } else { AnalyticsService.shared.track(.unfinishedFeatureTapped("Set reminder")) }
                 } label: {
                     HStack(spacing: 6) {
                         Image(icon: canAnswer ? "pencil" : "clock.fill")

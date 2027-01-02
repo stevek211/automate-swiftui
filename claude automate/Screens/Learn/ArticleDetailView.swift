@@ -4,6 +4,10 @@ struct ArticleDetailView: View {
     let article: LearningArticle
 
     var body: some View {
+        content.tracksView(.guideViewed(type: "article", title: article.title))
+    }
+
+    private var content: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: AGSpacing.xl) {
                 // Meta

@@ -9,6 +9,7 @@ class AppState {
     /// Demo mode is explicitly opt-in (e.g. from an empty garage "Explore demo" button).
     var isDemo: Bool = false {
         didSet {
+            AnalyticsService.shared.isPaused = isDemo
             if isDemo {
                 loadDemoData()
             } else {
@@ -149,6 +150,7 @@ class AppState {
             kind: kind, fileName: fileName, addedAt: .now, serviceDate: serviceDate
         )
         documents.append(document)
+        AnalyticsService.shared.track(.documentAdded(category: category.rawValue, kind: kind.rawValue))
         return document
     }
 
@@ -171,6 +173,7 @@ class AppState {
     func deleteDocument(_ document: VehicleDocument) {
         VehicleDocumentFiles.delete(document, userId: activeUserId)
         documents.removeAll { $0.id == document.id }
+        AnalyticsService.shared.track(.documentDeleted(category: document.category.rawValue))
     }
 
     // Demo cars only. Real cars' items are worked out fresh each time: see `maintenanceItems(for:)`.
@@ -219,10 +222,15 @@ class AppState {
     /// Gets the car's schedule in the background and keeps asking until there is an answer.
     /// A saved car answers at once; a new one takes a few minutes.
     func startScheduleLookup(for vehicleId: UUID) {
-        guard !isDemo, vehicles.contains(where: { $0.id == vehicleId }) else { return }
+        guard !isDemo, let vehicle = vehicles.first(where: { $0.id == vehicleId }) else { return }
         var lookup = scheduleLookups[vehicleId] ?? ScheduleLookup()
         let isRetry = !lookup.isWaiting
         lookup.state = .looking
+        // One that carries on after the app was closed isn't a new request.
+        if isRetry || lookup.startedAt == nil {
+            lookup.startedAt = .now
+            AnalyticsService.shared.track(.scheduleRequested(vehicle, isRetry: isRetry))
+        }
         scheduleLookups[vehicleId] = lookup
         lookupTasks[vehicleId]?.cancel()
         let user = activeUserId
@@ -243,6 +251,12 @@ class AppState {
             oemSources[id] = result.sources
             scheduleLookups[id] = nil
         }
+        func trackReady(_ result: AIMaintenanceAnalyzer.AnalyzerResult, source: String, _ vehicle: Vehicle) {
+            AnalyticsService.shared.track(.scheduleReady(
+                vehicle, .init(source: source, items: result.schedule),
+                seconds: lookup.startedAt.map { Int(Date.now.timeIntervalSince($0)) }
+            ))
+        }
         func show(_ state: ScheduleLookup.State) {
             if scheduleLookups[id]?.state != state { scheduleLookups[id]?.state = state }
         }
@@ -251,6 +265,7 @@ class AppState {
         var told: Set<ScheduleLookup.State> = [], toldOfError = false
         func tell(_ state: ScheduleLookup.State, _ vehicle: Vehicle) {
             guard told.insert(state).inserted else { return }
+            if state != .looking { AnalyticsService.shared.track(.scheduleNotReady(vehicle, state: state.rawValue)) }
             let name = "\(String(vehicle.year)) \(vehicle.make) \(vehicle.model)", car = ["car": name, "engine": vehicle.engine ?? "not known"]
             switch state {
             case .looking: break
@@ -269,7 +284,10 @@ class AppState {
 
         guard let vehicle = car() else { return }
         if let result = await AIMaintenanceAnalyzer.analyzeToyota(vehicle: vehicle) {
-            if car() != nil { finish(result, format: CarScheduleService.fullFormat) }
+            if car() != nil {
+                finish(result, format: CarScheduleService.fullFormat)
+                trackReady(result, source: "toyota table", vehicle)
+            }
             return
         }
         var retry = retry
@@ -290,7 +308,9 @@ class AppState {
                     }
                     return show(.notFound)
                 case .ready(let found):
-                    return finish(AIMaintenanceAnalyzer.analyze(found: found, vehicle: vehicle), format: found.format ?? 1)
+                    let result = AIMaintenanceAnalyzer.analyze(found: found, vehicle: vehicle)
+                    finish(result, format: found.format ?? 1)
+                    return trackReady(result, source: found.source, vehicle)
                 case .waiting(let state):
                     tell(state, vehicle)
                     show(state)
@@ -496,6 +516,7 @@ class AppState {
                 )
                 self.oemSources[vehicle.id] = result.sources
                 self.scheduleFormats[vehicle.id.uuidString] = found.format ?? 1
+                AnalyticsService.shared.track(.scheduleImproved(vehicle, .init(source: found.source, items: result.schedule)))
             }
         }
     }
@@ -590,6 +611,13 @@ class AppState {
         if vehicles.isEmpty { showAddVehicle = true } else { showPaywall = true }
     }
 
+    /// The person picked another car. Setting `selectedVehicleId` itself also happens when a car is added or opened.
+    func switchVehicle(to id: UUID?) {
+        guard id != selectedVehicleId else { return }
+        selectedVehicleId = id
+        AnalyticsService.shared.track(.vehicleSwitched(count: vehicles.count))
+    }
+
     func addVehicle(_ vehicle: Vehicle) {
         var vehicle = vehicle
         // The odometer reading entered when adding the car is the first update.
@@ -629,6 +657,7 @@ class AppState {
     }
 
     func removeVehicle(_ vehicle: Vehicle) {
+        AnalyticsService.shared.track(.vehicleRemoved(vehicle))
         vehicles.removeAll { $0.id == vehicle.id }
         serviceLogs.removeAll { $0.vehicleId == vehicle.id }
         for document in documents where document.vehicleId == vehicle.id {
@@ -645,7 +674,17 @@ class AppState {
         }
     }
 
-    func addServiceLog(_ log: ServiceLog) {
+    /// Saves the services logged together: one log each, with the same date, shop and mileage.
+    func addVisit(_ logs: [ServiceLog], how: AnalyticsEvent.LogMethod) {
+        guard !logs.isEmpty else { return }
+        logs.forEach(addServiceLog)
+        AnalyticsService.shared.track(.serviceLogged(
+            how: how, categories: logs.map(\.category.rawValue),
+            hasReceipt: logs.contains { $0.receiptDocumentId != nil }, hasCost: logs.contains { $0.cost > 0 }
+        ))
+    }
+
+    private func addServiceLog(_ log: ServiceLog) {
         serviceLogs.insert(log, at: 0)
         if let index = vehicles.firstIndex(where: { $0.id == log.vehicleId }) {
             // An older service can be logged later, so keep the latest date.
@@ -667,6 +706,7 @@ class AppState {
         }
         serviceLogs = logs
         refreshLastService(for: Set(updated.map(\.vehicleId)))
+        AnalyticsService.shared.track(.visitEdited)
     }
 
     /// Deletes service logs, e.g. every service in a visit.
@@ -674,6 +714,7 @@ class AppState {
         let vehicleIds = Set(serviceLogs.filter { ids.contains($0.id) }.map(\.vehicleId))
         serviceLogs.removeAll { ids.contains($0.id) }
         refreshLastService(for: vehicleIds)
+        AnalyticsService.shared.track(.visitDeleted(services: ids.count))
     }
 
     /// Keeps each vehicle's last-service date in step with its remaining logs.

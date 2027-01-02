@@ -61,6 +61,7 @@ struct PostVehicleServiceSetupFlow: View {
         .allowsHitTesting(!isAnalyzing)
         .overlay { if isAnalyzing { analyzingOverlay } }
         .task { await settleEngine() }
+        .tracksScreen("Setup Questions")
     }
 
     // MARK: - Engine
@@ -749,6 +750,8 @@ struct PostVehicleServiceSetupFlow: View {
             useEngine(choice == "unknown" ? nil : choice)
         }
         appState.storeSetupAnswers(entries, for: vehicle.id)
+        let answered = screens.count { (answers[$0] ?? "unknown") != "unknown" }
+        AnalyticsService.shared.track(.setupQuestionsAnswered(answered: answered, skipped: screens.count - answered))
         appState.startScheduleLookup(for: vehicle.id)
         // A car someone already added is ready at once, so don't flash "still looking".
         for _ in 0..<10 where appState.scheduleLookup(for: vehicle.id) != nil {

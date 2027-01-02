@@ -71,6 +71,11 @@ struct NoiseDiagnosisView: View {
                     if currentStep == 4 {
                         Button {
                             withAnimation { showResult = true }
+                            if let diagnosis {
+                                AnalyticsService.shared.track(.noiseDiagnosed(
+                                    location: diagnosis.location, timing: diagnosis.timing, sound: diagnosis.sound
+                                ))
+                            }
                         } label: {
                             Text("Get Diagnosis")
                         }

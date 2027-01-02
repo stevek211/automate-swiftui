@@ -225,6 +225,7 @@ struct RootView: View {
               appState.vehicles.contains(where: { $0.id == id })
         else { return }
         NotificationRouter.shared.pendingMileageVehicleId = nil
+        AnalyticsService.shared.track(.reminderOpened)
         appState.selectedVehicleId = id
         appState.selectedTab = .home
         appState.showMileageUpdater = true

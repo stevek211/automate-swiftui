@@ -102,10 +102,10 @@ struct OnboardingView: View {
                 .navigationDestination(for: AuthRoute.self) { route in
                     Group {
                         switch route {
-                        case .signUp: SignUpView(path: $authPath, onSignedUp: finishSignIn)
+                        case .signUp: SignUpView(path: $authPath, onSignedUp: finishSignIn).tracksScreen("Sign Up")
                         case .emailSignUp: EmailSignUpView(path: $authPath, onSignedUp: finishSignIn)
-                        case .logIn: LogInView(path: $authPath, onLoggedIn: finishSignIn)
-                        case .forgotPassword(let email): ForgotPasswordView(email: email, path: $authPath)
+                        case .logIn: LogInView(path: $authPath, onLoggedIn: finishSignIn).tracksScreen("Log In")
+                        case .forgotPassword(let email): ForgotPasswordView(email: email, path: $authPath).tracksScreen("Forgot Password")
                         case .checkEmail(let email): CheckYourEmailView(email: email)
                         }
                     }

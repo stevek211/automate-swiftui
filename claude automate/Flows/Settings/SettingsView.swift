@@ -68,9 +68,14 @@ struct SettingsView: View {
         }
         .scrollIndicators(.hidden)
         .appBackground()
+        .tracksScreen("Settings")
+        .onChange(of: maintenanceDueReminders) { _, isOn in trackSetting("Maintenance due", isOn ? "on" : "off") }
+        .onChange(of: mileageCheckIn) { _, choice in trackSetting("Mileage check-in", choice) }
+        .onChange(of: tipsAndExplainers) { _, isOn in trackSetting("Tips & explainers", isOn ? "on" : "off") }
         .alert("Log Out", isPresented: $showLogoutConfirmation) {
             Button("Cancel", role: .cancel) {}
             Button("Log Out", role: .destructive) {
+                AnalyticsService.shared.track(.loggedOut)
                 Task {
                     await authState.logOut()
                     dismiss()
@@ -79,6 +84,10 @@ struct SettingsView: View {
         } message: {
             Text("Are you sure you want to log out?")
         }
+    }
+
+    private func trackSetting(_ name: String, _ value: String) {
+        AnalyticsService.shared.track(.settingChanged(name: name, value: value))
     }
 
     // MARK: - Header
@@ -214,6 +223,7 @@ struct SettingsView: View {
             VStack(spacing: 8) {
                 Button {
                     // PDF export isn't built yet.
+                    AnalyticsService.shared.track(.unfinishedFeatureTapped("PDF export"))
                 } label: {
                     serviceHistoryCard
                 }
@@ -221,7 +231,7 @@ struct SettingsView: View {
 
                 if appState.canSendReceiptsToOpenAI { receiptsRow }
 
-                linkRow("Privacy", icon: "settings-icon-shield") {}
+                linkRow("Privacy", icon: "settings-icon-shield") { AnalyticsService.shared.track(.unfinishedFeatureTapped("Privacy")) }
             }
         }
     }
@@ -240,7 +250,10 @@ struct SettingsView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             Toggle("Read receipts with OpenAI", isOn: Binding(
                 get: { appState.sendsReceiptsToOpenAI == true },
-                set: { appState.sendsReceiptsToOpenAI = $0 }
+                set: {
+                    appState.sendsReceiptsToOpenAI = $0
+                    trackSetting("Read receipts with OpenAI", $0 ? "on" : "off")
+                }
             ))
             .toggleStyle(SettingsSwitchStyle())
         }
@@ -295,8 +308,8 @@ struct SettingsView: View {
     private var supportSection: some View {
         section(number: "03", title: "Support") {
             VStack(spacing: 0) {
-                linkRow("Help & FAQ", icon: "settings-icon-help") {}
-                linkRow("Contact us", icon: "settings-icon-mail") {}
+                linkRow("Help & FAQ", icon: "settings-icon-help") { AnalyticsService.shared.track(.unfinishedFeatureTapped("Help & FAQ")) }
+                linkRow("Contact us", icon: "settings-icon-mail") { AnalyticsService.shared.track(.unfinishedFeatureTapped("Contact us")) }
                 linkRow("Rate AutoMate", icon: "settings-icon-star") { requestReview() }
                 ShareLink(item: "I use AutoMate to keep track of my car's maintenance. Check it out!") {
                     linkRowLabel("Share with a friend", icon: "settings-icon-share")
@@ -470,6 +483,7 @@ struct SettingsView: View {
     private func legalLink(_ title: String) -> some View {
         Button {
             // Policy URLs not set up yet.
+            AnalyticsService.shared.track(.unfinishedFeatureTapped(title))
         } label: {
             HStack(spacing: 8) {
                 Text(title)

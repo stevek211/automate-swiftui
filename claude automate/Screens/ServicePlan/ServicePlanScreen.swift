@@ -13,7 +13,16 @@ struct ServicePlanScreen: View {
         return appState.isDemo ? ServicePlanBuilder.demoItems : nil
     }
 
+    private var planState: String {
+        if items != nil { return "ready" }
+        return (appState.scheduleLookup(for: vehicle.id)?.state ?? .failed).rawValue
+    }
+
     var body: some View {
+        plan.tracksView(.servicePlanViewed(vehicle, state: planState, services: items?.count ?? 0))
+    }
+
+    @ViewBuilder private var plan: some View {
         if let items {
             ServicePlanView(
                 vehicle: appState.vehicles.first { $0.id == vehicle.id } ?? vehicle,

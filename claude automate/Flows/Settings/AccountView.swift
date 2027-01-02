@@ -59,6 +59,7 @@ struct AccountView: View {
         .disabled(isDeleting)
         .appBackground()
         .toolbar(.hidden, for: .navigationBar)
+        .tracksScreen("Account")
         .alert("Delete Account", isPresented: $showDeleteConfirmation) {
             Button("Cancel", role: .cancel) {}
             Button("Delete", role: .destructive) {

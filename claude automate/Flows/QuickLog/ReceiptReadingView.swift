@@ -1,4 +1,3 @@
-import AmplitudeSessionReplay
 import SwiftUI
 
 /// "Reading your receipt…", or what to do when it couldn't be read (Figma: Scanning receipt).
@@ -52,7 +51,6 @@ struct ReceiptReadingView: View {
                         .clipShape(RoundedRectangle(cornerRadius: 3))
                         .shadow(color: .black.opacity(0.15), radius: 6, y: 4)
                         .padding(24)
-                        .amp_setBlocked(true)
                 }
             }
             .overlay {

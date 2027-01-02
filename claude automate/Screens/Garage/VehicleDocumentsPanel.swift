@@ -41,6 +41,7 @@ struct VehicleDocumentsPanel: View {
                 documentList
             }
         }
+        .tracksScreen("Documents")
         .confirmationDialog("Add a document", isPresented: $showSourcePicker, titleVisibility: .visible) {
             if UIImagePickerController.isSourceTypeAvailable(.camera) {
                 Button("Take Photo") { showCamera = true }
@@ -212,6 +213,7 @@ struct VehicleDocumentsPanel: View {
                     fileURL: appState.fileURL(for: document)
                 ) {
                     previewURL = appState.fileURL(for: document)
+                    AnalyticsService.shared.track(.documentOpened(category: document.category.rawValue))
                 }
                 .contextMenu {
                     Button("Edit Details", icon: "pencil") { editing = document }

@@ -52,6 +52,7 @@ struct MileageUpdaterSheet: View {
         }
         .presentationDetents([.medium])
         .onAppear { mileageFocused = true }
+        .tracksScreen("Update Mileage")
     }
 
     private func lastUpdatedHint(_ vehicle: Vehicle) -> String {
@@ -68,6 +69,7 @@ struct MileageUpdaterSheet: View {
     private func save() {
         guard let mileage = parsedMileage else { return }
         appState.updateMileage(mileage)
+        AnalyticsService.shared.track(.mileageUpdated(how: .typed))
         if !appState.isDemo,
            let userId = authState.currentUser?.id,
            let saved = appState.selectedVehicle {

@@ -10,8 +10,6 @@
 		8F0723832F85DE3F003CEF0D /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = 8FA00001300000000000001A /* Supabase */; };
 		8F0723842F85DE3F003CEF0D /* Auth in Frameworks */ = {isa = PBXBuildFile; productRef = 8FA00001300000000000001B /* Auth */; };
 		8F4B89A62F8F2FCD009C853C /* AmplitudeSwift in Frameworks */ = {isa = PBXBuildFile; productRef = 8F4B89A52F8F2FCD009C853C /* AmplitudeSwift */; };
-		8F4B89AA2F8F48CB009C853C /* AmplitudeSwiftSessionReplayPlugin in Frameworks */ = {isa = PBXBuildFile; productRef = 8F4B89A92F8F48CB009C853C /* AmplitudeSwiftSessionReplayPlugin */; };
-		8F4B89AC2F8F4915009C853C /* AmplitudeSessionReplay in Frameworks */ = {isa = PBXBuildFile; productRef = 8F4B89AB2F8F4915009C853C /* AmplitudeSessionReplay */; };
 		8F4B89AF2F9327E1009C853C /* Lottie in Frameworks */ = {isa = PBXBuildFile; productRef = 8F4B89AE2F9327E1009C853C /* Lottie */; };
 		8FA00001300000000000005B /* Sentry in Frameworks */ = {isa = PBXBuildFile; productRef = 8FA00001300000000000005A /* Sentry */; };
 /* End PBXBuildFile section */
@@ -34,8 +32,6 @@
 			buildActionMask = 2147483647;
 			files = (
 				8F4B89A62F8F2FCD009C853C /* AmplitudeSwift in Frameworks */,
-				8F4B89AC2F8F4915009C853C /* AmplitudeSessionReplay in Frameworks */,
-				8F4B89AA2F8F48CB009C853C /* AmplitudeSwiftSessionReplayPlugin in Frameworks */,
 				8F0723842F85DE3F003CEF0D /* Auth in Frameworks */,
 				8F0723832F85DE3F003CEF0D /* Supabase in Frameworks */,
 				8F4B89AF2F9327E1009C853C /* Lottie in Frameworks */,
@@ -93,8 +89,6 @@
 				8FA00001300000000000001A /* Supabase */,
 				8FA00001300000000000001B /* Auth */,
 				8F4B89A52F8F2FCD009C853C /* AmplitudeSwift */,
-				8F4B89A92F8F48CB009C853C /* AmplitudeSwiftSessionReplayPlugin */,
-				8F4B89AB2F8F4915009C853C /* AmplitudeSessionReplay */,
 				8F4B89AE2F9327E1009C853C /* Lottie */,
 				8FA00001300000000000005A /* Sentry */,
 			);
@@ -129,7 +123,6 @@
 			packageReferences = (
 				8FA00001300000000000001C /* XCRemoteSwiftPackageReference "supabase-swift" */,
 				8F4B89A42F8F2FCD009C853C /* XCRemoteSwiftPackageReference "Amplitude-Swift" */,
-				8F4B89A72F8F46FD009C853C /* XCRemoteSwiftPackageReference "AmplitudeSessionReplay-iOS" */,
 				8F4B89AD2F9327E1009C853C /* XCRemoteSwiftPackageReference "lottie-spm" */,
 				8FA00001300000000000005C /* XCRemoteSwiftPackageReference "sentry-cocoa" */,
 			);
@@ -387,14 +380,6 @@
 				kind = branch;
 			};
 		};
-		8F4B89A72F8F46FD009C853C /* XCRemoteSwiftPackageReference "AmplitudeSessionReplay-iOS" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/amplitude/AmplitudeSessionReplay-iOS";
-			requirement = {
-				branch = main;
-				kind = branch;
-			};
-		};
 		8F4B89AD2F9327E1009C853C /* XCRemoteSwiftPackageReference "lottie-spm" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/airbnb/lottie-spm";
@@ -426,16 +411,6 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 8F4B89A42F8F2FCD009C853C /* XCRemoteSwiftPackageReference "Amplitude-Swift" */;
 			productName = AmplitudeSwift;
-		};
-		8F4B89A92F8F48CB009C853C /* AmplitudeSwiftSessionReplayPlugin */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 8F4B89A72F8F46FD009C853C /* XCRemoteSwiftPackageReference "AmplitudeSessionReplay-iOS" */;
-			productName = AmplitudeSwiftSessionReplayPlugin;
-		};
-		8F4B89AB2F8F4915009C853C /* AmplitudeSessionReplay */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 8F4B89A72F8F46FD009C853C /* XCRemoteSwiftPackageReference "AmplitudeSessionReplay-iOS" */;
-			productName = AmplitudeSessionReplay;
 		};
 		8F4B89AE2F9327E1009C853C /* Lottie */ = {
 			isa = XCSwiftPackageProductDependency;

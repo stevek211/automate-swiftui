@@ -117,6 +117,7 @@ struct LastDoneSheet: View {
             mileage: mileage, cost: 0, shop: ServiceLog.baselineShop, notes: note,
             category: ServiceCategory.fromPlanCategory(item.category) ?? .inferred(from: item.name)
         ))
+        AnalyticsService.shared.track(.lastDoneAnswered(category: item.category, answer: choice?.rawValue ?? "exact mileage"))
         dismiss()
     }
 }
