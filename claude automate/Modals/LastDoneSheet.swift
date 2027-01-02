@@ -117,7 +117,9 @@ struct LastDoneSheet: View {
             mileage: mileage, cost: 0, shop: ServiceLog.baselineShop, notes: note,
             category: ServiceCategory.fromPlanCategory(item.category) ?? .inferred(from: item.name)
         ))
-        AnalyticsService.shared.track(.lastDoneAnswered(category: item.category, answer: choice?.rawValue ?? "exact mileage"))
+        // A typed mileage wins over a picked answer, as above.
+        let answer = typedMileage == nil ? choice?.rawValue : nil
+        AnalyticsService.shared.track(.lastDoneAnswered(category: item.category, answer: answer ?? "exact mileage"))
         dismiss()
     }
 }
