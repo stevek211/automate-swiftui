@@ -15,24 +15,31 @@ Mark problems resolved in Sentry once they're fixed: that's what lets you know i
 
 ## Turning it on
 
-Until these are done, nothing is sent and everything works as before. Never paste the secrets in chat.
+Without a DSN nothing is sent and everything works as before. Never paste the secrets in chat.
 
-1. **Sentry:** make an account and three projects: `ios` (Apple), `edge-functions` (Deno) and `lookup-worker` (Python).
+On 2 January 2027 steps 1, 4 and 5 were done, dev and prod. Steps 2 and 3 still needed checking with a real email, and step 6 a release.
+
+1. **Sentry:** make an account and three projects: `apple-ios` (Apple), `edge-functions` (Deno) and `lookup-worker` (Python).
    Each has a DSN under Settings → Client Keys.
-2. **Alert rules,** in each project: environment `production`; when a new issue is created, a resolved issue comes back, or an issue
-   is seen more than 20 times in an hour; then email you. Development never emails.
+2. **Alert rules,** in each project: when a new issue is created, a resolved issue comes back, or an issue is seen more than 20 times in
+   an hour; then email you. Set the rule's own **Environment** to `production`. Don't filter on an environment tag instead: a problem
+   first seen in development may then not count as new in production. Development never emails.
+   Check each project with `evals/alert-tests/send-test.sh '<DSN>'`: nothing for development, one email for production.
 3. **Phone:** make Sentry's sender a VIP in Mail (or high priority in Gmail) so its emails show on the lock screen.
 4. **Lookup service:** add `SENTRY_DSN` in Railway → car-lookups → Variables, then run `tools/guide-library/deploy-railway.command`.
    The `car-lookups` cron monitor appears in Sentry by itself and alerts when the service has been silent for 5 minutes.
    Check that your plan includes it. If not, the app still reports a stopped service, but only when someone is waiting.
 5. **Server functions:** `supabase secrets set SENTRY_DSN=… --project-ref <project>`, then
    `supabase functions deploy receipt-read carapi car-image delete-account --project-ref <project>`. Dev first, then prod.
-6. **App:** put the `ios` DSN in `dsn` in `Services/ErrorReporter.swift` (it's public), open the project in Xcode once so it fetches
+6. **App:** put the `apple-ios` DSN in `dsn` in `Services/ErrorReporter.swift` (it's public), open the project in Xcode once so it fetches
    Sentry and updates `Package.resolved`, and commit that. To see real line numbers in crashes, add `SENTRY_AUTH_TOKEN` (secret),
    `SENTRY_ORG` and `SENTRY_PROJECT` in Xcode Cloud. Before releasing, add crash and diagnostic data to the App Store privacy
    answers and the privacy policy.
 
 Check the app with the launch arguments `-testAlert` and `-testCrash` (debug builds, so they show in Sentry but don't email).
+For `-testCrash`, start the app without Xcode attached, then open it again normally: `xcrun simctl launch booted steve.kurien.claude-automate -testCrash`.
+
+Deploy the lookup service and the functions only from a branch that has all of this, or the alerts disappear without a word.
 
 ## Schedules that look wrong
 
