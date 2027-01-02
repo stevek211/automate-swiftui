@@ -1,0 +1,3 @@
+# For GitHub Pages: only the legal pages are for visitors, not our own notes.
+title: Reevvv
+exclude: [alerts.md, analytics.md, car-images.md, legal/before-publishing.md]
